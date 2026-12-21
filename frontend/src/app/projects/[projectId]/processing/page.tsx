@@ -327,7 +327,7 @@ export default function ProcessingPage() {
         )}
 
         <button
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/dashboard')}
           disabled={phase === 'running'}
           className="mt-8 px-8 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors w-full max-w-[220px]"
         >
