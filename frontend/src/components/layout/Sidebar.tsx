@@ -24,7 +24,7 @@ type NavItem =
   | { divider: true; label: string; to?: never; icon?: never };
 
 const navItems: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/projects/new', label: 'New Project', icon: FolderPlus },
   { divider: true, label: 'Pipeline' },
   // Source segments and the budget are free reads that the pipeline's two
@@ -75,7 +75,7 @@ export default function Sidebar() {
           // Project-specific routes need a project. Without one there is
           // nowhere to go, so the entry is rendered as disabled text rather
           // than as a link to `#` that a keyboard user could still activate.
-          const isProjectRoute = item.to !== '/' && item.to !== '/projects/new';
+          const isProjectRoute = item.to !== '/dashboard' && item.to !== '/projects/new';
           if (isProjectRoute && !activeProjectId) {
             return (
               <span
@@ -93,8 +93,8 @@ export default function Sidebar() {
           const toPath = isProjectRoute ? `/projects/${activeProjectId}${item.to}` : item.to;
           const isActive = isProjectRoute
             ? pathname.startsWith(toPath)
-            : item.to === '/'
-              ? pathname === '/'
+            : item.to === '/dashboard'
+              ? pathname === '/dashboard'
               : pathname.startsWith(item.to);
 
           return (

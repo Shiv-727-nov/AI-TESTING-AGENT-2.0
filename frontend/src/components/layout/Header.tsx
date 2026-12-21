@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 
 const routeTitles: Record<string, string> = {
-  '/': 'Dashboard',
+  '/dashboard': 'Dashboard',
   '/projects/new': 'New Project',
   '/sign-in': 'Sign In',
   '/sources': 'Source Segments',

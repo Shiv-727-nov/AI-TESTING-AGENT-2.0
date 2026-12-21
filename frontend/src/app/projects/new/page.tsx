@@ -735,7 +735,7 @@ export default function ProjectIntakePage() {
           <button
             type="button"
             className="btn btn-secondary font-semibold"
-            onClick={() => router.push("/")}
+            onClick={() => router.push('/dashboard')}
           >
             Cancel
           </button>

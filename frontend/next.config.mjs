@@ -1,7 +1,12 @@
-// Where the FastAPI backend listens. Read at build/start time, so each
-// environment points the proxy at its own backend instead of the hardcoded
-// development port (review item R-30).
+// Where the Phase 1 FastAPI backend and Phase 2 execution service listen.
+// Read at build/start time, so each environment points the proxies at its own
+// services instead of hardcoded ports (review item R-30).
 const BACKEND_URL = (process.env.BACKEND_URL || 'http://127.0.0.1:8001').replace(/\/+$/, '');
+const EXECUTION_URL = (
+  process.env.EXECUTION_URL ||
+  process.env.EXECUTION_BASE_URL ||
+  'http://127.0.0.1:8010'
+).replace(/\/+$/, '');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -19,15 +24,38 @@ const nextConfig = {
         destination: `${BACKEND_URL}/api/:path*`,
       },
       {
-        // Screenshots a local-mode run recorded (served by the API).
-        source: '/evidence/:path*',
-        destination: `${BACKEND_URL}/evidence/:path*`,
-      },
-      {
         source: '/demo/:path*',
         destination: `${BACKEND_URL}/demo/:path*`,
       },
-    ]
+      {
+        source: '/execute-tests',
+        destination: `${EXECUTION_URL}/execute-tests`,
+      },
+      {
+        source: '/crawl-site',
+        destination: `${EXECUTION_URL}/crawl-site`,
+      },
+      {
+        source: '/parse-document',
+        destination: `${EXECUTION_URL}/parse-document`,
+      },
+      {
+        source: '/parse-text',
+        destination: `${EXECUTION_URL}/parse-text`,
+      },
+      {
+        source: '/runs/:path*',
+        destination: `${EXECUTION_URL}/runs/:path*`,
+      },
+      {
+        source: '/report/:path*',
+        destination: `${EXECUTION_URL}/report/:path*`,
+      },
+      {
+        source: '/evidence/:path*',
+        destination: `${EXECUTION_URL}/evidence/:path*`,
+      },
+    ];
   },
 };
 export default nextConfig;

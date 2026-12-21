@@ -324,7 +324,7 @@ export default function ExportPage() {
         >
           ← Back to test review
         </button>
-        <button className="btn btn-secondary btn-sm" onClick={() => router.push('/')}>
+        <button className="btn btn-secondary btn-sm" onClick={() => router.push('/dashboard')}>
           All projects
         </button>
       </div>

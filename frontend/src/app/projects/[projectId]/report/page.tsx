@@ -1,523 +1,628 @@
 "use client";
-/* ================================================================
-   Phase 2 Developer Report — wired to Manager /api/v1/execution/developer-report.
 
-   Keeps developer cases (explicitly UNSUPPORTED for browser execution),
-   real QA defects (FAILED), and non-defect QA failures (AUTOMATION_ERROR,
-   ENVIRONMENT_ERROR, INCONCLUSIVE) clearly separated per backend contract.
-   ================================================================ */
-
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  Camera,
-  CheckCircle2,
   Download,
-  FileText,
-  Info,
+  ExternalLink,
+  ArrowLeft,
+  ShieldAlert,
   Loader2,
-  Play,
-  RefreshCw,
-  Wrench,
+  FileCode,
   X,
+  Globe,
+  Camera,
 } from 'lucide-react';
 
-import {
-  getDeveloperReport,
-  listExecutionRuns,
-  resolveEvidenceUrl,
-} from '../../../../api/services/executionService';
-import { getProject } from '../../../../api/services/projectService';
-import ApiErrorPanel from '../../../../components/feedback/ApiErrorPanel';
-import { statusBadgeClass } from '../../../../lib/execution';
-import type {
-  CaseExecutionRecord,
-  DeveloperReportResponse,
-  ExecutionRunRecord,
-  Project,
-} from '../../../../types';
+interface ZapFinding {
+  risk_level: string;
+  description: string;
+  affected_url: string;
+  owasp_ref?: string;
+}
 
-function QaFindingCard({
-  item,
-  onSelectPhoto,
-}: {
-  item: CaseExecutionRecord;
-  onSelectPhoto: (url: string) => void;
-}) {
+interface PlaywrightStep {
+  step: number | string;
+  action: string;
+  status: string;
+}
+
+interface PlaywrightReportTest {
+  test_id: string;
+  name: string;
+  status: string;
+  error?: string;
+  steps?: PlaywrightStep[];
+  screenshots?: string[];
+  video_url?: string;
+}
+
+interface ApiReportItem {
+  test_id?: string;
+  name?: string;
+  method?: string;
+  url?: string;
+  status?: string;
+  status_code?: number;
+  response_time_ms?: number;
+  response_body_snippet?: string;
+  error?: string;
+}
+
+function normalizeEvidencePath(rawUrl: string): string {
+  if (!rawUrl) return '';
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.pathname.startsWith('/evidence/')) {
+        return `${parsed.pathname}${parsed.search}`;
+      }
+    } catch {
+      return rawUrl;
+    }
+    return rawUrl;
+  }
+  const clean = rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
+  return clean.startsWith('/evidence/') ? clean : `/evidence${clean}`;
+}
+
+export default function ReportPage() {
+  const { projectId } = useParams() as { projectId: string };
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(true);
+  const [reportData, setReportData] = useState<Record<string, unknown> | null>(null);
+  const [reportUrls, setReportUrls] = useState<{
+    pdf?: string;
+    html?: string;
+    json?: string;
+  }>({});
+  const [statusFilter, setStatusFilter] = useState<'all' | 'passed' | 'failed'>('all');
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadReport() {
+      setLoading(true);
+
+      let localReportStr = '';
+      if (typeof window !== 'undefined') {
+        localReportStr =
+          localStorage.getItem(`execution_report_${projectId}`) ||
+          localStorage.getItem('latest_execution_report') ||
+          '';
+      }
+
+      if (localReportStr) {
+        try {
+          const parsed = JSON.parse(localReportStr) as Record<string, unknown>;
+          const data = (parsed.report_data || parsed.data || parsed) as Record<string, unknown>;
+          const urls = (parsed.report_urls as { pdf?: string; html?: string; json?: string }) || {
+            pdf: typeof parsed.pdf_url === 'string' ? parsed.pdf_url : undefined,
+            html: typeof parsed.html_url === 'string' ? parsed.html_url : undefined,
+            json: typeof parsed.json_url === 'string' ? parsed.json_url : undefined,
+          };
+          setReportData(data);
+          setReportUrls(urls);
+          setLoading(false);
+          return;
+        } catch (e) {
+          console.error('Error parsing stored report:', e);
+        }
+      }
+
+      try {
+        const res = await fetch('/report/latest');
+        if (res.ok) {
+          const serverReport = (await res.json()) as Record<string, unknown>;
+          setReportData((serverReport.data as Record<string, unknown>) || null);
+          setReportUrls({
+            pdf: typeof serverReport.pdf_url === 'string' ? serverReport.pdf_url : undefined,
+            html: typeof serverReport.html_url === 'string' ? serverReport.html_url : undefined,
+            json: typeof serverReport.json_url === 'string' ? serverReport.json_url : undefined,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to fetch latest report:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadReport();
+  }, [projectId]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-gray-500">
+        <Loader2 className="animate-spin text-cyan-600 mb-3" size={32} />
+        <p className="text-sm">Loading execution report data...</p>
+      </div>
+    );
+  }
+
+  const summary = ((reportData?.summary as Record<string, unknown>) || {}) as Record<
+    string,
+    unknown
+  >;
+  const details = ((reportData?.details as Record<string, unknown>) || {}) as Record<
+    string,
+    unknown
+  >;
+  const totalTests = Number(summary.total_tests_run ?? 0);
+  const passedTests = Number(summary.total_tests_passed ?? 0);
+  const failedTests = Number(summary.total_tests_failed ?? 0);
+  const passRate =
+    summary.accuracy_percentage !== undefined
+      ? `${summary.accuracy_percentage}%`
+      : totalTests > 0
+        ? `${Math.round((passedTests / totalTests) * 100)}%`
+        : '100%';
+  const executionTime = summary.total_execution_time_seconds
+    ? `${summary.total_execution_time_seconds}s`
+    : 'Live';
+
+  const summaryStats = [
+    { label: 'Total tests', value: String(totalTests) },
+    { label: 'Passed', value: String(passedTests) },
+    { label: 'Failed', value: String(failedTests) },
+    { label: 'Pass rate', value: passRate, highlight: true },
+  ];
+
+  const pwTests = (Array.isArray(details.playwright)
+    ? details.playwright
+    : []) as PlaywrightReportTest[];
+  const pwPassed =
+    typeof summary.playwright_tests_passed === 'number'
+      ? summary.playwright_tests_passed
+      : pwTests.filter((t) => t.status === 'passed').length;
+  const pwTotal =
+    typeof summary.playwright_tests_run === 'number'
+      ? summary.playwright_tests_run
+      : pwTests.length;
+
+  const filteredPlaywrightResults = pwTests.filter((t) => {
+    if (statusFilter === 'passed') return t.status === 'passed';
+    if (statusFilter === 'failed') return t.status === 'failed';
+    return true;
+  });
+
+  const apiDetails = (details.api as Record<string, unknown> | undefined) || {};
+  const apiResultsList = (Array.isArray(apiDetails.results)
+    ? apiDetails.results
+    : []) as ApiReportItem[];
+  const apiPassed =
+    typeof summary.api_tests_passed === 'number'
+      ? summary.api_tests_passed
+      : apiResultsList.filter((a) => a.status === 'passed').length;
+  const apiTotal =
+    typeof summary.api_tests_run === 'number' ? summary.api_tests_run : apiResultsList.length;
+
+  const k6Details = (details.k6 as Record<string, unknown> | undefined) || {};
+  const k6Metrics = (k6Details.metrics as Record<string, unknown> | undefined) || {};
+  const k6Duration = (k6Metrics.http_req_duration as Record<string, unknown> | undefined) || {};
+  const k6Avg = summary.k6_avg_response_time
+    ? `${summary.k6_avg_response_time}ms`
+    : typeof k6Duration.avg === 'number'
+      ? `${Math.round(k6Duration.avg)}ms`
+      : 'Passed';
+
+  const zapDetails = (details.zap as Record<string, unknown> | undefined) || {};
+  const zapList: ZapFinding[] = Array.isArray(zapDetails.findings)
+    ? (zapDetails.findings as ZapFinding[])
+    : [];
+  const zapCount =
+    typeof summary.zap_findings_count === 'number'
+      ? summary.zap_findings_count
+      : zapList.length;
+
+  const categoryStats = [
+    { label: 'Functional UI', value: `${pwPassed} / ${pwTotal} pass` },
+    {
+      label: 'REST API Testing',
+      value: `${apiPassed} / ${apiTotal} pass`,
+      sub: `${apiTotal} endpoints checked`,
+    },
+    {
+      label: 'Load test (k6)',
+      value: `Avg: ${k6Avg}`,
+      sub: `Status: ${String(summary.k6_status || 'Complete')}`,
+    },
+    {
+      label: 'Security scan (ZAP)',
+      value: `${zapCount} findings`,
+      sub: `${zapList.filter((z) => z.risk_level?.toLowerCase() === 'medium').length} medium, ${zapList.filter((z) => z.risk_level?.toLowerCase() === 'low').length} low`,
+    },
+  ];
+
   return (
-    <div className="border border-gray-200 rounded-xl p-4 space-y-2.5 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
-            {item.test_id}
-          </span>
-          <span className={`badge ${statusBadgeClass(item.status)}`}>{item.status}</span>
-          {item.failure_classification && (
-            <span className="badge badge-neutral">{item.failure_classification}</span>
+    <div className="report-page p-8 max-w-5xl mx-auto font-sans">
+      {/* Header */}
+      <div className="report-header flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 className="report-title text-2xl font-bold text-gray-900">
+            Execution Report — Project {projectId}
+          </h1>
+          <p className="text-xs text-gray-500 font-mono mt-1">
+            Total execution time: {executionTime}
+          </p>
+        </div>
+        <div className="report-header-actions flex items-center gap-3">
+          {reportUrls.pdf && (
+            <a
+              href={normalizeEvidencePath(reportUrls.pdf)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary flex items-center gap-2 text-xs"
+            >
+              <Download size={14} /> Download PDF
+            </a>
+          )}
+          {reportUrls.html && (
+            <a
+              href={normalizeEvidencePath(reportUrls.html)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary flex items-center gap-2 text-xs"
+            >
+              <ExternalLink size={14} /> View HTML
+            </a>
+          )}
+          {reportUrls.json && (
+            <a
+              href={normalizeEvidencePath(reportUrls.json)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary flex items-center gap-2 text-xs"
+            >
+              <FileCode size={14} /> Raw JSON
+            </a>
           )}
         </div>
-        {item.qualification && (
-          <span className="text-xs text-gray-500">{item.qualification}</span>
-        )}
       </div>
 
-      {item.detail && <p className="text-xs text-gray-800">{item.detail}</p>}
-
-      {item.diagnosis && (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 text-xs space-y-1">
-          <div className="font-semibold text-amber-900">
-            Diagnosis: <code>{item.diagnosis.cause}</code>
-            {item.diagnosis.objective_unverified && (
-              <span className="ml-2 badge badge-warning">Objective Unverified</span>
-            )}
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {summaryStats.map((s) => (
+          <div
+            key={s.label}
+            className="card p-5 bg-white border border-gray-200 rounded-xl shadow-sm"
+          >
+            <span className="block text-xs text-gray-500 font-medium mb-1">{s.label}</span>
+            <span
+              className={`text-3xl font-bold ${
+                s.highlight ? 'text-emerald-600' : 'text-gray-900'
+              }`}
+            >
+              {s.value}
+            </span>
           </div>
-          <div className="text-amber-800">{item.diagnosis.detail}</div>
-          {item.diagnosis.evidence && item.diagnosis.evidence.length > 0 && (
-            <div className="text-[11px] font-mono text-amber-900">
-              Evidence: {item.diagnosis.evidence.join(' | ')}
-            </div>
-          )}
-        </div>
-      )}
+        ))}
+      </div>
 
-      {item.steps && item.steps.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
-          {item.steps.map((st, idx) => {
-            const passed = st.status === 'passed';
+      {/* Category breakdown */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {categoryStats.map((c) => (
+          <div
+            key={c.label}
+            className="card p-5 bg-white border border-gray-200 rounded-xl shadow-sm"
+          >
+            <span className="block text-xs text-gray-500 font-medium mb-1">{c.label}</span>
+            <span className="text-xl font-bold text-gray-900">{c.value}</span>
+            {c.sub && <span className="block text-xs text-gray-400 mt-1">{c.sub}</span>}
+          </div>
+        ))}
+      </div>
+
+      <hr className="border-gray-200 my-8" />
+
+      {/* Test Matrix Results & Evidence Breakdown */}
+      <div className="card bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-6 mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4">
+          <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <span>Test Matrix Results &amp; Evidence Breakdown</span>
+          </h3>
+
+          {/* Status Filter */}
+          <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200 text-xs">
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                statusFilter === 'all'
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              All ({pwTests.length})
+            </button>
+            <button
+              onClick={() => setStatusFilter('passed')}
+              className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                statusFilter === 'passed'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Passed ({pwPassed})
+            </button>
+            <button
+              onClick={() => setStatusFilter('failed')}
+              className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                statusFilter === 'failed'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Failed ({pwTests.length - pwPassed})
+            </button>
+          </div>
+        </div>
+
+        {/* Individual Test Cards */}
+        <div className="space-y-4">
+          {filteredPlaywrightResults.map((pwRes, idx) => {
+            const isPassed = pwRes.status === 'passed';
             return (
               <div
                 key={idx}
-                className={`p-2 rounded border text-xs ${
-                  passed
-                    ? 'bg-gray-50 border-gray-200 text-gray-800'
-                    : 'bg-red-50 border-red-200 text-red-900'
+                className={`bg-white border rounded-xl p-5 space-y-4 shadow-sm transition-all ${
+                  isPassed
+                    ? 'border-gray-200 hover:border-emerald-400'
+                    : 'border-red-200 bg-red-50/10'
                 }`}
               >
-                <div className="flex justify-between gap-2">
-                  <span className="font-mono font-bold">Step {st.step}</span>
-                  <span className="font-mono text-blue-700">{st.action}</span>
-                  <span className={passed ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'}>
-                    {st.status.toUpperCase()}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-lg">
+                      {pwRes.test_id}
+                    </span>
+                    {pwRes.name && (
+                      <span className="text-sm font-semibold text-gray-900">{pwRes.name}</span>
+                    )}
+                    <span
+                      className={`text-xs font-bold uppercase px-2 py-0.5 rounded-lg border ${
+                        isPassed
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-red-50 border-red-200 text-red-700'
+                      }`}
+                    >
+                      {pwRes.status}
+                    </span>
+                  </div>
                 </div>
-                {st.error && <div className="text-[11px] text-red-700 mt-1">{st.error}</div>}
+
+                {/* Error details if failed */}
+                {pwRes.error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs font-mono">
+                    <strong>Failure Reason:</strong> {pwRes.error}
+                  </div>
+                )}
+
+                {/* Step Execution Sequence */}
+                {pwRes.steps && pwRes.steps.length > 0 && (
+                  <div className="space-y-2 border-t border-gray-100 pt-3">
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      Step Execution Sequence
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                      {pwRes.steps.map((st, stepIdx) => {
+                        const stepPassed = st.status === 'passed';
+                        return (
+                          <div
+                            key={stepIdx}
+                            className={`p-2.5 rounded-lg border text-xs flex items-center justify-between ${
+                              stepPassed
+                                ? 'bg-gray-50 border-gray-200 text-gray-800'
+                                : 'bg-red-50 border-red-200 text-red-800'
+                            }`}
+                          >
+                            <span className="font-mono font-bold text-gray-500">
+                              Step {st.step}
+                            </span>
+                            <span className="font-mono font-semibold text-blue-700">
+                              {st.action}
+                            </span>
+                            <span
+                              className={
+                                stepPassed ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'
+                              }
+                            >
+                              {stepPassed ? '✓' : '✕'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Captured Evidence Photos Grid */}
+                {pwRes.screenshots && pwRes.screenshots.length > 0 && (
+                  <div className="space-y-2 border-t border-gray-100 pt-3">
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                      <Camera size={13} className="text-gray-400" />
+                      <span>Captured Evidence Photos ({pwRes.screenshots.length})</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
+                      {pwRes.screenshots.map((imgUrl, imgIdx) => {
+                        const fullImg = normalizeEvidencePath(imgUrl);
+                        return (
+                          <div
+                            key={imgIdx}
+                            onClick={() => setSelectedPhoto(fullImg)}
+                            className="relative aspect-video bg-gray-100 border border-gray-200 hover:border-blue-500 rounded-lg overflow-hidden cursor-pointer transition-all transform hover:scale-105 group shadow-sm"
+                          >
+                            <img
+                              src={fullImg}
+                              alt={`Evidence ${imgIdx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gray-900/50 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[10px] font-semibold transition-opacity">
+                              View Photo
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
-        </div>
-      )}
 
-      {item.screenshots && item.screenshots.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          <div className="text-[11px] font-semibold text-gray-500 uppercase flex items-center gap-1">
-            <Camera size={12} /> Captured Evidence ({item.screenshots.length})
+          {filteredPlaywrightResults.length === 0 && (
+            <div className="p-8 text-center text-gray-400 text-sm italic">
+              No test cases match the selected filter.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* REST API Endpoint Test Results Matrix */}
+      {apiResultsList.length > 0 && (
+        <div className="card bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4 mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4">
+            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <Globe className="text-blue-600" size={20} />
+              <span>REST API Endpoint Test Results</span>
+            </h3>
+            <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">
+              {apiPassed} / {apiTotal} Endpoints Passed
+            </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-            {item.screenshots.map((imgPath, idx) => {
-              const resolvedUrl = resolveEvidenceUrl(imgPath);
+
+          <div className="space-y-3">
+            {apiResultsList.map((apiItem, aIdx) => {
+              const isApiPass = apiItem.status === 'passed';
               return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => onSelectPhoto(resolvedUrl)}
-                  className="aspect-video bg-gray-100 border border-gray-200 hover:border-blue-500 rounded overflow-hidden cursor-pointer"
+                <div
+                  key={aIdx}
+                  className="bg-gray-50 border border-gray-200 p-4 rounded-xl space-y-2"
                 >
-                  <img
-                    src={resolvedUrl}
-                    alt={`Evidence ${item.test_id} #${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`font-mono font-bold px-2 py-0.5 rounded border ${
+                          apiItem.method === 'GET'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : apiItem.method === 'POST'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : apiItem.method === 'DELETE'
+                                ? 'bg-red-50 text-red-700 border-red-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {apiItem.method}
+                      </span>
+                      <span className="font-bold text-gray-900">
+                        {apiItem.name || apiItem.test_id}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-gray-500">
+                        {apiItem.response_time_ms}ms
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] border ${
+                          isApiPass
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-red-50 text-red-700 border-red-200'
+                        }`}
+                      >
+                        HTTP {apiItem.status_code} ({apiItem.status})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] font-mono text-gray-600 truncate">
+                    <code>{apiItem.url}</code>
+                  </div>
+
+                  {apiItem.response_body_snippet && (
+                    <div className="bg-white border border-gray-200 p-2.5 rounded-lg text-[11px] font-mono text-gray-800 overflow-x-auto max-h-24">
+                      {apiItem.response_body_snippet}
+                    </div>
+                  )}
+
+                  {apiItem.error && (
+                    <div className="bg-red-50 border border-red-200 text-red-700 p-2 rounded-lg text-xs font-mono">
+                      {apiItem.error}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
         </div>
       )}
-    </div>
-  );
-}
 
-function ReportPageInner() {
-  const params = useParams<{ projectId: string }>();
-  const projectId = params?.projectId ?? '';
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialRunId = searchParams.get('run_id');
+      {/* Security findings (OWASP ZAP) */}
+      <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+        <ShieldAlert size={20} className="text-amber-500" />
+        <span>Security Findings (OWASP Baseline Scan)</span>
+      </h2>
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [runs, setRuns] = useState<ExecutionRunRecord[]>([]);
-  const [report, setReport] = useState<DeveloperReportResponse | null>(null);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>(null);
-  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-
-  const loadReport = useCallback(
-    async (isLive: () => boolean = () => true, runId?: string | null) => {
-      if (!projectId) {
-        setLoading(false);
-        return;
-      }
-      setError(null);
-      try {
-        const [proj, history, devReport] = await Promise.all([
-          getProject(projectId),
-          listExecutionRuns(projectId, { limit: 25, offset: 0 }).catch(() => null),
-          getDeveloperReport(projectId, { run_id: runId ?? null }),
-        ]);
-        if (!isLive()) return;
-        setProject(proj);
-        setRuns(history?.runs ?? []);
-        setReport(devReport);
-      } catch (err) {
-        if (!isLive()) return;
-        setError(err);
-      } finally {
-        if (isLive()) setLoading(false);
-      }
-    },
-    [projectId],
-  );
-
-  useEffect(() => {
-    let live = true;
-    Promise.resolve().then(() => {
-      if (live) void loadReport(() => live, initialRunId);
-    });
-    return () => {
-      live = false;
-    };
-  }, [loadReport, initialRunId]);
-
-  const handleSelectRun = (runId: string) => {
-    setLoading(true);
-    void loadReport(() => true, runId || null);
-  };
-
-  const handleDownloadJson = () => {
-    if (!report) return;
-    const blob = new Blob([JSON.stringify(report, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `developer-report-v${report.suite_version_no}${
-      report.run_id ? `-${report.run_id.slice(0, 8)}` : ''
-    }.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  if (loading) {
-    return (
-      <div className="loading-state">
-        <Loader2 size={20} className="animate-spin" />
-        <span>Loading developer report...</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900">Developer Report</h1>
-            {project && <span className="badge badge-neutral">{project.name}</span>}
-            {report && (
-              <>
-                <span className="badge badge-info">
-                  Suite v{report.suite_version_no}
-                </span>
-                <span className="badge badge-neutral">
-                  Flow v{report.flow_version_no}
-                </span>
-              </>
-            )}
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            {report?.run_id
-              ? `Pinned to run ${report.run_id}`
-              : 'Consolidated developer findings and suite status.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {runs.length > 0 && (
-            <select
-              className="input text-xs font-mono"
-              value={report?.run_id ?? ''}
-              onChange={(e) => handleSelectRun(e.target.value)}
-              aria-label="Filter developer report by run"
-            >
-              <option value="">Latest run for approved suite</option>
-              {runs.map((r) => (
-                <option key={r.run_id} value={r.run_id}>
-                  v{r.suite_version_no} · {r.lifecycle} · {r.run_id.slice(0, 8)}
-                </option>
+      <div className="card bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm mb-10">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 border-b border-gray-200 text-xs text-gray-500 uppercase">
+              <tr>
+                <th className="p-3.5 pl-5 w-28">Severity</th>
+                <th className="p-3.5">Finding Description</th>
+                <th className="p-3.5">Target Scope / URL</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {zapList.map((f, i) => (
+                <tr key={i} className="hover:bg-gray-50/50">
+                  <td className="p-3.5 pl-5">
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                        f.risk_level?.toLowerCase() === 'high'
+                          ? 'bg-red-100 text-red-700'
+                          : f.risk_level?.toLowerCase() === 'medium'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-gray-100 text-gray-700'
+                      }`}
+                    >
+                      {f.risk_level}
+                    </span>
+                  </td>
+                  <td className="p-3.5 font-medium text-gray-900">{f.description}</td>
+                  <td className="p-3.5 text-gray-500 font-mono text-xs">{f.affected_url}</td>
+                </tr>
               ))}
-            </select>
-          )}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => {
-              setLoading(true);
-              void loadReport(() => true, report?.run_id ?? initialRunId);
-            }}
-          >
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-          {report && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleDownloadJson}
-            >
-              <Download size={14} />
-              Download .json
-            </button>
-          )}
+              {zapList.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="p-6 text-center text-gray-400 italic">
+                    No security vulnerabilities detected during baseline scan.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {error != null && (
-        <ApiErrorPanel
-          error={error}
-          title="Developer Report"
-          onDismiss={() => setError(null)}
-        />
-      )}
-
-      {/* Missing approved suite / 404 */}
-      {!report && error == null && (
-        <div className="card">
-          <div className="card-body">
-            <div className="empty-state">
-              <FileText size={28} className="text-text-muted" />
-              <h3>No approved suite report available</h3>
-              <p className="text-text-secondary text-sm">
-                Approve a test suite first (or confirm the requested run belongs to this project).
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => router.push(`/projects/${projectId}/test-review`)}
-              >
-                Go to Test Review
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {report && (
-        <>
-          {/* Honest Empty Reason Banners */}
-          {report.empty_reason === 'no_run' && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-              <div className="flex items-start gap-2">
-                <Info size={15} className="text-amber-600 shrink-0 mt-0.5" />
-                <span>
-                  Approved suite v{report.suite_version_no} has not been executed yet. Missing run data is reported honestly and never treated as passing.
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => router.push(`/projects/${projectId}/execution`)}
-              >
-                <Play size={13} />
-                Run Tests
-              </button>
-            </div>
-          )}
-
-          {report.empty_reason === 'dispatched_nothing' && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-              <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                Run <code>{report.run_id}</code> dispatched zero QA cases to the browser runner.
-              </span>
-            </div>
-          )}
-
-          {/* Counts Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-            <div className="card p-4 text-center">
-              <div className="text-2xl font-bold text-emerald-600">
-                {report.counts.qa_passed}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">QA Passed</div>
-            </div>
-            <div className="card p-4 text-center">
-              <div className="text-2xl font-bold text-red-600">
-                {report.counts.qa_defects}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">QA Product Defects</div>
-            </div>
-            <div className="card p-4 text-center">
-              <div className="text-2xl font-bold text-amber-600">
-                {report.counts.qa_not_defects}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">Automation / Env Issues</div>
-            </div>
-            <div className="card p-4 text-center">
-              <div className="text-2xl font-bold text-gray-700">
-                {report.counts.qa_blocked}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">QA Blocked</div>
-            </div>
-            <div className="card p-4 text-center">
-              <div className="text-2xl font-bold text-gray-900">
-                {report.counts.developer_unsupported}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">
-                Dev Cases ({report.counts.developer_executed} Executed)
-              </div>
-            </div>
-          </div>
-
-          {/* 1. Product Defects */}
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title flex items-center gap-2">
-                <AlertTriangle size={16} className="text-red-600" />
-                QA Product Defects ({report.qa_defects.length})
-              </h2>
-            </div>
-            <div className="card-body space-y-3">
-              {report.qa_defects.map((item) => (
-                <QaFindingCard
-                  key={item.test_id}
-                  item={item}
-                  onSelectPhoto={setSelectedPhoto}
-                />
-              ))}
-              {report.qa_defects.length === 0 && (
-                <div className="text-xs text-gray-600 flex items-center gap-2 py-2">
-                  {report.run ? (
-                    <>
-                      <CheckCircle2 size={15} className="text-emerald-600" />
-                      <span>No application defects (`FAILED`) were recorded in this run.</span>
-                    </>
-                  ) : (
-                    <span>Run tests to inspect application defect findings.</span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 2. Non-Defect Execution Issues */}
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title flex items-center gap-2">
-                <Wrench size={16} className="text-amber-600" />
-                Automation, Environment &amp; Inconclusive Findings ({report.qa_not_defects.length})
-              </h2>
-            </div>
-            <div className="card-body space-y-3">
-              {report.qa_not_defects.map((item) => (
-                <QaFindingCard
-                  key={item.test_id}
-                  item={item}
-                  onSelectPhoto={setSelectedPhoto}
-                />
-              ))}
-              {report.qa_not_defects.length === 0 && (
-                <div className="text-xs text-gray-500 py-2">
-                  No automation, environment, or inconclusive issues recorded.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 3. Developer Cases (UNSUPPORTED on browser runner) */}
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">
-                Developer (Unit) Test Cases ({report.developer_cases.length})
-              </h2>
-              <span className="badge badge-warning">
-                {report.developer_support.status}
-              </span>
-            </div>
-            <div className="card-body space-y-3 text-xs">
-              <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2 text-blue-900">
-                {report.developer_support.reason}
-              </div>
-
-              {report.developer_cases.map((dc) => (
-                <div key={dc.test_id} className="border border-gray-200 rounded-lg p-3 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded">
-                        {dc.phase1_test_id}
-                      </span>
-                      <span className="font-semibold text-gray-900">{dc.name}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {dc.grounding && (
-                        <span className="badge badge-neutral">{dc.grounding}</span>
-                      )}
-                      <span className="badge badge-warning">{dc.status}</span>
-                    </div>
-                  </div>
-                  {(dc.component || dc.function_under_test || dc.file_path_hint) && (
-                    <div className="font-mono text-[11px] text-gray-600">
-                      {[dc.component, dc.function_under_test].filter(Boolean).join('.')}
-                      {dc.file_path_hint ? ` · ${dc.file_path_hint}` : ''}
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {report.developer_cases.length === 0 && (
-                <div className="text-gray-500 py-2">
-                  No developer cases present in this suite version.
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Footer Navigation (uses `/` for Manager's Dashboard route) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-200 pb-8">
+      {/* Footer actions */}
+      <div className="flex items-center justify-between pt-4 border-t border-gray-200">
         <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() =>
-            router.push(
-              report?.run_id
-                ? `/projects/${projectId}/execution?run_id=${encodeURIComponent(report.run_id)}`
-                : `/projects/${projectId}/execution`,
-            )
-          }
+          className="btn btn-secondary flex items-center gap-2 text-sm text-gray-700"
+          onClick={() => router.push(`/projects/${projectId}/execution`)}
         >
-          <ArrowLeft size={15} />
-          Back to Execution
+          <ArrowLeft size={16} /> Back to execution
         </button>
-
         <button
-          type="button"
-          className="btn btn-dark"
-          onClick={() => router.push('/')}
+          className="btn btn-dark text-sm px-5 py-2.5 rounded-xl font-semibold shadow-md"
+          onClick={() => router.push('/dashboard')}
         >
           Back to Dashboard
         </button>
       </div>
 
-      {/* Lightbox */}
+      {/* Modal Lightbox for Evidence Photo Full View */}
       {selectedPhoto && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 cursor-pointer"
           onClick={() => setSelectedPhoto(null)}
         >
           <div
@@ -525,12 +630,10 @@ function ReportPageInner() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center px-3 py-1.5 border-b border-gray-100 text-xs font-semibold text-gray-700">
-              <span>Captured Evidence Photo</span>
+              <span>Captured Evidence Photo — Full Resolution</span>
               <button
-                type="button"
                 onClick={() => setSelectedPhoto(null)}
                 className="text-gray-400 hover:text-gray-900 p-1 rounded-lg"
-                aria-label="Close photo preview"
               >
                 <X size={16} />
               </button>
@@ -538,7 +641,7 @@ function ReportPageInner() {
             <div className="max-h-[80vh] overflow-auto flex items-center justify-center p-1 bg-gray-50 rounded-xl">
               <img
                 src={selectedPhoto}
-                alt="Captured evidence preview"
+                alt="Enlarged screenshot capture"
                 className="max-h-[75vh] w-auto object-contain rounded-lg shadow-sm"
               />
             </div>
@@ -546,20 +649,5 @@ function ReportPageInner() {
         </div>
       )}
     </div>
-  );
-}
-
-export default function ReportPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="loading-state">
-          <Loader2 size={20} className="animate-spin" />
-          <span>Loading developer report...</span>
-        </div>
-      }
-    >
-      <ReportPageInner />
-    </Suspense>
   );
 }
