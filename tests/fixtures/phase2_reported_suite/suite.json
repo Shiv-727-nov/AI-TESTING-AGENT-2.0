@@ -1,0 +1,487 @@
+{
+  "developer": [
+    {
+      "assertions": [
+        "expect(formatPrice(360)).toContain('*includes tax')",
+        "expect(formatPrice(360)).toBe('$360 *includes tax')"
+      ],
+      "component": "ProductDetail",
+      "file_path_hint": null,
+      "framework": "jest",
+      "function_under_test": "formatPrice",
+      "mocks_needed": [],
+      "screen_id": "prod.html",
+      "setup": [
+        "Initialize formatter with tax inclusion enabled"
+      ],
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0023"
+        }
+      ],
+      "test_id": "UT-001",
+      "title": "Price display calculation inclusion of tax"
+    },
+    {
+      "assertions": [
+        "expect(mockApi.post).toHaveBeenCalledWith('/contact', { email: 'test@example.com', name: 'User', message: 'Hello' })"
+      ],
+      "component": "ContactService",
+      "file_path_hint": null,
+      "framework": "jest",
+      "function_under_test": "sendMessage",
+      "mocks_needed": [
+        "ApiHttpClient"
+      ],
+      "screen_id": "home",
+      "setup": [
+        "Mock POST endpoint /contact"
+      ],
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0014"
+        }
+      ],
+      "test_id": "UT-002",
+      "title": "Submit contact form API call"
+    }
+  ],
+  "qa": [
+    {
+      "category": "positive",
+      "expected_result": "The contact message is submitted to the system.",
+      "preconditions": [],
+      "priority": "high",
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0007"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0011"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0014"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Contact link",
+          "test_data": null
+        },
+        {
+          "action": "Fill Contact Name, Email, and Message",
+          "test_data": "Name: John Doe, Email: john@example.com, Message: Hello"
+        },
+        {
+          "action": "Click Send message",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-HOME-001",
+      "title": "Contact form submission flow"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The application navigates to the prod.html screen.",
+      "preconditions": [],
+      "priority": "critical",
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0001"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0002"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click on a product link",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-HOME-002",
+      "title": "Navigate to product detail from home"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The About Us modal opens, plays video, and then closes.",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0015"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0016"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0017"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click About us link",
+          "test_data": null
+        },
+        {
+          "action": "Click Video Player",
+          "test_data": null
+        },
+        {
+          "action": "Click Close button",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-HOME-003",
+      "title": "About Us modal interaction"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The carousel images rotate through the available items.",
+      "preconditions": [],
+      "priority": "low",
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "inferred",
+          "inference_reason": "Previous and Next buttons are present on the STORE home screen indicating carousel functionality.",
+          "segment_id": "seg_4fab22_0000"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Next button",
+          "test_data": null
+        },
+        {
+          "action": "Click Previous button",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-HOME-004",
+      "title": "Home page carousel navigation"
+    },
+    {
+      "category": "validation",
+      "expected_result": "System should alert about the invalid email format.",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0011"
+        },
+        {
+          "confidence": "inferred",
+          "inference_reason": "Standard validation is implied for the contact email field before submission.",
+          "segment_id": "seg_4fab22_0014"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Contact link",
+          "test_data": null
+        },
+        {
+          "action": "Enter invalid email format in Contact Email",
+          "test_data": "invalid-email"
+        },
+        {
+          "action": "Click Send message",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-HOME-005",
+      "title": "Contact form input validation"
+    },
+    {
+      "category": "positive",
+      "expected_result": "Product is added to the cart and user remains on prod.html.",
+      "preconditions": [],
+      "priority": "critical",
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0021"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0022"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Add to cart link",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-PROD-001",
+      "title": "Add product to cart"
+    },
+    {
+      "category": "business_rule",
+      "expected_result": "Price text explicitly mentions it includes tax.",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0023"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Observe product price label",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-PROD-002",
+      "title": "Verify price tax inclusion"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The application navigates to cart.html.",
+      "preconditions": [],
+      "priority": "high",
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0024"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0025"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Cart link",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-PROD-003",
+      "title": "Navigate from product to cart"
+    },
+    {
+      "category": "business_rule",
+      "expected_result": "Description states that internal storage cannot be expanded.",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0023"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Read product description text",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-PROD-004",
+      "title": "Verify storage non-expandable rule"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The application navigates back to index.html (home).",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0004"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0005"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Home (current) link",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-PROD-005",
+      "title": "Return to home from product detail"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The order is successfully placed.",
+      "preconditions": [],
+      "priority": "critical",
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Place Order button",
+          "test_data": null
+        },
+        {
+          "action": "Fill checkout fields (Name, Country, City, Card, Month, Year)",
+          "test_data": "Name: John, Country: USA, City: NY, Card: 1234, Month: 12, Year: 2025"
+        },
+        {
+          "action": "Click Purchase button",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-CART-001",
+      "title": "Complete purchase flow"
+    },
+    {
+      "category": "positive",
+      "expected_result": "User is logged into the application from the cart.",
+      "preconditions": [],
+      "priority": "high",
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Log in button",
+          "test_data": null
+        },
+        {
+          "action": "Enter username and password",
+          "test_data": "Username: user1, Password: password123"
+        },
+        {
+          "action": "Click Log in in modal",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-CART-002",
+      "title": "Cart login interaction"
+    },
+    {
+      "category": "positive",
+      "expected_result": "Account registration is submitted.",
+      "preconditions": [],
+      "priority": "high",
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Sign up button",
+          "test_data": null
+        },
+        {
+          "action": "Enter new username and password",
+          "test_data": "Username: newuser, Password: newpassword"
+        },
+        {
+          "action": "Click Sign up in modal",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-CART-003",
+      "title": "Cart sign up interaction"
+    },
+    {
+      "category": "positive",
+      "expected_result": "The order modal closes and user remains on the cart view.",
+      "preconditions": [],
+      "priority": "medium",
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Place Order button",
+          "test_data": null
+        },
+        {
+          "action": "Click Close button in Order modal",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-CART-004",
+      "title": "Cancel order placement"
+    },
+    {
+      "category": "positive",
+      "expected_result": "Navigation menu expands or collapses.",
+      "preconditions": [],
+      "priority": "low",
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ],
+      "steps": [
+        {
+          "action": "Click Toggle navigation button",
+          "test_data": null
+        }
+      ],
+      "test_id": "QA-CART-005",
+      "title": "Toggle navigation on cart page"
+    }
+  ],
+  "schema_version": 1
+}

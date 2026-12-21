@@ -1,0 +1,20 @@
+{
+  "capture_version": 1,
+  "captured_at": "2026-10-12T15:27:37.422504+00:00",
+  "project_id": "c64405fb-7ede-4102-8de4-8380d90b7b49",
+  "run_id": "50934c06-b513-4ed2-a886-c9866809e39f",
+  "attempt": 0,
+  "purpose": "flow_reconstruction_stage1",
+  "prompt_version": 8,
+  "segment_count": 40,
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "error": {
+    "type": "LLMError",
+    "code": "llm_error",
+    "message": "provider response hit max_tokens before completing the output",
+    "problems": []
+  },
+  "raw_output": null,
+  "rejected_flow": null
+}

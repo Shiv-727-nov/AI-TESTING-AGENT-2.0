@@ -1,0 +1,101 @@
+{
+  "captured_at": "2026-10-22T18:52:23.873730+00:00",
+  "run_id": "9fc81790-371c-4c4f-b826-d35a2399cb7d",
+  "attempt": 0,
+  "purpose": "flow_reconstruction_document_screens",
+  "prompt_version": 3,
+  "segment_count": 31,
+  "model": "gemini-3-flash-preview",
+  "error": {
+    "type": "LLMError",
+    "code": "llm_error",
+    "message": "provider output did not match the requested schema",
+    "problems": [
+      {
+        "path": "",
+        "type": "value_error",
+        "message": "Value error, the draft declares 0 element(s) across 3 screen(s); a document that describes an application describes something on at least one of its screens. Declare the controls the source names, each citing the segment that names it; the draft declares 0 action(s) across 3 screen(s); a document that describes a user journey describes at least one thing a user does. Declare the steps the source states, each citing the segment that states it"
+      }
+    ]
+  },
+  "raw_output": {
+    "name": "CampusOne Mini Student Leave Request Portal",
+    "screens": [
+      {
+        "screen_id": "s-01-sign-in",
+        "name": "Sign-in screen",
+        "description": "The entry point for students to authenticate using their ID and password.",
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0004",
+            "confidence": "explicit"
+          }
+        ]
+      },
+      {
+        "screen_id": "s-02-student-dashboard",
+        "name": "Student dashboard",
+        "description": "A minimal dashboard showing the signed-in student's ID and providing access to leave application.",
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0007",
+            "confidence": "explicit"
+          }
+        ]
+      },
+      {
+        "screen_id": "s-03-apply-for-leave",
+        "name": "Apply for leave",
+        "description": "A form for students to submit medical or personal leave requests.",
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0008",
+            "confidence": "explicit"
+          }
+        ]
+      }
+    ],
+    "entry_screen_id": "s-01-sign-in",
+    "rules": [
+      {
+        "rule_id": "today-date-definition",
+        "description": "“Today” is evaluated at test execution time in the application local timezone.",
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0027",
+            "confidence": "explicit"
+          }
+        ]
+      }
+    ],
+    "schema_version": 1,
+    "source_refs": [
+      {
+        "segment_id": "seg_c9376b_0000",
+        "confidence": "explicit"
+      },
+      {
+        "segment_id": "seg_c9376b_0001",
+        "confidence": "explicit"
+      }
+    ],
+    "supporting_quotes": [
+      {
+        "segment_id": "seg_c9376b_0004",
+        "quote": "S-01 - Sign-in screen"
+      },
+      {
+        "segment_id": "seg_c9376b_0007",
+        "quote": "S-02 - Student dashboard"
+      },
+      {
+        "segment_id": "seg_c9376b_0008",
+        "quote": "S-03 - Apply for leave"
+      },
+      {
+        "segment_id": "seg_c9376b_0027",
+        "quote": "“Today” is evaluated at test execution time in the application local timezone."
+      }
+    ]
+  }
+}

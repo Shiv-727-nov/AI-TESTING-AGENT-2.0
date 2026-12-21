@@ -1,0 +1,2008 @@
+"""Playwright Functional UI Execution Engine.
+
+Executes validated Contract v2 FunctionalUITestSpec cases (and adapts raw/legacy
+cases through contracts.adapter + contracts.validator) with:
+- Pre-execution validation (no silent no-op passes on empty/NL/unsupported steps)
+- Multi-signal prioritized LocatorResolver (CSS/XPath, test_id, ARIA role/name, label, placeholder, text)
+- Per-worker browser reuse with isolated BrowserContext per test
+- Auth/session isolation (storage_state, headers, cookies, login_flow)
+- Strict assertion verification (no body fallback, no raw HTML source matching)
+- Failure classification + actionable BrainFeedback + trace-on-failure evidence
+"""
+
+import os
+import re
+import tempfile
+import time
+import uuid
+import concurrent.futures
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+from playwright.sync_api import Browser, BrowserContext, Locator, Page, Request, Response, sync_playwright
+
+from contracts.adapter import adapt_payload, looks_like_dom_selector
+from contracts.runner_contract import (
+    RUNNER_CONTRACT_VERSION,
+    assertion_step_label,
+    build_failure,
+    declared_selector,
+    failure_code_for,
+    failure_kind_for,
+)
+from contracts.schemas import (
+    AssertionSpec,
+    AssertionType,
+    AuthConfig,
+    BrainFeedback,
+    FailureClassification,
+    FunctionalUITestSpec,
+    LocatorStrategy,
+    UIActionType,
+    UIStepSpec,
+)
+from contracts.validator import validate_ui_test
+from core.logging_config import get_logger, redact_sensitive_dict, redact_sensitive_text
+from core.security import SSRFBlockedError, assert_url_safe_to_connect, safe_join_within_base, safe_path_segment
+from core.settings import get_settings
+from db import repository
+from hitl.detector import _AUTH_PATH_RE, check_verification_succeeded, inspect_auth_challenge
+from hitl.manager import HitlCommand, HitlSession, get_hitl_manager
+from storage.evidence_store import EvidenceStore, StoredArtifact, get_evidence_store
+
+logger = get_logger("playwright_runner")
+
+
+def _remaining_steps_handle_auth(steps: List[UIStepSpec]) -> bool:
+    """Return True if upcoming test steps intentionally fill password/OTP/auth fields."""
+    for st in steps:
+        if st.action == UIActionType.FILL.value:
+            hints = " ".join(
+                str(x or "")
+                for x in (
+                    st.raw_action,
+                    st.raw_target,
+                    st.locator.primary if st.locator else None,
+                    st.locator.name if st.locator else None,
+                    st.locator.placeholder if st.locator else None,
+                    st.locator.label if st.locator else None,
+                    st.locator.test_id if st.locator else None,
+                    st.locator.semantic_id if st.locator else None,
+                )
+            ).lower()
+            if any(k in hints for k in ("password", "passcode", "otp", "2fa", "mfa", "pin", "login", "email")):
+                return True
+    return False
+
+
+def _execute_hitl_command(page: Page, cmd: HitlCommand) -> None:
+    """Execute one human tester interaction directly on the owning Playwright thread."""
+    if cmd.kind == "click":
+        page.mouse.move(cmd.x, cmd.y)
+        page.mouse.click(cmd.x, cmd.y)
+    elif cmd.kind == "dblclick":
+        page.mouse.move(cmd.x, cmd.y)
+        page.mouse.dblclick(cmd.x, cmd.y)
+    elif cmd.kind == "focus_click":
+        page.mouse.move(cmd.x, cmd.y)
+        page.mouse.click(cmd.x, cmd.y)
+        if cmd.text:
+            page.keyboard.type(cmd.text)
+    elif cmd.kind == "type":
+        if cmd.text:
+            page.keyboard.type(cmd.text)
+    elif cmd.kind == "press":
+        if cmd.key:
+            page.keyboard.press(cmd.key)
+    elif cmd.kind == "wheel":
+        page.mouse.wheel(0, cmd.delta_y)
+    elif cmd.kind == "fill_selector":
+        if cmd.selector:
+            loc = page.locator(cmd.selector).first
+            loc.scroll_into_view_if_needed(timeout=2000)
+            loc.fill(cmd.text)
+    elif cmd.kind == "click_selector":
+        if cmd.selector:
+            loc = page.locator(cmd.selector).first
+            loc.scroll_into_view_if_needed(timeout=2000)
+            loc.click()
+
+
+def _confirm_hitl_resumed(
+    pending_sessions: List[Tuple[HitlSession, Dict[str, Any]]],
+    *,
+    page: Page,
+    persist_db: bool,
+) -> None:
+    """Mark verified HITL sessions as actually resumed ONLY after Playwright continues execution."""
+    if not pending_sessions:
+        return
+    settings = get_settings()
+    for sess, ev_dict in pending_sessions:
+        if sess.resumed or sess.status != "verified_resuming":
+            continue
+        sess.status = "resumed"
+        sess.resumed = True
+        sess.page_url = page.url or sess.page_url if not page.is_closed() else sess.page_url
+        sess.resolved_at = time.time()
+        sess.sync_state()
+        ev_dict.clear()
+        ev_dict.update(sess.to_public_dict())
+        if persist_db:
+            repository.upsert_hitl_session(
+                session_id=sess.session_id,
+                run_id=sess.run_id,
+                test_id=sess.test_id,
+                browser_engine=sess.browser_type,
+                page_url=sess.page_url,
+                intended_url=sess.intended_url,
+                challenge_kind=sess.challenge_kind,
+                status="resumed",
+                verification_succeeded=True,
+                resumed=True,
+                challenge_transitions=sess.challenge_transitions,
+                verification_signals=sess.verification_signals,
+                resolved=True,
+            )
+            repository.update_run_stage(
+                sess.run_id,
+                status="running",
+                stage="resumed_after_hitl",
+                lease_seconds=settings.job_lease_seconds,
+            )
+    pending_sessions.clear()
+
+
+def _mark_hitl_resume_failed(
+    pending_sessions: List[Tuple[HitlSession, Dict[str, Any]]],
+    *,
+    reason: str,
+    persist_db: bool,
+) -> None:
+    """Mark verified HITL sessions as resume_failed if post-HITL continuation crashed or aborted."""
+    if not pending_sessions:
+        return
+    safe_reason = redact_sensitive_text(reason or "Execution failed immediately after manual verification.")
+    for sess, ev_dict in pending_sessions:
+        if sess.resumed:
+            continue
+        sess.status = "resume_failed"
+        sess.resumed = False
+        sess.last_error_notice = safe_reason
+        sess.resolved_at = time.time()
+        sess.sync_state()
+        ev_dict.clear()
+        ev_dict.update(sess.to_public_dict())
+        if persist_db:
+            repository.upsert_hitl_session(
+                session_id=sess.session_id,
+                run_id=sess.run_id,
+                test_id=sess.test_id,
+                browser_engine=sess.browser_type,
+                page_url=sess.page_url,
+                intended_url=sess.intended_url,
+                challenge_kind=sess.challenge_kind,
+                status="resume_failed",
+                verification_succeeded=sess.verification_succeeded,
+                resumed=False,
+                challenge_transitions=sess.challenge_transitions,
+                verification_signals=sess.verification_signals,
+                error_message=safe_reason,
+                resolved=True,
+            )
+    pending_sessions.clear()
+
+
+def _pause_for_human_verification(
+    page: Page,
+    *,
+    run_id: str,
+    test_id: str,
+    browser_type: str,
+    intended_url: str,
+    recent_auth_events: List[Dict[str, Any]],
+    hitl_timeout_seconds: int,
+    persist_db: bool,
+    fail_fast: bool = False,
+) -> Tuple[HitlSession, Dict[str, Any]]:
+    """Pause the exact running Playwright page until human verification automatically succeeds.
+
+    With `fail_fast` (no persisted run and no HITL token, so nobody could ever
+    answer the pause) it raises an auth failure at once instead of waiting
+    out the HITL timeout (R-22).
+    """
+    if fail_fast:
+        raise ClassifiedExecutionError(HITL_UNAVAILABLE_MESSAGE, FailureClassification.AUTH_FAILURE)
+    settings = get_settings()
+    mgr = get_hitl_manager()
+    cap_hash = repository.get_run_hitl_capability_hash(run_id) or "" if persist_db else ""
+    initial_state = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+    session = mgr.create_session(
+        run_id=run_id,
+        test_id=test_id,
+        browser_type=browser_type,
+        page_url=initial_state.url,
+        intended_url=intended_url,
+        challenge_kind=initial_state.challenge_kind,
+        access_token_hash=cap_hash or "",
+    )
+    vp = page.viewport_size
+    if vp:
+        session.viewport_width = int(vp.get("width") or 1440)
+        session.viewport_height = int(vp.get("height") or 900)
+        session.sync_state()
+
+    if persist_db:
+        repository.upsert_hitl_session(
+            session_id=session.session_id,
+            run_id=run_id,
+            test_id=test_id,
+            browser_engine=browser_type,
+            page_url=session.page_url,
+            intended_url=session.intended_url,
+            challenge_kind=session.challenge_kind,
+            status="awaiting_human",
+            access_token_hash=cap_hash or None,
+        )
+        repository.update_run_stage(
+            run_id,
+            status="awaiting_human",
+            stage=f"hitl:{session.challenge_kind}",
+            lease_seconds=max(settings.job_lease_seconds, hitl_timeout_seconds + 60),
+        )
+
+    deadline = time.time() + max(5, hitl_timeout_seconds)
+    last_db_ping = time.time()
+
+    try:
+        while time.time() < deadline:
+            if session.is_cancelled():
+                session.status = "cancelled"
+                session.resumed = False
+                session.last_error_notice = "Cancelled while awaiting human verification."
+                session.resolved_at = time.time()
+                session.sync_state()
+                if persist_db:
+                    repository.upsert_hitl_session(
+                        session_id=session.session_id,
+                        run_id=run_id,
+                        test_id=test_id,
+                        browser_engine=browser_type,
+                        page_url=session.page_url,
+                        intended_url=session.intended_url,
+                        challenge_kind=session.challenge_kind,
+                        status="cancelled",
+                        error_message=session.last_error_notice,
+                        resolved=True,
+                    )
+                raise ClassifiedExecutionError(session.last_error_notice, FailureClassification.AUTH_FAILURE)
+
+            if page.is_closed():
+                session.status = "failed"
+                session.resumed = False
+                session.last_error_notice = "Browser page closed unexpectedly during HITL verification."
+                session.resolved_at = time.time()
+                session.sync_state()
+                if persist_db:
+                    repository.upsert_hitl_session(
+                        session_id=session.session_id,
+                        run_id=run_id,
+                        test_id=test_id,
+                        browser_engine=browser_type,
+                        page_url=session.page_url,
+                        intended_url=session.intended_url,
+                        challenge_kind=session.challenge_kind,
+                        status="failed",
+                        error_message=session.last_error_notice,
+                        resolved=True,
+                    )
+                raise ClassifiedExecutionError(session.last_error_notice, FailureClassification.INFRASTRUCTURE_ERROR)
+
+            # Periodic DB lease renewal + DB cancellation check
+            if persist_db and (time.time() - last_db_ping) >= 1.0:
+                last_db_ping = time.time()
+                still_active = repository.update_run_stage(
+                    run_id,
+                    status="awaiting_human",
+                    stage=f"hitl:{session.challenge_kind}",
+                    lease_seconds=max(settings.job_lease_seconds, hitl_timeout_seconds + 60),
+                )
+                if not still_active:
+                    session.request_cancel()
+                    continue
+
+            # Refresh ephemeral live viewport frame strictly in RAM / Redis
+            try:
+                session.update_frame(page.screenshot(type="png"))
+            except Exception as frame_exc:
+                if page.is_closed():
+                    continue
+                logger.warning("HITL viewport frame error", extra={"extra_data": {"error": type(frame_exc).__name__}})
+
+            # Execute queued deduplicated tester inputs directly on the owning Playwright thread
+            cmds = session.pop_commands()
+            if cmds:
+                for cmd in cmds:
+                    try:
+                        _execute_hitl_command(page, cmd)
+                    except Exception as cmd_exc:
+                        session.last_error_notice = f"Interaction warning: {redact_sensitive_text(cmd_exc)}"
+                        session.sync_state()
+                try:
+                    page.wait_for_timeout(150)
+                    page.wait_for_load_state("domcontentloaded", timeout=1500)
+                except Exception:
+                    pass
+
+            check = check_verification_succeeded(page, initial_state, recent_http_statuses=recent_auth_events)
+            if check.verified:
+                try:
+                    state_dict = page.context.storage_state()
+                    mgr.store_ephemeral_browser_state(run_id, browser_type, state_dict)
+                except Exception:
+                    pass
+                session.status = "verified_resuming"
+                session.page_url = page.url or session.page_url
+                session.verification_succeeded = True
+                session.resumed = False
+                session.verification_signals = check.signals
+                session.last_error_notice = ""
+                session.sync_state()
+                if persist_db:
+                    repository.upsert_hitl_session(
+                        session_id=session.session_id,
+                        run_id=run_id,
+                        test_id=test_id,
+                        browser_engine=browser_type,
+                        page_url=session.page_url,
+                        intended_url=session.intended_url,
+                        challenge_kind=session.challenge_kind,
+                        status="verified_resuming",
+                        verification_succeeded=True,
+                        resumed=False,
+                        challenge_transitions=session.challenge_transitions,
+                        verification_signals=check.signals,
+                        resolved=False,
+                    )
+                    repository.update_run_stage(
+                        run_id,
+                        status="running",
+                        stage="verified_resuming_after_hitl",
+                        lease_seconds=settings.job_lease_seconds,
+                    )
+                logger.info(
+                    "HITL verification succeeded; confirming execution continuation before marking resumed",
+                    extra={"run_id": run_id, "test_id": test_id, "extra_data": {"signals": check.signals, "browser": browser_type}},
+                )
+                return session, session.to_public_dict()
+
+            # Still paused on an auth/OTP screen or verification failed -> update challenge state cleanly
+            changed = False
+            curr_url = page.url or session.page_url
+            if curr_url != session.page_url:
+                session.page_url = curr_url
+                changed = True
+            if check.challenge_state.is_challenge and check.challenge_state.challenge_kind != session.challenge_kind:
+                session.challenge_kind = check.challenge_state.challenge_kind
+                session.challenge_transitions += 1
+                changed = True
+            if check.error_message and check.error_message != session.last_error_notice:
+                session.last_error_notice = check.error_message
+                changed = True
+
+            if changed:
+                session.sync_state()
+                if persist_db:
+                    repository.upsert_hitl_session(
+                        session_id=session.session_id,
+                        run_id=run_id,
+                        test_id=test_id,
+                        browser_engine=browser_type,
+                        page_url=session.page_url,
+                        intended_url=session.intended_url,
+                        challenge_kind=session.challenge_kind,
+                        status="awaiting_human",
+                        challenge_transitions=session.challenge_transitions,
+                        error_message=session.last_error_notice,
+                    )
+
+            try:
+                page.wait_for_timeout(120)
+            except Exception:
+                continue
+
+        # Timeout expired without verification
+        session.status = "timed_out"
+        session.resumed = False
+        session.last_error_notice = f"Manual authentication/verification timed out after {hitl_timeout_seconds}s."
+        session.resolved_at = time.time()
+        session.sync_state()
+        if persist_db:
+            repository.upsert_hitl_session(
+                session_id=session.session_id,
+                run_id=run_id,
+                test_id=test_id,
+                browser_engine=browser_type,
+                page_url=session.page_url,
+                intended_url=session.intended_url,
+                challenge_kind=session.challenge_kind,
+                status="timed_out",
+                challenge_transitions=session.challenge_transitions,
+                error_message=session.last_error_notice,
+                resolved=True,
+            )
+            repository.update_run_stage(run_id, status="running", stage="hitl_timed_out", lease_seconds=settings.job_lease_seconds)
+        raise ClassifiedExecutionError(session.last_error_notice, FailureClassification.AUTH_FAILURE)
+    finally:
+        session.clear_frame()
+
+
+HITL_UNAVAILABLE_MESSAGE = (
+    "Blocked: the target asked for a login, OTP or CAPTCHA and this request has no "
+    "human-in-the-loop channel to answer it (synchronous call, no persisted run). "
+    "Supply credentials (auth.login_flow / storage_state) or submit the test through "
+    "POST /runs, whose HITL token lets a person complete the challenge."
+)
+
+
+class ClassifiedExecutionError(Exception):
+    """Execution error carrying an explicit FailureClassification."""
+
+    def __init__(
+        self,
+        message: str,
+        classification: FailureClassification,
+        candidates: Optional[int] = None,
+    ):
+        super().__init__(message)
+        self.classification = classification
+        #: How many elements the locator matched when it failed, when that
+        #: was actually observed (R-R4). Reported as `failure.candidates`.
+        self.candidates = candidates
+
+
+def normalize_url(url: str) -> str:
+    """Ensure a URL string has an explicit scheme."""
+    if not url or not str(url).strip():
+        raise ClassifiedExecutionError(
+            "Target URL is required for navigation.",
+            FailureClassification.TEST_CASE_ERROR,
+        )
+    url_str = str(url).strip()
+    if not url_str.startswith(("http://", "https://", "about:", "data:", "file://")):
+        if "localhost" in url_str or "127.0.0.1" in url_str:
+            return f"http://{url_str}"
+        return f"https://{url_str}"
+    return url_str
+
+
+def _build_candidate_locators(page: Page, loc: LocatorStrategy) -> List[Tuple[str, Locator]]:
+    """Build ordered (strategy_label, Playwright Locator) pairs for a LocatorStrategy."""
+    candidates: List[Tuple[str, Locator]] = []
+
+    if loc.primary and looks_like_dom_selector(loc.primary):
+        candidates.append((f"primary({loc.primary})", page.locator(loc.primary)))
+
+    for fb in loc.fallbacks:
+        if fb and looks_like_dom_selector(fb):
+            candidates.append((f"fallback({fb})", page.locator(fb)))
+
+    for attr_id in (loc.test_id, loc.semantic_id):
+        if not attr_id:
+            continue
+        clean = attr_id.strip()
+        if not clean:
+            continue
+        if looks_like_dom_selector(clean):
+            candidates.append((f"selector({clean})", page.locator(clean)))
+            continue
+        escaped = clean.replace("'", "\\'")
+        candidates.append((
+            f"test_attr({clean})",
+            page.locator(
+                f"[data-testid='{escaped}'], [data-test='{escaped}'], "
+                f"[data-cy='{escaped}'], [data-qa='{escaped}']"
+            ),
+        ))
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", clean):
+            candidates.append((f"id_or_name({clean})", page.locator(f"#{clean}, [name='{escaped}']")))
+        candidates.append((f"aria_label({clean})", page.locator(f"[aria-label*='{escaped}' i]")))
+
+    if loc.role and loc.name:
+        try:
+            candidates.append((
+                f"role({loc.role}, name={loc.name})",
+                page.get_by_role(loc.role, name=re.compile(re.escape(loc.name), re.I)),  # type: ignore[arg-type]
+            ))
+        except Exception:
+            pass
+
+    if loc.label:
+        candidates.append((f"label({loc.label})", page.get_by_label(loc.label, exact=False)))
+
+    if loc.placeholder:
+        candidates.append((f"placeholder({loc.placeholder})", page.get_by_placeholder(loc.placeholder, exact=False)))
+
+    if loc.text:
+        candidates.append((f"text({loc.text})", page.get_by_text(loc.text, exact=False)))
+    elif loc.name and not loc.role:
+        candidates.append((f"text({loc.name})", page.get_by_text(loc.name, exact=False)))
+
+    if loc.semantic_id and not looks_like_dom_selector(loc.semantic_id):
+        human = re.sub(r"[-_]+", " ", loc.semantic_id).strip()
+        # Strip trailing role words like 'link' or 'btn' from semantic id as last resort
+        short_human = re.sub(r"\s+(?:link|btn|button|input|dir|tab|nav)$", "", human, flags=re.I).strip()
+        for label_candidate in dict.fromkeys([human, short_human]):
+            if label_candidate and len(label_candidate) >= 2:
+                if loc.role:
+                    try:
+                        candidates.append((
+                            f"semantic_role({loc.role}, {label_candidate})",
+                            page.get_by_role(loc.role, name=re.compile(re.escape(label_candidate), re.I)),  # type: ignore[arg-type]
+                        ))
+                    except Exception:
+                        pass
+                candidates.append((f"semantic_text({label_candidate})", page.get_by_text(label_candidate, exact=False)))
+
+    return candidates
+
+
+def resolve_locator(
+    page: Page,
+    loc: LocatorStrategy,
+    timeout_ms: int = 8000,
+    require_visible: bool = True,
+) -> Tuple[Locator, str, int]:
+    """Resolve the first matching Playwright Locator using prioritized strategies.
+
+    Returns (resolved_single_locator, strategy_used, total_matches).
+    """
+    candidates = _build_candidate_locators(page, loc)
+    if not candidates:
+        raise ClassifiedExecutionError(
+            "No valid locator strategies could be constructed.",
+            FailureClassification.TEST_CASE_ERROR,
+        )
+
+    deadline = time.time() + (timeout_ms / 1000.0)
+    last_tried: List[str] = []
+    counted = False
+    hidden_only = False
+
+    while True:
+        last_tried = []
+        for label, candidate in candidates:
+            last_tried.append(label)
+            try:
+                count = candidate.count()
+            except Exception:
+                continue
+            counted = True
+            if count <= 0:
+                continue
+            if require_visible:
+                # Pick first visible match if multiple exist
+                for idx in range(min(count, 5)):
+                    nth = candidate.nth(idx)
+                    try:
+                        if nth.is_visible():
+                            return nth, label, count
+                    except Exception:
+                        continue
+                hidden_only = True
+            else:
+                return candidate.first, label, count
+
+        if time.time() >= deadline:
+            break
+        page.wait_for_timeout(150)
+
+    avail: List[str] = []
+    try:
+        avail = page.evaluate("""() => {
+            const els = Array.from(document.querySelectorAll('a, button, input, select, [role="button"], [role="link"]'));
+            return els.map(e => (e.innerText || e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.name || '').trim())
+                      .filter(t => t.length > 0 && t.length < 40).slice(0, 8);
+        }""")
+    except Exception:
+        pass
+    hint = f" Available elements: {avail}" if avail else ""
+    raise ClassifiedExecutionError(
+        f"Locator not found (require_visible={require_visible}) on '{page.url}'. Tried: {last_tried[:6]}.{hint}",
+        FailureClassification.LOCATOR_FAILURE,
+        # Zero is evidence only when a count was actually taken and nothing
+        # matched: hidden matches are not "no element matches".
+        candidates=0 if counted and not hidden_only else None,
+    )
+
+
+def _classify_exception(exc: Exception) -> FailureClassification:
+    if isinstance(exc, ClassifiedExecutionError):
+        return exc.classification
+    msg = str(exc)
+    if any(tok in msg for tok in (
+        "ERR_INTERNET_DISCONNECTED",
+        "ERR_NAME_NOT_RESOLVED",
+        "ERR_CONNECTION_REFUSED",
+        "ERR_CONNECTION_RESET",
+        "ERR_NETWORK_CHANGED",
+        "Page.goto: Timeout",
+        "BrowserType.launch",
+    )):
+        return FailureClassification.INFRASTRUCTURE_ERROR
+    if "401" in msg or "403" in msg or "login" in msg.lower() and "auth" in msg.lower():
+        return FailureClassification.AUTH_FAILURE
+    if "Locator" in msg or "waiting for locator" in msg or "not found" in msg.lower():
+        return FailureClassification.LOCATOR_FAILURE
+    if "Assertion failed" in msg:
+        return FailureClassification.ASSERTION_FAILURE
+    return FailureClassification.APPLICATION_FAILURE
+
+
+def resolve_storage_state(auth: AuthConfig) -> Tuple[Optional[Any], str]:
+    """Return (storage_state for new_context, error). Never echoes or probes client paths.
+
+    Content in `auth.storage_state` is used as is. `auth.storage_state_path` is
+    only a file name under the server's STORAGE_STATE_DIR; with no such
+    directory configured, any path is refused before touching the disk.
+    """
+    if auth.storage_state:
+        return dict(auth.storage_state), ""
+    if not auth.storage_state_path:
+        return None, "storage_state authentication requires auth.storage_state content."
+    base_dir = get_settings().storage_state_dir
+    if not base_dir:
+        return None, (
+            "auth.storage_state_path is not accepted by this server; "
+            "send the storage state content in auth.storage_state instead."
+        )
+    try:
+        candidate = safe_join_within_base(base_dir, auth.storage_state_path)
+    except ValueError:
+        return None, "auth.storage_state_path must be a file name inside the server's storage-state directory."
+    if not os.path.isfile(candidate):
+        return None, "auth.storage_state_path names no file in the server's storage-state directory."
+    return candidate, ""
+
+
+def _apply_auth_before_steps(page: Page, auth: AuthConfig, safety_kwargs: Optional[Dict[str, Any]] = None) -> None:
+    if not auth.required and auth.mode == "none":
+        return
+    if auth.mode == "storage_state":
+        # Already resolved, and refused if unusable, when the context was built.
+        return
+    if auth.mode == "login_flow":
+        if not auth.login_url or not auth.username or not auth.password:
+            raise ClassifiedExecutionError(
+                "login_flow authentication requires login_url, username, and password.",
+                FailureClassification.AUTH_FAILURE,
+            )
+        norm_login = normalize_url(auth.login_url)
+        if safety_kwargs is not None:
+            assert_url_safe_to_connect(norm_login, **safety_kwargs)
+        resp = page.goto(norm_login, wait_until="domcontentloaded", timeout=20000)
+        if resp is not None and resp.status in (401, 403):
+            raise ClassifiedExecutionError(
+                f"Login page returned HTTP {resp.status}.",
+                FailureClassification.AUTH_FAILURE,
+            )
+        user_loc = LocatorStrategy(
+            primary=auth.username_selector,
+            placeholder="email",
+            label="email",
+            fallbacks=["input[type='email']", "input[name*='user' i]", "input[name*='email' i]"],
+        )
+        pass_loc = LocatorStrategy(
+            primary=auth.password_selector,
+            placeholder="password",
+            label="password",
+            fallbacks=["input[type='password']", "input[name*='pass' i]"],
+        )
+        submit_loc = LocatorStrategy(
+            primary=auth.submit_selector,
+            role="button",
+            name="Login",
+            fallbacks=["button[type='submit']", "input[type='submit']"],
+        )
+        u_el, _, _ = resolve_locator(page, user_loc, timeout_ms=5000)
+        u_el.fill(auth.username)
+        p_el, _, _ = resolve_locator(page, pass_loc, timeout_ms=5000)
+        p_el.fill(auth.password)
+        s_el, _, _ = resolve_locator(page, submit_loc, timeout_ms=5000)
+        s_el.click()
+        try:
+            page.wait_for_load_state("networkidle", timeout=5000)
+        except Exception:
+            pass
+        # Verify post-login didn't immediately show an auth rejection banner
+        try:
+            body_low = (page.locator("body").inner_text(timeout=1500) or "").lower()
+            if any(tok in body_low for tok in ("invalid credentials", "authentication failed", "invalid username or password")):
+                raise ClassifiedExecutionError(
+                    "login_flow failed: authentication rejected by target application.",
+                    FailureClassification.AUTH_FAILURE,
+                )
+        except ClassifiedExecutionError:
+            raise
+        except Exception:
+            pass
+
+
+def _execute_step(page: Page, step: UIStepSpec, spec: FunctionalUITestSpec) -> Tuple[Dict[str, Any], Page]:
+    action = step.action.lower()
+    timeout_ms = step.timeout_ms or spec.timeout_ms
+    meta: Dict[str, Any] = {"step": step.step_number, "action": action, "status": "passed"}
+
+    if action == UIActionType.NAVIGATE.value:
+        target_url = normalize_url(str(step.value or spec.target_url or ""))
+        try:
+            resp = page.goto(target_url, wait_until="domcontentloaded", timeout=min(timeout_ms, 30000))
+        except Exception as nav_err:
+            raise ClassifiedExecutionError(
+                f"Navigation to '{target_url}' failed: {nav_err}",
+                FailureClassification.INFRASTRUCTURE_ERROR,
+            ) from nav_err
+        if resp and resp.status >= 500 and spec.category != "negative":
+            meta["http_status"] = resp.status
+        try:
+            page.wait_for_load_state("networkidle", timeout=3000)
+        except Exception:
+            pass
+        return meta, page
+
+    if action == UIActionType.WAIT_FOR.value:
+        if isinstance(step.value, (int, float)) or (isinstance(step.value, str) and step.value.isdigit()):
+            ms = int(step.value)
+            page.wait_for_timeout(ms if ms > 100 else ms * 1000)
+            return meta, page
+        if step.locator and step.locator.has_any_signal():
+            _, strat, count = resolve_locator(page, step.locator, timeout_ms=timeout_ms, require_visible=True)
+            meta["locator_strategy"] = strat
+            meta["match_count"] = count
+            return meta, page
+        raise ClassifiedExecutionError(
+            f"Step {step.step_number} (wait_for) requires a duration or locator.",
+            FailureClassification.TEST_CASE_ERROR,
+        )
+
+    if action == UIActionType.SCROLL.value:
+        if step.locator and step.locator.has_any_signal():
+            el, strat, _ = resolve_locator(page, step.locator, timeout_ms=timeout_ms, require_visible=False)
+            el.scroll_into_view_if_needed(timeout=timeout_ms)
+            meta["locator_strategy"] = strat
+        else:
+            page.evaluate("window.scrollBy(0, 500)")
+        return meta, page
+
+    if action == UIActionType.PRESS.value:
+        key = str(step.value or "Enter")
+        if step.locator and step.locator.has_any_signal():
+            el, strat, _ = resolve_locator(page, step.locator, timeout_ms=timeout_ms)
+            el.press(key, timeout=timeout_ms)
+            meta["locator_strategy"] = strat
+        else:
+            page.keyboard.press(key)
+        return meta, page
+
+    # All remaining actions require a locator
+    if not step.locator or not step.locator.has_any_signal():
+        raise ClassifiedExecutionError(
+            f"Step {step.step_number} ({action}) requires a valid locator.",
+            FailureClassification.TEST_CASE_ERROR,
+        )
+
+    el, strat, count = resolve_locator(page, step.locator, timeout_ms=timeout_ms, require_visible=True)
+    meta["locator_strategy"] = strat
+    meta["match_count"] = count
+    try:
+        return _perform_located(page, step, spec, el, meta, timeout_ms, action)
+    except Exception as exc:
+        # The element was found but the action failed: say how many matched,
+        # since an ambiguous locator is the usual cause (R-R4).
+        # Only a raw error from acting on the element: a classified error
+        # (an assertion, a navigation) is not about how many elements matched.
+        if not isinstance(exc, ClassifiedExecutionError) and getattr(exc, "candidates", None) is None:
+            try:
+                exc.candidates = count  # type: ignore[attr-defined]
+            except Exception:
+                pass
+        raise
+
+
+def _perform_located(page, step, spec, el, meta, timeout_ms, action):  # noqa: ANN001, ANN202
+    """The action half of `_execute_step`, for a step whose element was found."""
+
+    if action == UIActionType.CLICK.value:
+        prev_count = len(page.context.pages)
+        el.scroll_into_view_if_needed(timeout=min(timeout_ms, 5000))
+        el.click(timeout=timeout_ms)
+        active_page = page
+        if len(page.context.pages) > prev_count:
+            active_page = page.context.pages[-1]
+        try:
+            active_page.wait_for_load_state("domcontentloaded", timeout=2000)
+        except Exception:
+            pass
+        return meta, active_page
+
+    if action == UIActionType.FILL.value:
+        if step.value is None:
+            raise ClassifiedExecutionError(
+                f"Step {step.step_number} (fill) has no input value.",
+                FailureClassification.TEST_DATA_FAILURE,
+            )
+        el.fill(str(step.value), timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.SELECT.value:
+        el.select_option(str(step.value or ""), timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.CHECK.value:
+        el.check(timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.UNCHECK.value:
+        el.uncheck(timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.HOVER.value:
+        el.hover(timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.FOCUS.value:
+        el.focus(timeout=timeout_ms)
+        return meta, page
+
+    if action == UIActionType.ASSERT.value:
+        expected_text = str(step.value) if step.value is not None else ""
+        actual_text = el.inner_text(timeout=timeout_ms)
+        if expected_text and expected_text.lower() not in actual_text.lower():
+            raise ClassifiedExecutionError(
+                f"Assertion failed: expected '{expected_text}' in element text '{actual_text[:200]}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return meta, page
+
+    raise ClassifiedExecutionError(
+        f"Unsupported UI action '{action}' at step {step.step_number}.",
+        FailureClassification.UNSUPPORTED_TEST,
+    )
+
+
+def _execute_assertion(
+    page: Page,
+    idx: int,
+    ast: AssertionSpec,
+    dialog_logs: List[str],
+    timeout_ms: int = 8000,
+) -> Dict[str, Any]:
+    atype = ast.type.lower().strip()
+    val_str = str(ast.value) if ast.value is not None else ""
+    # Labelled `Expected N` rather than `Assertion N`: an orchestrator reads
+    # the results of a case's `expected[]` list by this prefix to tell a check
+    # that held from a step that merely ran. `action` stays the assertion type,
+    # so the semantics are unchanged.
+    res: Dict[str, Any] = {"step": assertion_step_label(idx), "action": atype, "status": "passed"}
+
+    if atype == AssertionType.URL_CONTAINS.value:
+        curr = page.url
+        if val_str.lower() not in curr.lower():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [url_contains]: expected URL to contain '{val_str}', actual '{curr}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.URL_EQUALS.value:
+        curr = page.url
+        if curr.rstrip("/").lower() != val_str.rstrip("/").lower():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [url_equals]: expected '{val_str}', actual '{curr}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.URL_NOT_CONTAINS.value:
+        curr = page.url
+        if val_str.lower() in curr.lower():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [url_not_contains]: URL '{curr}' unexpectedly contains '{val_str}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype in (AssertionType.URL_MATCHES.value, "url_match"):
+        curr = page.url
+        if not re.search(val_str, curr):
+            raise ClassifiedExecutionError(
+                f"Assertion failed [url_matches]: URL '{curr}' does not match '{val_str}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype in (AssertionType.TITLE_CONTAINS.value, "page_title_contains"):
+        curr_title = page.title() or ""
+        if val_str.lower() not in curr_title.lower():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [title_contains]: expected '{val_str}' in title '{curr_title}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype in (AssertionType.ELEMENT_VISIBLE.value, "visible", "assert_visible"):
+        if not ast.target or not ast.target.has_any_signal():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [element_visible]: missing target locator.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        _, strat, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=True)
+        res["locator_strategy"] = strat
+        return res
+
+    if atype in (AssertionType.ELEMENT_NOT_VISIBLE.value, "not_visible"):
+        if not ast.target or not ast.target.has_any_signal():
+            raise ClassifiedExecutionError(
+                "Assertion failed [element_not_visible]: missing target locator.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        try:
+            el, _, _ = resolve_locator(page, ast.target, timeout_ms=1500, require_visible=True)
+            if el.is_visible():
+                raise ClassifiedExecutionError(
+                    "Assertion failed [element_not_visible]: element is unexpectedly visible.",
+                    FailureClassification.ASSERTION_FAILURE,
+                )
+        except ClassifiedExecutionError as exc:
+            if exc.classification == FailureClassification.LOCATOR_FAILURE:
+                return res
+            raise
+        return res
+
+    if atype == AssertionType.ELEMENT_ENABLED.value:
+        if not ast.target or not ast.target.has_any_signal():
+            raise ClassifiedExecutionError(
+                "Assertion failed [element_enabled]: missing target locator.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        el, strat, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=True)
+        if not el.is_enabled():
+            raise ClassifiedExecutionError(
+                "Assertion failed [element_enabled]: element is disabled.",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        res["locator_strategy"] = strat
+        return res
+
+    if atype in (AssertionType.TEXT_CONTAINS.value, "contains_text"):
+        if ast.target and ast.target.has_any_signal():
+            el, strat, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=False)
+            target_text = el.inner_text()
+            res["locator_strategy"] = strat
+        else:
+            target_text = page.locator("body").inner_text()
+        haystack = target_text if ast.case_sensitive else target_text.lower()
+        needle = val_str if ast.case_sensitive else val_str.lower()
+        if needle not in haystack:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [text_contains]: expected '{val_str}' in visible text '{target_text[:200]}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype in (AssertionType.NOT_TEXT_CONTAINS.value, "not_contains_text"):
+        if ast.target and ast.target.has_any_signal():
+            el, _, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=False)
+            target_text = el.inner_text()
+        else:
+            target_text = page.locator("body").inner_text()
+        haystack = target_text if ast.case_sensitive else target_text.lower()
+        needle = val_str if ast.case_sensitive else val_str.lower()
+        if needle in haystack:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [not_text_contains]: text '{val_str}' unexpectedly present.",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.TEXT_EQUALS.value:
+        if ast.target and ast.target.has_any_signal():
+            el, _, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=False)
+            target_text = el.inner_text().strip()
+        else:
+            target_text = page.locator("body").inner_text().strip()
+        if (target_text != val_str.strip()) if ast.case_sensitive else (target_text.lower() != val_str.strip().lower()):
+            raise ClassifiedExecutionError(
+                f"Assertion failed [text_equals]: expected '{val_str}', actual '{target_text[:200]}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.ATTRIBUTE_EQUALS.value:
+        if not ast.target or not ast.target.has_any_signal() or not ast.attribute:
+            raise ClassifiedExecutionError(
+                "Assertion failed [attribute_equals]: requires target locator and attribute name.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        el, _, _ = resolve_locator(page, ast.target, timeout_ms=timeout_ms, require_visible=False)
+        actual_attr = el.get_attribute(ast.attribute)
+        if str(actual_attr) != val_str:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [attribute_equals]: {ast.attribute}='{actual_attr}' != '{val_str}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.NO_DIALOG.value:
+        if dialog_logs:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [no_dialog]: unexpected browser dialog occurred: {dialog_logs}",
+                FailureClassification.APPLICATION_FAILURE,
+            )
+        return res
+
+    raise ClassifiedExecutionError(
+        f"Unsupported assertion type '{atype}'.",
+        FailureClassification.UNSUPPORTED_TEST,
+    )
+
+
+def _coerce_spec(test_case: Any, base_url: str = "") -> FunctionalUITestSpec:
+    if isinstance(test_case, FunctionalUITestSpec):
+        return test_case
+    if isinstance(test_case, dict):
+        if test_case.get("schema_version") == "2.0" and "steps" in test_case:
+            return FunctionalUITestSpec.model_validate(test_case)
+        adapted = adapt_payload(test_case, base_url=base_url)
+        if adapted.ui_tests:
+            return adapted.ui_tests[0]
+        if adapted.excluded_tests:
+            ex = adapted.excluded_tests[0]
+            return FunctionalUITestSpec(
+                test_id=ex.test_id,
+                title=ex.title,
+                manual_only=True,
+                unsupported_reasons=[ex.reason],
+            )
+    return FunctionalUITestSpec(
+        test_id=str(getattr(test_case, "test_id", "UNKNOWN")),
+        title="Invalid test case",
+        unsupported_reasons=["Input test case could not be adapted to FunctionalUITestSpec."],
+    )
+
+
+def _run_spec_in_browser(
+    spec: FunctionalUITestSpec,
+    browser: Browser,
+    *,
+    run_id: str,
+    browser_type: str = "chromium",
+    evidence_store: Optional[EvidenceStore] = None,
+    take_screenshots: bool = True,
+    verify_tls: Optional[bool] = None,
+    safety_kwargs: Optional[Dict[str, Any]] = None,
+    hitl_enabled: Optional[bool] = None,
+    hitl_timeout_seconds: Optional[int] = None,
+    persist_db: bool = False,
+    hitl_fail_fast: bool = False,
+) -> Dict[str, Any]:
+    """Execute one validated FunctionalUITestSpec inside an isolated BrowserContext."""
+    settings = get_settings()
+    store = evidence_store or get_evidence_store()
+    tls_verify = settings.default_verify_tls if verify_tls is None else bool(verify_tls)
+    eff_hitl_enabled = settings.hitl_enabled if hitl_enabled is None else bool(hitl_enabled)
+    eff_hitl_timeout = hitl_timeout_seconds or settings.hitl_timeout_seconds
+    eff_safety: Dict[str, Any] = dict(safety_kwargs or {"require_explicit_scope": False})
+
+    started = time.time()
+    test_id = spec.test_id
+    run_tag = f"{int(started)}_{uuid.uuid4().hex[:6]}"
+    safe_tid = safe_path_segment(test_id)
+    folder_rel = f"pw/{safe_path_segment(browser_type)}_{safe_tid}_{run_tag}"
+
+    network_logs: List[Dict[str, Any]] = []
+    recent_auth_events: List[Dict[str, Any]] = []
+    failed_requests: List[Dict[str, Any]] = []
+    console_errors: List[str] = []
+    screenshots: List[str] = []
+    steps_results: List[Dict[str, Any]] = []
+    #: The step record that failed, when one did. Carried so the result's
+    #: `failure` object can say where it happened, and so an unsupported
+    #: action can be told from an unsupported assertion.
+    failed_step: Optional[Dict[str, Any]] = None
+    dialog_logs: List[str] = []
+    artifacts: List[StoredArtifact] = []
+    hitl_events: List[Dict[str, Any]] = []
+    trace_url = ""
+    browser_timing: Dict[str, Any] = {}
+    final_page_url = spec.target_url or ""
+    suppress_sensitive_logging = [False]
+
+    # Pre-check initial navigation targets for SSRF before creating browser context
+    nav_urls: List[str] = []
+    if spec.target_url:
+        nav_urls.append(spec.target_url)
+    for st in spec.steps:
+        if st.action == UIActionType.NAVIGATE.value and st.value:
+            nav_urls.append(str(st.value))
+    try:
+        for nav_u in nav_urls:
+            norm_u = normalize_url(nav_u)
+            if norm_u.startswith(("http://", "https://")):
+                assert_url_safe_to_connect(norm_u, **eff_safety)
+    except SSRFBlockedError as ssrf_exc:
+        fb = BrainFeedback(
+            test_id=test_id,
+            status="rejected",
+            failure_classification=FailureClassification.SAFETY_BLOCKED,
+            repairable=True,
+            reason=str(ssrf_exc),
+            suggested_fix="Provide an authorized non-private, non-metadata HTTP/HTTPS target URL.",
+        )
+        return {
+            "test_id": test_id,
+            "name": spec.title,
+            "browser": browser_type,
+            "page_url": final_page_url,
+            "status": "failed",
+            "validation_status": "rejected",
+            "runner_contract_version": RUNNER_CONTRACT_VERSION,
+            "failure_classification": FailureClassification.SAFETY_BLOCKED.value,
+            "failure": build_failure(
+                FailureClassification.SAFETY_BLOCKED,
+                status="failed",
+                detail=str(ssrf_exc),
+            ),
+            "duration_ms": 0.0,
+            "evidence_dir": "",
+            "error": str(ssrf_exc),
+            "steps": [],
+            "screenshots": [],
+            "console_errors": [],
+            "failed_requests": [],
+            "browser_timing": {},
+            "trace_url": "",
+            "network_logs_url": "",
+            "console_errors_url": "",
+            "video_url": "",
+            "artifacts": [],
+            "feedback": fb.model_dump(mode="json"),
+        }
+
+    context_kwargs: Dict[str, Any] = {
+        "viewport": {"width": 1440, "height": 900},
+        "device_scale_factor": 1,
+        "ignore_https_errors": not tls_verify,
+    }
+    if spec.auth.mode == "storage_state":
+        resolved_state, err_auth = resolve_storage_state(spec.auth)
+        if err_auth:
+            fb = BrainFeedback(
+                test_id=test_id,
+                status="failed",
+                failure_classification=FailureClassification.AUTH_FAILURE,
+                repairable=False,
+                reason=err_auth,
+                suggested_fix="Send the Playwright storage state content in auth.storage_state.",
+            )
+            return {
+                "test_id": test_id,
+                "name": spec.title,
+                "browser": browser_type,
+                "page_url": final_page_url,
+                "status": "failed",
+                "runner_contract_version": RUNNER_CONTRACT_VERSION,
+                "failure_classification": FailureClassification.AUTH_FAILURE.value,
+                "failure": build_failure(
+                    FailureClassification.AUTH_FAILURE,
+                    status="failed",
+                    detail=err_auth,
+                ),
+                "duration_ms": 0.0,
+                "evidence_dir": "",
+                "error": err_auth,
+                "steps": [],
+                "screenshots": [],
+                "console_errors": [],
+                "failed_requests": [],
+                "browser_timing": {},
+                "trace_url": "",
+                "network_logs_url": "",
+                "console_errors_url": "",
+                "video_url": "",
+                "artifacts": [],
+                "feedback": fb.model_dump(mode="json"),
+            }
+        context_kwargs["storage_state"] = resolved_state
+    else:
+        ephemeral_state = get_hitl_manager().get_ephemeral_browser_state(run_id, browser_type)
+        if ephemeral_state is not None:
+            context_kwargs["storage_state"] = ephemeral_state
+    if spec.auth.mode == "headers" and spec.auth.headers:
+        context_kwargs["extra_http_headers"] = spec.auth.headers
+
+    context: Optional[BrowserContext] = None
+    failure_class = FailureClassification.NONE
+    error_msg = ""
+    status = "passed"
+    network_logs_url = ""
+    console_errors_url = ""
+    pending_hitl_resumes: List[Tuple[HitlSession, Dict[str, Any]]] = []
+
+    with tempfile.TemporaryDirectory(prefix="perigee_pw_") as tmp_dir:
+        try:
+            context = browser.new_context(**context_kwargs)
+            if spec.auth.mode == "cookies" and spec.auth.cookies:
+                context.add_cookies(spec.auth.cookies)  # type: ignore[arg-type]
+
+            def _route_ssrf_guard(route: Any) -> None:
+                req_url = route.request.url
+                if req_url.startswith(("http://", "https://")):
+                    try:
+                        assert_url_safe_to_connect(
+                            req_url,
+                            allowed_hosts=[
+                                *(eff_safety.get("allowed_hosts") or []),
+                                urlparse(req_url).hostname or "",
+                            ],
+                            authorized=True,
+                            allow_external=True,
+                            require_explicit_scope=False,
+                        )
+                    except SSRFBlockedError:
+                        route.abort("blockedbyclient")
+                        return
+                route.continue_()
+
+            context.route("**/*", _route_ssrf_guard)
+
+            if spec.evidence_requirements.trace_on_failure:
+                context.tracing.start(screenshots=True, snapshots=True, sources=False)
+
+            page = context.new_page()
+
+            def log_request(request: Request) -> None:
+                try:
+                    if suppress_sensitive_logging[0]:
+                        return
+                    post_data = request.post_data
+                    if post_data and len(post_data) > 2000:
+                        post_data = post_data[:2000] + "... (truncated)"
+                    if _AUTH_PATH_RE.search(urlparse(request.url).path or "/"):
+                        post_data = "[REDACTED_AUTH_FLOW]"
+                    clean_url = request.url.split("?")[0][:500] if _AUTH_PATH_RE.search(urlparse(request.url).path or "/") else redact_sensitive_text(request.url[:500])
+                    network_logs.append({
+                        "type": "request",
+                        "method": request.method,
+                        "url": clean_url,
+                        "headers": redact_sensitive_dict(dict(list(request.headers.items())[:12])),
+                        "post_data": redact_sensitive_text(post_data) if post_data else None,
+                    })
+                except Exception:
+                    pass
+
+            def log_response(response: Response) -> None:
+                try:
+                    if response.request.method in ("POST", "PUT", "GET") and (
+                        response.status in (401, 403, 422)
+                        or _AUTH_PATH_RE.search(urlparse(response.url).path or "/")
+                        or response.request.method == "POST"
+                    ):
+                        recent_auth_events.append({
+                            "method": response.request.method,
+                            "status": response.status,
+                            "url": response.url.split("?")[0][:200],
+                        })
+                        if len(recent_auth_events) > 25:
+                            del recent_auth_events[:-25]
+                    if suppress_sensitive_logging[0]:
+                        return
+                    is_auth_url = bool(_AUTH_PATH_RE.search(urlparse(response.url).path or "/"))
+                    clean_url = response.url.split("?")[0][:500] if is_auth_url else redact_sensitive_text(response.url[:500])
+                    entry = {
+                        "type": "response",
+                        "status": response.status,
+                        "url": clean_url,
+                        "headers": {} if is_auth_url else redact_sensitive_dict(dict(list(response.headers.items())[:12])),
+                    }
+                    network_logs.append(entry)
+                    if response.status >= 400:
+                        failed_requests.append({"status": response.status, "url": clean_url})
+                except Exception:
+                    pass
+
+            page.on("request", log_request)
+            page.on("response", log_response)
+            page.on("pageerror", lambda err: console_errors.append(f"pageerror: {redact_sensitive_text(err)}"))
+            page.on(
+                "console",
+                lambda msg: console_errors.append(f"console.{msg.type}: {redact_sensitive_text(msg.text)}")
+                if msg.type == "error"
+                else None,
+            )
+
+            def handle_dialog(d: Any) -> None:
+                dialog_logs.append(f"{d.type}: {d.message}")
+                d.dismiss()
+
+            page.on("dialog", handle_dialog)
+
+            _apply_auth_before_steps(page, spec.auth, safety_kwargs=eff_safety)
+
+            # If automated login_flow landed on an unexpected OTP/MFA screen, pause for HITL immediately
+            if eff_hitl_enabled and spec.auth.mode == "login_flow" and not _remaining_steps_handle_auth(spec.steps):
+                post_login_chal = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+                if post_login_chal.is_challenge:
+                    suppress_sensitive_logging[0] = True
+                    if spec.evidence_requirements.trace_on_failure:
+                        try:
+                            context.tracing.stop()
+                        except Exception:
+                            pass
+                    try:
+                        hitl_sess, hitl_res = _pause_for_human_verification(
+                            page,
+                            run_id=run_id,
+                            test_id=test_id,
+                            browser_type=browser_type,
+                            intended_url=spec.target_url or page.url or "",
+                            recent_auth_events=recent_auth_events,
+                            hitl_timeout_seconds=eff_hitl_timeout,
+                            persist_db=persist_db,
+                            fail_fast=hitl_fail_fast,
+                        )
+                        hitl_events.append(hitl_res)
+                        pending_hitl_resumes.append((hitl_sess, hitl_res))
+                    finally:
+                        suppress_sensitive_logging[0] = False
+                        if spec.evidence_requirements.trace_on_failure and not page.is_closed():
+                            try:
+                                context.tracing.start(screenshots=True, snapshots=True, sources=False)
+                            except Exception:
+                                pass
+
+            for step_idx, step in enumerate(spec.steps):
+                step_intended_url = ""
+                if step.action == UIActionType.NAVIGATE.value:
+                    step_intended_url = normalize_url(str(step.value or spec.target_url or ""))
+
+                if take_screenshots and step_idx > 0:
+                    pre_name = f"step_{step.step_number}_before.png"
+                    try:
+                        pre_chal = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+                        if not pre_chal.is_challenge:
+                            img_bytes = page.screenshot()
+                            art = store.save_bytes(
+                                run_id,
+                                f"{folder_rel}/{pre_name}",
+                                img_bytes,
+                                kind="screenshot",
+                                test_id=test_id,
+                                content_type="image/png",
+                            )
+                            artifacts.append(art)
+                            screenshots.append(art.public_url)
+                    except Exception:
+                        pass
+
+                try:
+                    step_meta, page = _execute_step(page, step, spec)
+                    steps_results.append(step_meta)
+                    final_page_url = page.url or final_page_url
+                    if pending_hitl_resumes and not inspect_auth_challenge(page, recent_http_statuses=recent_auth_events).is_challenge:
+                        _confirm_hitl_resumed(pending_hitl_resumes, page=page, persist_db=persist_db)
+                except Exception as step_err:
+                    failure_class = _classify_exception(step_err)
+                    error_msg = redact_sensitive_text(f"Step {step.step_number} failed ({step.action}): {step_err}")
+                    failed_step_record: Dict[str, Any] = {
+                        "step": step.step_number,
+                        "action": step.action,
+                        "status": "failed",
+                        "error": redact_sensitive_text(str(step_err)),
+                    }
+                    # Whose problem this is, named on the step itself: a run can
+                    # fail at one step out of ten and a reader needs to know
+                    # which kind of thing went wrong where, not only that the
+                    # case failed. Derived from the classification the runner
+                    # just raised, never from the message text.
+                    _step_kind = failure_kind_for(failure_class, failed_step=failed_step_record)
+                    if _step_kind is not None:
+                        failed_step_record["kind"] = _step_kind.value
+                    _step_code = failure_code_for(failure_class, failed_step=failed_step_record)
+                    if _step_code:
+                        failed_step_record["code"] = _step_code
+                    _step_selector = declared_selector(step.locator)
+                    if _step_selector:
+                        failed_step_record["selector"] = _step_selector
+                    _step_candidates = getattr(step_err, "candidates", None)
+                    if isinstance(_step_candidates, int):
+                        failed_step_record["candidates"] = _step_candidates
+                    failed_step = failed_step_record
+                    steps_results.append(failed_step_record)
+                    if take_screenshots and not inspect_auth_challenge(page).is_challenge:
+                        err_name = f"step_{step.step_number}_error.png"
+                        try:
+                            img_bytes = page.screenshot()
+                            art = store.save_bytes(
+                                run_id,
+                                f"{folder_rel}/{err_name}",
+                                img_bytes,
+                                kind="screenshot_error",
+                                test_id=test_id,
+                                content_type="image/png",
+                            )
+                            artifacts.append(art)
+                            screenshots.append(art.public_url)
+                        except Exception:
+                            pass
+                    raise
+
+                # Detect unexpected authentication / OTP / MFA challenge triggered by navigation or click
+                if eff_hitl_enabled and not _remaining_steps_handle_auth(spec.steps[step_idx + 1:]):
+                    chal = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+                    if chal.is_challenge:
+                        suppress_sensitive_logging[0] = True
+                        if spec.evidence_requirements.trace_on_failure:
+                            try:
+                                context.tracing.stop()
+                            except Exception:
+                                pass
+                        try:
+                            hitl_sess, hitl_res = _pause_for_human_verification(
+                                page,
+                                run_id=run_id,
+                                test_id=test_id,
+                                browser_type=browser_type,
+                                intended_url=step_intended_url or spec.target_url or page.url or "",
+                                recent_auth_events=recent_auth_events,
+                                hitl_timeout_seconds=eff_hitl_timeout,
+                                persist_db=persist_db,
+                                fail_fast=hitl_fail_fast,
+                            )
+                            hitl_events.append(hitl_res)
+                            pending_hitl_resumes.append((hitl_sess, hitl_res))
+                        except Exception as hitl_err:
+                            # Record failed/cancelled/timed-out HITL session cleanly on result
+                            for s_obj in get_hitl_manager().list_sessions(run_id=run_id):
+                                if s_obj.test_id == test_id and s_obj.browser_type == browser_type:
+                                    hitl_events.append(s_obj.to_public_dict())
+                                    break
+                            raise hitl_err
+                        finally:
+                            suppress_sensitive_logging[0] = False
+                            if spec.evidence_requirements.trace_on_failure and not page.is_closed():
+                                try:
+                                    context.tracing.start(screenshots=True, snapshots=True, sources=False)
+                                except Exception:
+                                    pass
+
+                        # Resume cleanly onto the intended page if verification landed on a different post-auth landing URL
+                        if step_intended_url and not _AUTH_PATH_RE.search(urlparse(step_intended_url).path or "/"):
+                            curr_path = urlparse(page.url or "").path or "/"
+                            want_path = urlparse(step_intended_url).path or "/"
+                            if curr_path != want_path:
+                                page.goto(step_intended_url, wait_until="domcontentloaded", timeout=20000)
+                        final_page_url = page.url or final_page_url
+
+                if take_screenshots:
+                    post_name = f"step_{step.step_number}_after.png"
+                    try:
+                        post_chal = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+                        if not post_chal.is_challenge:
+                            img_bytes = page.screenshot()
+                            art = store.save_bytes(
+                                run_id,
+                                f"{folder_rel}/{post_name}",
+                                img_bytes,
+                                kind="screenshot",
+                                test_id=test_id,
+                                content_type="image/png",
+                            )
+                            artifacts.append(art)
+                            screenshots.append(art.public_url)
+                    except Exception:
+                        pass
+
+            for idx, ast in enumerate(spec.assertions):
+                try:
+                    ast_res = _execute_assertion(page, idx, ast, dialog_logs, timeout_ms=min(spec.timeout_ms, 8000))
+                    steps_results.append(ast_res)
+                    if pending_hitl_resumes and not inspect_auth_challenge(page, recent_http_statuses=recent_auth_events).is_challenge:
+                        _confirm_hitl_resumed(pending_hitl_resumes, page=page, persist_db=persist_db)
+                except Exception as ast_err:
+                    failure_class = _classify_exception(ast_err)
+                    error_msg = redact_sensitive_text(str(ast_err))
+                    failed_assertion_record: Dict[str, Any] = {
+                        "step": assertion_step_label(idx),
+                        "action": ast.type,
+                        "status": "failed",
+                        "error": error_msg,
+                    }
+                    _ast_kind = failure_kind_for(failure_class, failed_step=failed_assertion_record)
+                    if _ast_kind is not None:
+                        failed_assertion_record["kind"] = _ast_kind.value
+                    _ast_code = failure_code_for(failure_class, failed_step=failed_assertion_record)
+                    if _ast_code:
+                        failed_assertion_record["code"] = _ast_code
+                    _ast_selector = declared_selector(ast.target)
+                    if _ast_selector:
+                        failed_assertion_record["selector"] = _ast_selector
+                    failed_step = failed_assertion_record
+                    steps_results.append(failed_assertion_record)
+                    raise
+
+            # Collect Navigation Timing metrics when test reached an HTML page
+            try:
+                browser_timing = page.evaluate("""() => {
+                    const nav = performance.getEntriesByType('navigation')[0];
+                    if (!nav) return {};
+                    return {
+                        ttfb_ms: Math.round((nav.responseStart - nav.requestStart) * 100) / 100,
+                        dom_content_loaded_ms: Math.round(nav.domContentLoadedEventEnd * 100) / 100,
+                        load_event_ms: Math.round(nav.loadEventEnd * 100) / 100,
+                    };
+                }""") or {}
+            except Exception:
+                browser_timing = {}
+
+            if pending_hitl_resumes and not page.is_closed():
+                post_check = inspect_auth_challenge(page, recent_http_statuses=recent_auth_events)
+                if not post_check.is_challenge and post_check.dom_ready:
+                    _confirm_hitl_resumed(pending_hitl_resumes, page=page, persist_db=persist_db)
+
+        except Exception as exc:
+            status = "failed"
+            if failure_class == FailureClassification.NONE:
+                failure_class = _classify_exception(exc)
+            if not error_msg:
+                error_msg = redact_sensitive_text(str(exc))
+            if pending_hitl_resumes:
+                _mark_hitl_resume_failed(pending_hitl_resumes, reason=error_msg, persist_db=persist_db)
+        finally:
+            if context is not None:
+                if spec.evidence_requirements.trace_on_failure:
+                    tmp_trace = os.path.join(tmp_dir, "trace.zip")
+                    try:
+                        if status == "failed":
+                            context.tracing.stop(path=tmp_trace)
+                            if os.path.exists(tmp_trace):
+                                art = store.save_file(
+                                    run_id,
+                                    f"{folder_rel}/trace.zip",
+                                    tmp_trace,
+                                    kind="trace",
+                                    test_id=test_id,
+                                    content_type="application/zip",
+                                )
+                                artifacts.append(art)
+                                trace_url = art.public_url
+                        else:
+                            context.tracing.stop()
+                    except Exception:
+                        pass
+                try:
+                    context.close()
+                except Exception:
+                    pass
+
+            net_art = store.save_json(
+                run_id,
+                f"{folder_rel}/network_logs.json",
+                network_logs,
+                kind="network_logs",
+                test_id=test_id,
+            )
+            artifacts.append(net_art)
+            network_logs_url = net_art.public_url
+
+            if console_errors:
+                con_art = store.save_json(
+                    run_id,
+                    f"{folder_rel}/console_errors.json",
+                    console_errors,
+                    kind="console_errors",
+                    test_id=test_id,
+                )
+                artifacts.append(con_art)
+                console_errors_url = con_art.public_url
+
+    persistent_dir = store.resolve_path(f"runs/{safe_path_segment(run_id)}/{folder_rel}")
+    duration_ms = round((time.time() - started) * 1000, 2)
+    feedback = BrainFeedback(
+        test_id=test_id,
+        status="passed" if status == "passed" else "failed",
+        failure_classification=failure_class,
+        repairable=failure_class in (
+            FailureClassification.LOCATOR_FAILURE,
+            FailureClassification.TEST_CASE_ERROR,
+            FailureClassification.TEST_DATA_FAILURE,
+        ),
+        reason=error_msg,
+        suggested_fix=(
+            "Update locator hints or screen route precondition."
+            if failure_class == FailureClassification.LOCATOR_FAILURE
+            else ("Verify application behavior or expected assertion." if failure_class == FailureClassification.ASSERTION_FAILURE else error_msg)
+        ),
+    )
+
+    result: Dict[str, Any] = {
+        "test_id": test_id,
+        "name": spec.title,
+        "browser": browser_type,
+        "page_url": final_page_url,
+        "status": status,
+        "runner_contract_version": RUNNER_CONTRACT_VERSION,
+        "failure_classification": failure_class.value,
+        "duration_ms": duration_ms,
+        "evidence_dir": persistent_dir,
+        "error": error_msg,
+        "steps": steps_results,
+        "screenshots": screenshots,
+        "console_errors": console_errors,
+        "failed_requests": failed_requests,
+        "browser_timing": browser_timing,
+        "trace_url": trace_url,
+        "network_logs_url": network_logs_url,
+        "console_errors_url": console_errors_url,
+        "video_url": "",
+        "hitl_events": hitl_events,
+        "artifacts": [a.__dict__ for a in artifacts],
+        "feedback": feedback.model_dump(mode="json"),
+    }
+    _failure = build_failure(
+        failure_class,
+        status=status,
+        failed_step=failed_step,
+        selector=(failed_step or {}).get("selector"),
+        candidates=(failed_step or {}).get("candidates"),
+        detail=error_msg or None,
+    )
+    if _failure is not None:
+        result["failure"] = _failure
+    if HITL_UNAVAILABLE_MESSAGE in error_msg:
+        # Not a defect in the application: the run needs a human or credentials.
+        result["blocked_reason"] = "auth_required"
+    return result
+
+
+def _rejected_result(spec: FunctionalUITestSpec, validation: Any, browser_type: str = "chromium") -> Dict[str, Any]:
+    return {
+        "test_id": spec.test_id,
+        "name": spec.title,
+        "browser": browser_type,
+        "page_url": spec.target_url or "",
+        "status": "failed",
+        "validation_status": "rejected",
+        "runner_contract_version": RUNNER_CONTRACT_VERSION,
+        "failure_classification": validation.feedback.failure_classification.value,
+        "failure": build_failure(
+            validation.feedback.failure_classification,
+            status="failed",
+            detail=validation.feedback.reason,
+        ),
+        "duration_ms": 0.0,
+        "evidence_dir": "",
+        "error": validation.feedback.reason,
+        "steps": [],
+        "screenshots": [],
+        "console_errors": [],
+        "failed_requests": [],
+        "browser_timing": {},
+        "trace_url": "",
+        "network_logs_url": "",
+        "console_errors_url": "",
+        "video_url": "",
+        "hitl_events": [],
+        "artifacts": [],
+        "feedback": validation.feedback.model_dump(mode="json"),
+    }
+
+
+def _infra_error_result(spec: FunctionalUITestSpec, exc: Exception, browser_type: str = "chromium") -> Dict[str, Any]:
+    reason = redact_sensitive_text(f"Playwright ({browser_type}) infrastructure error: {exc}")
+    fb = BrainFeedback(
+        test_id=spec.test_id,
+        status="error",
+        failure_classification=FailureClassification.INFRASTRUCTURE_ERROR,
+        repairable=False,
+        reason=reason,
+        suggested_fix=f"Ensure Playwright {browser_type} browser binary is installed (`playwright install {browser_type}`).",
+    )
+    return {
+        "test_id": spec.test_id,
+        "name": spec.title,
+        "browser": browser_type,
+        "page_url": spec.target_url or "",
+        "status": "failed",
+        "runner_contract_version": RUNNER_CONTRACT_VERSION,
+        "failure_classification": FailureClassification.INFRASTRUCTURE_ERROR.value,
+        "failure": build_failure(
+            FailureClassification.INFRASTRUCTURE_ERROR,
+            status="failed",
+            detail=reason,
+        ),
+        "duration_ms": 0.0,
+        "evidence_dir": "",
+        "error": reason,
+        "steps": [],
+        "screenshots": [],
+        "console_errors": [],
+        "failed_requests": [],
+        "browser_timing": {},
+        "trace_url": "",
+        "network_logs_url": "",
+        "console_errors_url": "",
+        "video_url": "",
+        "hitl_events": [],
+        "artifacts": [],
+        "feedback": fb.model_dump(mode="json"),
+    }
+
+
+SUPPORTED_BROWSERS = ("chromium", "firefox", "webkit")
+
+
+def resolve_browser_selection(
+    browsers: Optional[Any] = None,
+    browser: Optional[str] = None,
+) -> List[str]:
+    """Normalize user browser selection into deduplicated list of supported engines."""
+    raw_items: List[str] = []
+    source = browsers if browsers is not None else ([browser] if browser else ["chromium"])
+    if isinstance(source, str):
+        raw_items = [part.strip().lower() for part in source.split(",") if part.strip()]
+    elif isinstance(source, (list, tuple, set)):
+        for item in source:
+            raw_items.extend(part.strip().lower() for part in str(item or "").split(",") if part.strip())
+
+    out: List[str] = []
+    for item in raw_items:
+        if item == "all":
+            for eng in SUPPORTED_BROWSERS:
+                if eng not in out:
+                    out.append(eng)
+        elif item in SUPPORTED_BROWSERS:
+            if item not in out:
+                out.append(item)
+        else:
+            raise ValueError(f"Unsupported Playwright browser {item!r}. Choose from: {', '.join(SUPPORTED_BROWSERS)} or 'all'.")
+    return out or ["chromium"]
+
+
+def _launch_browser(p: Any, browser_type: str) -> Browser:
+    bt = (browser_type or "chromium").strip().lower()
+    if bt == "firefox":
+        return p.firefox.launch(headless=True)
+    if bt == "webkit":
+        return p.webkit.launch(headless=True)
+    if bt == "chromium":
+        return p.chromium.launch(headless=True)
+    raise ValueError(f"Unsupported Playwright browser {browser_type!r}. Supported: chromium, firefox, webkit.")
+
+
+def execute_playwright_test(
+    test_case: Any,
+    browser_type: str = "chromium",
+    base_url: str = "",
+    auth_override: Optional[AuthConfig] = None,
+    take_screenshots: bool = True,
+    run_id: Optional[str] = None,
+    evidence_store: Optional[EvidenceStore] = None,
+    verify_tls: Optional[bool] = None,
+    safety_kwargs: Optional[Dict[str, Any]] = None,
+    hitl_enabled: Optional[bool] = None,
+    hitl_timeout_seconds: Optional[int] = None,
+    persist_db: bool = False,
+    hitl_fail_fast: bool = False,
+) -> Dict[str, Any]:
+    """Validate and execute a single functional UI test case using Playwright.
+
+    `hitl_fail_fast`: set by callers with no HITL channel (no persisted run, no
+    capability token); an auth challenge then fails the test immediately.
+    """
+    spec = _coerce_spec(test_case, base_url=base_url)
+    if auth_override is not None and spec.auth.mode == "none":
+        spec.auth = auth_override
+
+    validation = validate_ui_test(spec)
+    if not validation.executable:
+        return _rejected_result(spec, validation, browser_type=browser_type)
+
+    eff_run_id = run_id or f"standalone_{int(time.time())}"
+    store = evidence_store or get_evidence_store()
+
+    try:
+        with sync_playwright() as p:
+            browser = _launch_browser(p, browser_type)
+            try:
+                return _run_spec_in_browser(
+                    spec,
+                    browser,
+                    run_id=eff_run_id,
+                    browser_type=browser_type,
+                    evidence_store=store,
+                    take_screenshots=take_screenshots,
+                    verify_tls=verify_tls,
+                    safety_kwargs=safety_kwargs,
+                    hitl_enabled=hitl_enabled,
+                    hitl_timeout_seconds=hitl_timeout_seconds,
+                    persist_db=persist_db,
+                    hitl_fail_fast=hitl_fail_fast,
+                )
+            finally:
+                browser.close()
+    except Exception as exc:
+        return _infra_error_result(spec, exc, browser_type=browser_type)
+
+
+def execute_playwright_suite(
+    test_cases: List[Any],
+    browser_type: str = "chromium",
+    base_url: str = "",
+    auth_override: Optional[AuthConfig] = None,
+    max_workers: int = 3,
+    take_screenshots: bool = True,
+    run_id: Optional[str] = None,
+    evidence_store: Optional[EvidenceStore] = None,
+    verify_tls: Optional[bool] = None,
+    safety_kwargs: Optional[Dict[str, Any]] = None,
+    hitl_enabled: Optional[bool] = None,
+    hitl_timeout_seconds: Optional[int] = None,
+    persist_db: bool = False,
+) -> List[Dict[str, Any]]:
+    """Execute a suite of UI tests reusing one Browser per worker thread with isolated BrowserContexts."""
+    settings = get_settings()
+    eff_run_id = run_id or f"suite_{int(time.time())}"
+    store = evidence_store or get_evidence_store()
+    eff_hitl = settings.hitl_enabled if hitl_enabled is None else bool(hitl_enabled)
+
+    results: List[Dict[str, Any]] = []
+    executable_specs: List[FunctionalUITestSpec] = []
+
+    for tc in test_cases:
+        spec = _coerce_spec(tc, base_url=base_url)
+        if auth_override is not None and spec.auth.mode == "none":
+            spec.auth = auth_override
+        validation = validate_ui_test(spec)
+        if not validation.executable:
+            results.append(_rejected_result(spec, validation, browser_type=browser_type))
+        else:
+            executable_specs.append(spec)
+
+    if not executable_specs:
+        return results
+
+    # Run sequentially within a browser engine when HITL is enabled and no pre-shared auth is set,
+    # so first HITL verification unlocks in-memory session state cleanly for remaining tests.
+    if eff_hitl and auth_override is None and len(executable_specs) > 1:
+        worker_count = 1
+    else:
+        worker_count = max(1, min(max_workers, len(executable_specs), 4))
+
+    chunks: List[List[FunctionalUITestSpec]] = [[] for _ in range(worker_count)]
+    for idx, spec in enumerate(executable_specs):
+        chunks[idx % worker_count].append(spec)
+
+    def run_worker(batch: List[FunctionalUITestSpec]) -> List[Dict[str, Any]]:
+        batch_results: List[Dict[str, Any]] = []
+        try:
+            with sync_playwright() as p:
+                browser = _launch_browser(p, browser_type)
+                try:
+                    for spec in batch:
+                        res = _run_spec_in_browser(
+                            spec,
+                            browser,
+                            run_id=eff_run_id,
+                            browser_type=browser_type,
+                            evidence_store=store,
+                            take_screenshots=take_screenshots,
+                            verify_tls=verify_tls,
+                            safety_kwargs=safety_kwargs,
+                            hitl_enabled=eff_hitl,
+                            hitl_timeout_seconds=hitl_timeout_seconds,
+                            persist_db=persist_db,
+                        )
+                        if (
+                            res.get("status") != "passed"
+                            and res.get("failure_classification") == FailureClassification.INFRASTRUCTURE_ERROR.value
+                            and not res.get("hitl_events")
+                        ):
+                            res = _run_spec_in_browser(
+                                spec,
+                                browser,
+                                run_id=eff_run_id,
+                                browser_type=browser_type,
+                                evidence_store=store,
+                                take_screenshots=take_screenshots,
+                                verify_tls=verify_tls,
+                                safety_kwargs=safety_kwargs,
+                                hitl_enabled=eff_hitl,
+                                hitl_timeout_seconds=hitl_timeout_seconds,
+                                persist_db=persist_db,
+                            )
+                        batch_results.append(res)
+                finally:
+                    browser.close()
+        except Exception as worker_exc:
+            logger.error(
+                "Playwright worker browser launch failed",
+                extra={"extra_data": {"browser": browser_type, "error": str(worker_exc)}},
+            )
+            for spec in batch:
+                batch_results.append(_infra_error_result(spec, worker_exc, browser_type=browser_type))
+        return batch_results
+
+    if worker_count == 1:
+        results.extend(run_worker(chunks[0]))
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as executor:
+            futures = [executor.submit(run_worker, chunk) for chunk in chunks if chunk]
+            for fut in concurrent.futures.as_completed(futures):
+                results.extend(fut.result())
+
+    return results
+
+
+def execute_playwright_multi_browser(
+    test_cases: List[Any],
+    *,
+    browsers: Optional[List[str]] = None,
+    base_url: str = "",
+    auth_override: Optional[AuthConfig] = None,
+    max_workers: int = 3,
+    take_screenshots: bool = True,
+    run_id: Optional[str] = None,
+    evidence_store: Optional[EvidenceStore] = None,
+    verify_tls: Optional[bool] = None,
+    safety_kwargs: Optional[Dict[str, Any]] = None,
+    hitl_enabled: Optional[bool] = None,
+    hitl_timeout_seconds: Optional[int] = None,
+    persist_db: bool = False,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, Any]]]:
+    """Execute UI tests across all requested browser engines and report real per-engine status."""
+    engine_list = resolve_browser_selection(browsers=browsers)
+
+    all_results: List[Dict[str, Any]] = []
+    engine_status: Dict[str, Dict[str, Any]] = {}
+
+    for browser_name in dict.fromkeys(engine_list):
+        b_results = execute_playwright_suite(
+            test_cases,
+            browser_type=browser_name,
+            base_url=base_url,
+            auth_override=auth_override,
+            max_workers=max_workers,
+            take_screenshots=take_screenshots,
+            run_id=run_id,
+            evidence_store=store if (store := evidence_store) else None,
+            verify_tls=verify_tls,
+            safety_kwargs=safety_kwargs,
+            hitl_enabled=hitl_enabled,
+            hitl_timeout_seconds=hitl_timeout_seconds,
+            persist_db=persist_db,
+        )
+        all_results.extend(b_results)
+        passed = sum(1 for r in b_results if r.get("status") == "passed")
+        infra_errs = sum(
+            1 for r in b_results if r.get("failure_classification") == FailureClassification.INFRASTRUCTURE_ERROR.value
+        )
+        total = len(b_results)
+        if total > 0 and infra_errs == total:
+            st = "incomplete"
+        elif passed == total and total > 0:
+            st = "completed"
+        elif total == 0:
+            st = "skipped"
+        else:
+            st = "failed"
+        engine_status[browser_name] = {
+            "browser": browser_name,
+            "status": st,
+            "total": total,
+            "passed": passed,
+            "failed": total - passed,
+            "infrastructure_errors": infra_errs,
+        }
+
+    return all_results, engine_status

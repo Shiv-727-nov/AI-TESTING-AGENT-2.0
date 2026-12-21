@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "name": "DemoBlaze - walkthrough",
+  "description": null,
+  "entry_screen_id": "home",
+  "screens": [
+    {
+      "screen_id": "home",
+      "name": "STORE",
+      "description": "The main landing page of the application, displaying product categories and available items.",
+      "elements": [],
+      "actions": [],
+      "rules": [],
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0000",
+          "confidence": "explicit",
+          "inference_reason": null
+        },
+        {
+          "segment_id": "seg_147cb9_0003",
+          "confidence": "explicit",
+          "inference_reason": null
+        }
+      ]
+    },
+    {
+      "screen_id": "prod_detail",
+      "name": "STORE",
+      "description": "Product details page showing item information and the shopping cart interface, along with navigation modals.",
+      "elements": [],
+      "actions": [],
+      "rules": [],
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0007",
+          "confidence": "explicit",
+          "inference_reason": null
+        },
+        {
+          "segment_id": "seg_147cb9_0010",
+          "confidence": "explicit",
+          "inference_reason": null
+        }
+      ]
+    },
+    {
+      "screen_id": "cart",
+      "name": "STORE",
+      "description": "The shopping cart summary view where users can review their selected products and total costs.",
+      "elements": [],
+      "actions": [],
+      "rules": [],
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0023",
+          "confidence": "explicit",
+          "inference_reason": null
+        }
+      ]
+    }
+  ],
+  "rules": [],
+  "source_refs": [
+    {
+      "segment_id": "seg_147cb9_0000",
+      "confidence": "explicit",
+      "inference_reason": null
+    }
+  ]
+}

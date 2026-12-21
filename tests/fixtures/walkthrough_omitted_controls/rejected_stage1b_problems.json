@@ -1,0 +1,20 @@
+[
+  {
+    "path": "screens[0].actions[1].source_refs[0]",
+    "kind": "downgraded_interaction",
+    "detail": "seg_147cb9_0004 records this interaction outright, so the action 'select_samsung_galaxy_s7' must cite it with confidence \"explicit\" and no `inference_reason`. Confidence describes this claim's relationship to this segment only \u2014 normalising a screen's name is not a reason to downgrade the interaction.",
+    "segment_ids": [
+      "seg_147cb9_0004"
+    ],
+    "screen_key": "home"
+  },
+  {
+    "path": "screens[0].actions[2].source_refs[0]",
+    "kind": "downgraded_interaction",
+    "detail": "seg_147cb9_0005 records this interaction outright, so the action 'click_generic_link' must cite it with confidence \"explicit\" and no `inference_reason`. Confidence describes this claim's relationship to this segment only \u2014 normalising a screen's name is not a reason to downgrade the interaction.",
+    "segment_ids": [
+      "seg_147cb9_0005"
+    ],
+    "screen_key": "home"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "project_id": "36461c93-e034-449a-943c-28370d05a9f3",
+  "run_id": "c978bae2-4552-416a-927f-d85184b9c563",
+  "captured_at": "2026-10-12T11:32:30.195727+00:00",
+  "purpose": "flow_reconstruction",
+  "prompt_version": 6,
+  "segment_count": 32,
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "error": {
+    "type": "LLMError",
+    "code": "llm_error",
+    "message": "provider output did not match the requested schema",
+    "problems": [
+      {
+        "path": "",
+        "type": "value_error",
+        "message": "Value error, navigation[0].action_id 'open-product-card' does not match any action on screen 'home-catalogue'; navigation[1].action_id 'navigate-to-cart' does not match any action on screen 'home-catalogue'; navigation[2].action_id 'navigate-to-cart' does not match any action on screen 'product-details'"
+      }
+    ]
+  }
+}

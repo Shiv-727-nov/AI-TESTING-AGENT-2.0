@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  The cart page of the execution fixture. See `index.html` for why this file
+  and `tests/execution_local_fixtures.py` must agree on the nav labels.
+
+  This page is what makes the failing case fail *for the right reason*: a case
+  whose expected result is "navigates to the checkout page (checkout.html)"
+  lands here instead, so the runner reports `assertion_failed` and the mapping
+  records `FAILED` - the application disagreeing with the test, rather than the
+  automation being unable to drive it.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture Cart</title>
+  </head>
+  <body>
+    <nav>
+      <a href="/index.html">Home (current)</a>
+      <a href="/cart.html">Cart</a>
+    </nav>
+
+    <main>
+      <h1>Your Cart</h1>
+      <p id="empty">Your cart is empty</p>
+    </main>
+  </body>
+</html>

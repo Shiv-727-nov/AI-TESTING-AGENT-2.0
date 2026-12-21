@@ -1,0 +1,391 @@
+{
+  "captured_at": "2026-10-22T18:52:49.448663+00:00",
+  "run_id": "9fc81790-371c-4c4f-b826-d35a2399cb7d",
+  "attempt": 1,
+  "purpose": "flow_reconstruction_document_screens_repair",
+  "prompt_version": 3,
+  "segment_count": 31,
+  "model": "gemini-3-flash-preview",
+  "error": {
+    "type": "LLMError",
+    "code": "llm_error",
+    "message": "provider output did not match the requested schema",
+    "problems": [
+      {
+        "path": "",
+        "type": "value_error",
+        "message": "Value error, the draft declares 0 action(s) across 3 screen(s); a document that describes a user journey describes at least one thing a user does. Declare the steps the source states, each citing the segment that states it"
+      }
+    ]
+  },
+  "raw_output": {
+    "name": "CampusOne Mini Student Leave Request Portal",
+    "screens": [
+      {
+        "screen_id": "s-01-sign-in",
+        "name": "Sign-in screen",
+        "description": "The portal entry where students provide credentials to access their dashboard.",
+        "elements": [
+          {
+            "element_id": "student-id-input",
+            "label": "Student ID",
+            "element_type": "text_input",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0004",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0012",
+                "confidence": "explicit"
+              }
+            ],
+            "validations": [
+              {
+                "description": "Must match the pattern STU followed by exactly 6 digits.",
+                "error_message": "Enter a valid Student ID",
+                "kind": "format",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0004",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0005",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0011",
+                    "confidence": "explicit"
+                  }
+                ]
+              },
+              {
+                "description": "Field is required.",
+                "kind": "required",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0004",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0012",
+                    "confidence": "explicit"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "element_id": "password-input",
+            "label": "Password",
+            "element_type": "password_input",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0004",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0012",
+                "confidence": "explicit"
+              }
+            ],
+            "validations": [
+              {
+                "description": "Field is required.",
+                "kind": "required",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0004",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0012",
+                    "confidence": "explicit"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "element_id": "sign-in-button",
+            "label": "Sign in",
+            "element_type": "button",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0006",
+                "confidence": "inferred",
+                "inference_reason": "A sign-in button is required to trigger the credential submission described in the success/failure paths."
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "rule_id": "br-03-credentials",
+            "description": "Valid credentials are Student ID STU123456 and password Campus@123. Other non-empty values show a generic error message.",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0005",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0006",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0012",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0013",
+                "confidence": "explicit"
+              }
+            ]
+          }
+        ],
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0004",
+            "confidence": "explicit"
+          }
+        ]
+      },
+      {
+        "screen_id": "s-02-student-dashboard",
+        "name": "Student dashboard",
+        "description": "Dashboard showing the signed-in student's information and available actions.",
+        "elements": [
+          {
+            "element_id": "dashboard-heading",
+            "label": "Student Dashboard",
+            "element_type": "heading",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0007",
+                "confidence": "explicit"
+              }
+            ]
+          },
+          {
+            "element_id": "student-id-display",
+            "label": "Student ID",
+            "element_type": "text",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0007",
+                "confidence": "explicit"
+              }
+            ]
+          },
+          {
+            "element_id": "apply-for-leave-action",
+            "label": "Apply for Leave",
+            "element_type": "button",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0007",
+                "confidence": "explicit"
+              }
+            ]
+          },
+          {
+            "element_id": "sign-out-action",
+            "label": "Sign out",
+            "element_type": "button",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0007",
+                "confidence": "explicit"
+              }
+            ]
+          }
+        ],
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0007",
+            "confidence": "explicit"
+          }
+        ]
+      },
+      {
+        "screen_id": "s-03-apply-for-leave",
+        "name": "Apply for leave",
+        "description": "Form for submitting a leave request with date and reason details.",
+        "elements": [
+          {
+            "element_id": "leave-type-field",
+            "label": "Leave Type",
+            "element_type": "dropdown",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0008",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0013",
+                "confidence": "explicit"
+              }
+            ]
+          },
+          {
+            "element_id": "start-date-field",
+            "label": "Start Date",
+            "element_type": "date_input",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0008",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0013",
+                "confidence": "explicit"
+              }
+            ],
+            "validations": [
+              {
+                "description": "Must be today or a future date.",
+                "kind": "range",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0009",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0014",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0015",
+                    "confidence": "explicit"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "element_id": "end-date-field",
+            "label": "End Date",
+            "element_type": "date_input",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0008",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0013",
+                "confidence": "explicit"
+              }
+            ],
+            "validations": [
+              {
+                "description": "Must be the same as or later than Start Date.",
+                "kind": "range",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0009",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0014",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0015",
+                    "confidence": "explicit"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "element_id": "reason-field",
+            "label": "Reason",
+            "element_type": "text_area",
+            "required": true,
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0008",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0013",
+                "confidence": "explicit"
+              }
+            ],
+            "validations": [
+              {
+                "description": "Must contain at least 10 non-whitespace characters.",
+                "kind": "length",
+                "source_refs": [
+                  {
+                    "segment_id": "seg_c9376b_0008",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0009",
+                    "confidence": "explicit"
+                  },
+                  {
+                    "segment_id": "seg_c9376b_0014",
+                    "confidence": "explicit"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "element_id": "submit-button",
+            "label": "Submit",
+            "element_type": "button",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0019",
+                "confidence": "inferred",
+                "inference_reason": "Workflow describes submitting the form, implying a trigger element."
+              }
+            ]
+          },
+          {
+            "element_id": "cancel-button",
+            "label": "Cancel",
+            "element_type": "button",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0010",
+                "confidence": "explicit"
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "rule_id": "br-07-success",
+            "description": "Successful submission shows confirmation text 'Leave request submitted' and a generated reference.",
+            "source_refs": [
+              {
+                "segment_id": "seg_c9376b_0010",
+                "confidence": "explicit"
+              },
+              {
+                "segment_id": "seg_c9376b_0015",
+                "confidence": "explicit"
+              }
+            ]
+          }
+        ],
+        "source_refs": [
+          {
+            "segment_id": "seg_c9376b_0008",
+            "confidence": "explicit"
+          }
+        ]
+      }
+    ]
+  }
+}

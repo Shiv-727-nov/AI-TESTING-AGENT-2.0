@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accessible name fixture</title>
+<style>
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .row { display: block; }
+  .inline { display: inline; }
+</style>
+</head>
+<body>
+
+<!--
+  Each control below is one naming rule the recorder has to get right. The
+  `data-accname` attribute states the name the browser computes, so a test can
+  assert against it without hard-coding the list twice.
+-->
+
+<!-- 1. A visible label marked aria-hidden, beside a screen-reader copy. This is
+     the pattern that produced "HomesHomes": textContent reads both. -->
+<a href="/homes" id="homes-tab" role="tab" data-accname="Homes"
+  ><span aria-hidden="true">Homes</span><span class="sr-only">Homes</span></a>
+
+<!-- 2. The same pattern on a filter button: a short visible label and a longer
+     screen-reader name. textContent read "PricePrice filter". -->
+<button id="price-filter" data-accname="Price filter">
+  <div aria-hidden="true">Price</div><span class="sr-only">Price filter</span>
+</button>
+
+<!-- 3. Two visible block children. Both belong to the name, separated by a
+     space; textContent concatenated them into "GuestsAdd guests". -->
+<button id="guests" data-accname="Guests Add guests">
+  <div class="row">Guests</div><div class="row">Add guests</div>
+</button>
+
+<!-- 4. Two inline children, which are NOT separated. -->
+<button id="inline-parts" data-accname="Save draft"
+  ><span class="inline">Save</span><span class="inline"> draft</span></button>
+
+<!-- 5. aria-label wins over the subtree. -->
+<button id="close" aria-label="Close" data-accname="Close">
+  <span aria-hidden="true">&times;</span>
+</button>
+
+<!-- 6. aria-labelledby wins over aria-label and the subtree. -->
+<span id="billing-heading">Billing address</span>
+<button id="edit-billing" aria-labelledby="billing-heading" aria-label="Edit"
+  data-accname="Billing address">Edit</button>
+
+<!-- 7. A textbox is named by its label, never by surrounding content. -->
+<label for="email">Email address</label>
+<input id="email" type="email" data-accname="Email address">
+
+<!-- 8. A wrapping label. -->
+<label id="pets-label">Allows pets
+  <input id="pets" type="checkbox" data-accname="Allows pets">
+</label>
+
+<!-- 9. A textbox with only a placeholder. -->
+<input id="search" type="text" placeholder="Search destinations"
+  data-accname="Search destinations">
+
+<!-- 10. aria-label on a textbox, which is how Airbnb names "Where". -->
+<input id="where" type="text" aria-label="Where" data-accname="Where">
+
+<!-- 11. A submit control named by its value attribute. -->
+<input id="submit" type="submit" value="Continue" data-accname="Continue">
+
+<!-- 12. An image button named by alt text. -->
+<button id="logo" data-accname="Airbnb homepage"><img src="data:," alt="Airbnb homepage"></button>
+
+<!-- 13. An ampersand in the name, which the locator syntax must not mangle. -->
+<button id="lang" data-accname="Languages &amp; currency">Languages &amp; currency</button>
+
+<!-- 14. Whitespace that the computation collapses. -->
+<button id="spaced" data-accname="Show more">
+   Show
+   more
+</button>
+
+<!-- 15. A display:none subtree contributes nothing. -->
+<button id="with-hidden" data-accname="Reserve">
+  Reserve<span style="display:none"> unavailable</span>
+</button>
+
+<!--
+  16-18. Names that LOOK like the defect and are not. The recorder must compute
+  these exactly as the browser does, and nothing downstream may "correct" them:
+  a stage that de-duplicated a repeated word would break every one of these,
+  and `app.execution.diagnosis.malformed_name` must stay silent about them.
+-->
+
+<!-- 16. A legitimately repeated word, which is a real place. -->
+<button id="bora" data-accname="Bora Bora">Bora Bora</button>
+
+<!-- 17. A repeat with no separator between the two words either side of it -
+     the composition is meaningful and the name is the page's own. -->
+<a href="/ny" id="new-york" data-accname="New York, New York">New York, New York</a>
+
+<!-- 18. A camel-cased product name, which is one word with an inner capital
+     and not two labels run together. -->
+<button id="ytm" data-accname="Open in YouTube Music">Open in YouTube Music</button>
+
+</body>
+</html>

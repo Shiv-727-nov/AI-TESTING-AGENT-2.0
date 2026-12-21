@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  A controlled page for the execution end-to-end test.
+
+  Served from a local HTTP server on an ephemeral port, never from the network.
+  Its nav labels are exactly the accessible names the Phase 1 fixture's flow
+  declares, because the conversion builds `role=link[name="..."]` from those
+  names - so this file and `tests/execution_local_fixtures.py` have to agree,
+  and the test fails loudly if they stop agreeing.
+
+  Deliberately static: no forms that submit anywhere, no scripts, no outbound
+  requests. Nothing here can have a side effect on anything.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture Store</title>
+  </head>
+  <body>
+    <nav>
+      <!-- Exactly one element per accessible name: the v2 runner requires a
+           selector to resolve to one element and reports `locator_ambiguous`
+           otherwise, so a duplicate here would be a test bug, not a finding. -->
+      <a href="/index.html">Home (current)</a>
+      <a href="/cart.html">Cart</a>
+      <a href="/contact.html">Contact</a>
+      <!-- Present and not visible, on purpose. The Phase 1 flow declares a
+           "Clearance" link, so a case that inspects it must resolve exactly
+           one element and find it not visible - which is the application
+           disagreeing with the test (`assertion_failed`), rather than the
+           automation failing to find it (`locator_not_found`).
+
+           Zero-size rather than `hidden` or `visibility:hidden`, and that is
+           measured rather than assumed: those two remove the element from the
+           accessibility tree, so `role=link[name="Clearance"]` matches nothing
+           and the result is an automation error instead - a different verdict
+           from the one this fixture is here to produce. A zero-size element
+           stays in the tree (the locator matches one) and reports
+           `is_visible() == False`. -->
+      <a href="/clearance.html"
+         style="display:inline-block;width:0;height:0;overflow:hidden">Clearance</a>
+    </nav>
+
+    <main>
+      <h1>Product Store</h1>
+      <p id="tagline">Everything you need, in one fixture.</p>
+    </main>
+  </body>
+</html>

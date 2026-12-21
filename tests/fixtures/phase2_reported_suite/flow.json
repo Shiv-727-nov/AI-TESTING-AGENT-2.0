@@ -1,0 +1,805 @@
+{
+  "description": null,
+  "entry_screen_id": "home",
+  "name": "Demo E-Commerce Application Flow",
+  "navigation": [
+    {
+      "action_id": "click-product-link",
+      "condition": null,
+      "from_screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0001"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0002"
+        },
+        {
+          "confidence": "inferred",
+          "inference_reason": "The screen 'index.html' is treated as the 'home' screen based on content similarity in segments 0 and 6.",
+          "segment_id": "seg_4fab22_0018"
+        },
+        {
+          "confidence": "inferred",
+          "inference_reason": "The screen 'index.html' is treated as the 'home' screen based on content similarity in segments 0 and 6.",
+          "segment_id": "seg_4fab22_0019"
+        }
+      ],
+      "to_screen_id": "prod.html"
+    },
+    {
+      "action_id": "navigate_home",
+      "condition": null,
+      "from_screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0004"
+        },
+        {
+          "confidence": "inferred",
+          "inference_reason": "The screen 'index.html' is treated as the 'home' screen based on content similarity in segments 0 and 6.",
+          "segment_id": "seg_4fab22_0005"
+        }
+      ],
+      "to_screen_id": "home"
+    },
+    {
+      "action_id": "add_product_to_cart",
+      "condition": null,
+      "from_screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0021"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0022"
+        }
+      ],
+      "to_screen_id": "prod.html"
+    },
+    {
+      "action_id": "view_cart",
+      "condition": null,
+      "from_screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0024"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0025"
+        }
+      ],
+      "to_screen_id": "cart.html"
+    }
+  ],
+  "rules": [],
+  "schema_version": 1,
+  "screens": [
+    {
+      "actions": [
+        {
+          "action_id": "click-product-link",
+          "description": "The user clicks the product link to view items.",
+          "element_id": "product_link",
+          "outcome": "The product details or catalog section is navigated to.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0001"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0018"
+            }
+          ]
+        },
+        {
+          "action_id": "click-contact-link",
+          "description": "The user clicks the Contact link to open the communication form.",
+          "element_id": "contact_link",
+          "outcome": "The contact form interface is displayed.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0007"
+            }
+          ]
+        },
+        {
+          "action_id": "submit-contact-form",
+          "description": "The user interacts with the name textbox, contact email, and message fields, then clicks the Send message button.",
+          "element_id": "send_message_button",
+          "outcome": "The contact message is submitted to the system.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0008"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0009"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0010"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0011"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0012"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0013"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0014"
+            }
+          ]
+        },
+        {
+          "action_id": "click-about-us-link",
+          "description": "The user clicks the About us link to view company information.",
+          "element_id": "about_us_link",
+          "outcome": "The about us section or modal is shown.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0015"
+            }
+          ]
+        },
+        {
+          "action_id": "click-video-player",
+          "description": "The user clicks on the Video Player region.",
+          "element_id": "video_player",
+          "outcome": "The video content is played or interacted with.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0016"
+            }
+          ]
+        },
+        {
+          "action_id": "click-close-button",
+          "description": "The user clicks the Close button.",
+          "element_id": "close_button",
+          "outcome": "The current modal or overlay is closed.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0017"
+            }
+          ]
+        }
+      ],
+      "description": "The main landing page of the e-commerce store, providing navigation to product categories and company information.",
+      "elements": [
+        {
+          "element_id": "prev_button",
+          "element_type": "button",
+          "label": "Previous",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0000"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "next_button",
+          "element_type": "button",
+          "label": "Next",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0000"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "product_link",
+          "element_type": "link",
+          "label": "link",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0001"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0018"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "contact_link",
+          "element_type": "link",
+          "label": "Contact",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0007"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "generic_textbox",
+          "element_type": "text_input",
+          "label": "textbox",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0008"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0009"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "contact_email",
+          "element_type": "text_input",
+          "label": "Contact Email:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0010"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0011"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "message_text",
+          "element_type": "text_input",
+          "label": "Message:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0012"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0013"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "send_message_button",
+          "element_type": "button",
+          "label": "Send message",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0014"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "about_us_link",
+          "element_type": "link",
+          "label": "About us",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0015"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "video_player",
+          "element_type": "region",
+          "label": "Video Player",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0016"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "close_button",
+          "element_type": "button",
+          "label": "Close",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0017"
+            }
+          ],
+          "validations": []
+        }
+      ],
+      "name": "STORE",
+      "rules": [
+        {
+          "description": "The user starts the flow on the STORE home screen at the root path.",
+          "rule_id": "entry_point",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0000"
+            }
+          ]
+        }
+      ],
+      "screen_id": "home",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0000"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0006"
+        }
+      ]
+    },
+    {
+      "actions": [
+        {
+          "action_id": "navigate_home",
+          "description": "On screen \"prod.html\" the user clicks the \"Home (current)\" link.",
+          "element_id": "home_link",
+          "outcome": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0004"
+            }
+          ]
+        },
+        {
+          "action_id": "add_product_to_cart",
+          "description": "On screen \"prod.html\" the user clicks the \"Add to cart\" link.",
+          "element_id": "add_to_cart_link",
+          "outcome": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0021"
+            }
+          ]
+        },
+        {
+          "action_id": "view_cart",
+          "description": "On screen \"prod.html\" the user clicks the \"Cart\" link.",
+          "element_id": "cart_link",
+          "outcome": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0024"
+            }
+          ]
+        }
+      ],
+      "description": "Detailed view for a specific product, including price, description, and cart addition.",
+      "elements": [
+        {
+          "element_id": "home_link",
+          "element_type": "link",
+          "label": "Home (current)",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0003"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0004"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "add_to_cart_link",
+          "element_type": "link",
+          "label": "Add to cart",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0021"
+            },
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0023"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "cart_link",
+          "element_type": "link",
+          "label": "Cart",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0024"
+            }
+          ],
+          "validations": []
+        }
+      ],
+      "name": "STORE - Product Detail",
+      "rules": [
+        {
+          "description": "Product prices displayed include tax.",
+          "rule_id": "tax_inclusion",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0023"
+            }
+          ]
+        },
+        {
+          "description": "The phone internal storage cannot be expanded.",
+          "rule_id": "storage_non_expandable",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0023"
+            }
+          ]
+        }
+      ],
+      "screen_id": "prod.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0003"
+        },
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0023"
+        }
+      ]
+    },
+    {
+      "actions": [],
+      "description": "User cart overview and checkout processing screen.",
+      "elements": [
+        {
+          "element_id": "close_btn",
+          "element_type": "button",
+          "label": "Close",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "login_btn",
+          "element_type": "button",
+          "label": "Log in",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "place_order_btn",
+          "element_type": "button",
+          "label": "Place Order",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "purchase_btn",
+          "element_type": "button",
+          "label": "Purchase",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "send_message_btn",
+          "element_type": "button",
+          "label": "Send message",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "signup_btn",
+          "element_type": "button",
+          "label": "Sign up",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "toggle_nav",
+          "element_type": "button",
+          "label": "Toggle navigation",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "city_input",
+          "element_type": "text_input",
+          "label": "City:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "contact_email_input",
+          "element_type": "text_input",
+          "label": "Contact Email:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "country_input",
+          "element_type": "text_input",
+          "label": "Country:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "credit_card_input",
+          "element_type": "text_input",
+          "label": "Credit card:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "message_input",
+          "element_type": "text_input",
+          "label": "Message:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "month_input",
+          "element_type": "text_input",
+          "label": "Month:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "password_input",
+          "element_type": "password_input",
+          "label": "Password:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "total_input",
+          "element_type": "text_input",
+          "label": "Total:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "username_input",
+          "element_type": "text_input",
+          "label": "Username:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        },
+        {
+          "element_id": "year_input",
+          "element_type": "text_input",
+          "label": "Year:",
+          "required": null,
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "inference_reason": null,
+              "segment_id": "seg_4fab22_0026"
+            }
+          ],
+          "validations": []
+        }
+      ],
+      "name": "STORE - Cart",
+      "rules": [],
+      "screen_id": "cart.html",
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "inference_reason": null,
+          "segment_id": "seg_4fab22_0026"
+        }
+      ]
+    }
+  ],
+  "source_refs": []
+}

@@ -1,0 +1,123 @@
+{
+  "name": "DemoBlaze Store Flow",
+  "screens": [
+    {
+      "screen_id": "home-catalogue",
+      "name": "Home / product catalogue",
+      "description": "The public DemoBlaze sample storefront home page and product listing.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0003",
+          "confidence": "explicit"
+        },
+        {
+          "segment_id": "seg_cdac67_0009",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "screen_id": "product-details",
+      "name": "Product details",
+      "description": "A view showing details for a selected product, including description and price.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0011",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "screen_id": "cart",
+      "name": "Cart",
+      "description": "The shopping cart page listing selected products for purchase.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0012",
+          "confidence": "explicit"
+        }
+      ]
+    }
+  ],
+  "entry_screen_id": "home-catalogue",
+  "navigation": [
+    {
+      "from_screen_id": "home-catalogue",
+      "to_screen_id": "product-details",
+      "action_id": "open-product-card",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0010",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "from_screen_id": "home-catalogue",
+      "to_screen_id": "cart",
+      "action_id": "navigate-to-cart",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0011",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "from_screen_id": "product-details",
+      "to_screen_id": "cart",
+      "action_id": "navigate-to-cart",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0016",
+          "confidence": "explicit"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "no-account-creation",
+      "description": "Creating accounts or signing in with real credentials is out of scope.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0006",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "rule_id": "no-purchase-transaction",
+      "description": "Clicking Purchase or attempting a real transaction is out of scope.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0006",
+          "confidence": "explicit"
+        },
+        {
+          "segment_id": "seg_cdac67_0016",
+          "confidence": "explicit"
+        },
+        {
+          "segment_id": "seg_cdac67_0030",
+          "confidence": "explicit"
+        }
+      ]
+    },
+    {
+      "rule_id": "no-personal-payment-data",
+      "description": "Submitting contact forms or entering personal/payment information is out of scope.",
+      "source_refs": [
+        {
+          "segment_id": "seg_cdac67_0006",
+          "confidence": "explicit"
+        },
+        {
+          "segment_id": "seg_cdac67_0030",
+          "confidence": "explicit"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1
+}

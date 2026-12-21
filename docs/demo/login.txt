@@ -1,0 +1,7 @@
+Login Screen
+
+The user enters their email and password.
+The user clicks the Login button.
+The system validates the credentials.
+If the credentials are valid, the user is redirected to Dashboard.
+If the credentials are invalid, an error message is displayed.

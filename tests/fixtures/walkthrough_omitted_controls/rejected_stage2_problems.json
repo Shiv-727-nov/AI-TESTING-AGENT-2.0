@@ -1,0 +1,19 @@
+[
+  {
+    "path": "navigation[1]",
+    "kind": "duplicated_navigation",
+    "detail": "the movement recorded in seg_147cb9_0006 is represented by 2 edges ([1, 2]). One recorded movement is one edge: merge them, or cite the movement each edge actually represents.",
+    "segment_ids": [
+      "seg_147cb9_0006"
+    ]
+  },
+  {
+    "path": "navigation[1]",
+    "kind": "untriggered_navigation",
+    "detail": "the movement recorded in seg_147cb9_0006 was caused by the interaction recorded in seg_147cb9_0005, so this edge must name an action citing that segment; it names 'select_samsung_galaxy_s7' instead, which does not cite it.",
+    "segment_ids": [
+      "seg_147cb9_0005",
+      "seg_147cb9_0006"
+    ]
+  }
+]

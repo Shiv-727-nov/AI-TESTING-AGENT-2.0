@@ -1,0 +1,450 @@
+[
+  {
+    "segment_id": "seg_cdac67_0000",
+    "text": "Synthetic QA intake document - validate source-grounded reconstruction Page 1 INGESTION REGRESSION / SAMPLE 01 DemoBlaze Store QA Walkthrough & Requirements A small, structured source document for testing PDF ingestion, normalization, source segmentation, flow reconstruction, test generation, Phase",
+    "source_type": "pdf",
+    "ordinal": 0,
+    "metadata": {
+      "page": 1,
+      "char_count": 299,
+      "block_index": 0,
+      "block_position": 0,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0001",
+    "text": "2 conversion, and export. Target site: https://www.demoblaze.com/ Document type: Sample QA walkthrough brief Purpose: Synthetic regression input - not a claim that the live site was tested Test intent: Use this PDF as the first non-transcript ingestion input.",
+    "source_type": "pdf",
+    "ordinal": 1,
+    "metadata": {
+      "page": 1,
+      "char_count": 259,
+      "block_index": 0,
+      "block_position": 1,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0002",
+    "text": "Check whether the system extracts the screen map, controls, transitions, requirements, and testable outcomes without inventing details. Keep this project separate from the existing JA Assure project. 1.",
+    "source_type": "pdf",
+    "ordinal": 2,
+    "metadata": {
+      "page": 1,
+      "char_count": 202,
+      "block_index": 0,
+      "block_position": 2,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0003",
+    "text": "Scope and boundaries The target is the public DemoBlaze sample storefront. This document describes a limited, reproducible path through product browsing and the cart. It intentionally avoids account creation and does not require completing the order flow.",
+    "source_type": "pdf",
+    "ordinal": 3,
+    "metadata": {
+      "page": 1,
+      "char_count": 255,
+      "block_index": 0,
+      "block_position": 3,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0004",
+    "text": "In scope \u2022  Open the home page and identify the main navigation and product categories. \u2022  Open a product details page from a product card. \u2022  Use the Add to cart action and observe the site's response.",
+    "source_type": "pdf",
+    "ordinal": 4,
+    "metadata": {
+      "page": 1,
+      "char_count": 202,
+      "block_index": 0,
+      "block_position": 4,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0005",
+    "text": "\u2022  Open the cart and inspect whether the selected product is listed. \u2022  Record navigation, controls, visible outcomes, and source evidence.",
+    "source_type": "pdf",
+    "ordinal": 5,
+    "metadata": {
+      "page": 1,
+      "char_count": 139,
+      "block_index": 0,
+      "block_position": 5,
+      "paragraph_index": 0
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0006",
+    "text": "Out of scope \u2022  Creating accounts or signing in with real credentials. \u2022  Submitting contact forms or entering personal/payment information. \u2022  Clicking Purchase or attempting a real transaction.",
+    "source_type": "pdf",
+    "ordinal": 6,
+    "metadata": {
+      "page": 1,
+      "char_count": 195,
+      "block_index": 1,
+      "block_position": 0,
+      "paragraph_index": 1
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0007",
+    "text": "\u2022  Assuming a result is correct merely because a click completed.",
+    "source_type": "pdf",
+    "ordinal": 7,
+    "metadata": {
+      "page": 1,
+      "char_count": 65,
+      "block_index": 1,
+      "block_position": 1,
+      "paragraph_index": 1
+    },
+    "page": 1
+  },
+  {
+    "segment_id": "seg_cdac67_0008",
+    "text": "DEMOBLAZE STORE  /  INGESTION QA SAMPLE Synthetic QA intake document - validate source-grounded reconstruction Page 2 2. Screen inventory and recorded path Use the following as the information available to the ingestion system.",
+    "source_type": "pdf",
+    "ordinal": 8,
+    "metadata": {
+      "page": 2,
+      "char_count": 227,
+      "block_index": 2,
+      "block_position": 0,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0009",
+    "text": "If the live site differs, record that as a discrepancy rather than silently rewriting the source. Screen Known controls / content Expected transition Home / product catalogue Main navigation includes Home, Contact, About us, Cart, Log in, and Sign up.",
+    "source_type": "pdf",
+    "ordinal": 9,
+    "metadata": {
+      "page": 2,
+      "char_count": 251,
+      "block_index": 2,
+      "block_position": 1,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0010",
+    "text": "Product categories include Phones, Laptops, and Monitors. Product cards show a product name and price and can be opened. Open a product card to reach its product details page.",
+    "source_type": "pdf",
+    "ordinal": 10,
+    "metadata": {
+      "page": 2,
+      "char_count": 175,
+      "block_index": 2,
+      "block_position": 2,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0011",
+    "text": "The Cart navigation opens the cart page. Product details A product detail view shows the selected product's title, price, description, and an Add to cart control. Activating Add to cart is expected to add the selected product and may display a browser alert.",
+    "source_type": "pdf",
+    "ordinal": 11,
+    "metadata": {
+      "page": 2,
+      "char_count": 258,
+      "block_index": 2,
+      "block_position": 3,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0012",
+    "text": "The actual response must be observed. Cart The cart presents product rows with product name and price, a delete action, and a Place Order control. It also presents a Total value.",
+    "source_type": "pdf",
+    "ordinal": 12,
+    "metadata": {
+      "page": 2,
+      "char_count": 178,
+      "block_index": 2,
+      "block_position": 4,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0013",
+    "text": "The cart can be opened from main navigation. Deleting an item should remove its row; verify the actual resulting state before recording a pass. Walkthrough sequence Ref Observation / action S1 Open https://www.demoblaze.com/ and wait for the product catalogue to render.",
+    "source_type": "pdf",
+    "ordinal": 13,
+    "metadata": {
+      "page": 2,
+      "char_count": 270,
+      "block_index": 2,
+      "block_position": 5,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0014",
+    "text": "S2 Record the visible navigation labels and categories. Do not assume every item is a link until interaction or page semantics confirm it. S3 Open one available product card.",
+    "source_type": "pdf",
+    "ordinal": 14,
+    "metadata": {
+      "page": 2,
+      "char_count": 174,
+      "block_index": 2,
+      "block_position": 6,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0015",
+    "text": "Record the actual product title and resulting page URL. S4 On the product details page, locate Add to cart. If continuing interactively, activate it once and record the observed alert or response.",
+    "source_type": "pdf",
+    "ordinal": 15,
+    "metadata": {
+      "page": 2,
+      "char_count": 196,
+      "block_index": 2,
+      "block_position": 7,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0016",
+    "text": "S5 Open Cart from the main navigation and check whether the product selected at S3 is listed. S6 Stop. Do not click Place Order.",
+    "source_type": "pdf",
+    "ordinal": 16,
+    "metadata": {
+      "page": 2,
+      "char_count": 128,
+      "block_index": 2,
+      "block_position": 8,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0017",
+    "text": "Record unresolved or unverified observations explicitly. Traceability reminder: This sample names S1-S6 for human readability. The agent should still assign its own seg_xxx identifiers during ingestion and cite those IDs in the reconstructed flow and generated tests.",
+    "source_type": "pdf",
+    "ordinal": 17,
+    "metadata": {
+      "page": 2,
+      "char_count": 267,
+      "block_index": 2,
+      "block_position": 9,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0018",
+    "text": "Do not treat these human labels as system-generated source IDs.",
+    "source_type": "pdf",
+    "ordinal": 18,
+    "metadata": {
+      "page": 2,
+      "char_count": 63,
+      "block_index": 2,
+      "block_position": 10,
+      "paragraph_index": 0
+    },
+    "page": 2
+  },
+  {
+    "segment_id": "seg_cdac67_0019",
+    "text": "DEMOBLAZE STORE  /  INGESTION QA SAMPLE Synthetic QA intake document - validate source-grounded reconstruction Page 3 3. Testable requirements and ingestion checks The statements below are sample requirements for test generation.",
+    "source_type": "pdf",
+    "ordinal": 19,
+    "metadata": {
+      "page": 3,
+      "char_count": 229,
+      "block_index": 3,
+      "block_position": 0,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0020",
+    "text": "The ingestion system should preserve what is stated and flag any unsupported live-site assumptions. They are not proof that the target site currently passes these checks.",
+    "source_type": "pdf",
+    "ordinal": 20,
+    "metadata": {
+      "page": 3,
+      "char_count": 170,
+      "block_index": 3,
+      "block_position": 1,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0021",
+    "text": "ID Requirement / expected outcome Evidence to seek REQ-01 The home page presents the product catalogue and the Phones, Laptops, and Monitors categories. Visible category labels on Home. REQ-02 Opening a product card displays details for the selected product, including a title and price.",
+    "source_type": "pdf",
+    "ordinal": 21,
+    "metadata": {
+      "page": 3,
+      "char_count": 287,
+      "block_index": 3,
+      "block_position": 2,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0022",
+    "text": "Selected product title/price on detail page. REQ-03 The product detail page exposes an Add to cart action for the selected product. Control is visible and uniquely identifiable.",
+    "source_type": "pdf",
+    "ordinal": 22,
+    "metadata": {
+      "page": 3,
+      "char_count": 177,
+      "block_index": 3,
+      "block_position": 3,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0023",
+    "text": "REQ-04 After adding a product, the cart should show that product. If the site reports a browser alert, capture its text as evidence. Alert or response; matching product row in Cart.",
+    "source_type": "pdf",
+    "ordinal": 23,
+    "metadata": {
+      "page": 3,
+      "char_count": 181,
+      "block_index": 3,
+      "block_position": 4,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0024",
+    "text": "REQ-05 The cart displays its product rows and a Total value. Deleting one row should remove that row from the cart. Row presence/absence and visible total.",
+    "source_type": "pdf",
+    "ordinal": 24,
+    "metadata": {
+      "page": 3,
+      "char_count": 155,
+      "block_index": 3,
+      "block_position": 5,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0025",
+    "text": "REQ-06 The Home, Cart, Contact, About us, Log in, and Sign up controls are represented in the navigation where observed. Observed labels and destinations; don't infer destinations from labels alone.",
+    "source_type": "pdf",
+    "ordinal": 25,
+    "metadata": {
+      "page": 3,
+      "char_count": 198,
+      "block_index": 3,
+      "block_position": 6,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0026",
+    "text": "Expected ingestion outputs \u2022  Document accepted and text extracted in order, without dropping headings or table rows. \u2022  A source-segment inventory containing the important actions, screen names, controls, and requirements.",
+    "source_type": "pdf",
+    "ordinal": 26,
+    "metadata": {
+      "page": 3,
+      "char_count": 223,
+      "block_index": 3,
+      "block_position": 7,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0027",
+    "text": "\u2022  A flow with only evidence-supported screens, elements, transitions, and rules; inferred claims should be labelled as inferences. \u2022  Generated QA cases should have a clear target, action, and meaningful expected outcome. Do not generate cases just to meet a quota.",
+    "source_type": "pdf",
+    "ordinal": 27,
+    "metadata": {
+      "page": 3,
+      "char_count": 266,
+      "block_index": 3,
+      "block_position": 8,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0028",
+    "text": "\u2022  Phase 2 should convert only cases whose target and assertion can be represented correctly by the runner. \u2022  The execution-ready export should include only the cases the backend classifies as execution-ready.",
+    "source_type": "pdf",
+    "ordinal": 28,
+    "metadata": {
+      "page": 3,
+      "char_count": 210,
+      "block_index": 3,
+      "block_position": 9,
+      "paragraph_index": 0
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0029",
+    "text": "Safe test guidance: Use a separate project named Ingestion QA - PDF Sample. Do not alter the JA Assure project.",
+    "source_type": "pdf",
+    "ordinal": 29,
+    "metadata": {
+      "page": 3,
+      "char_count": 111,
+      "block_index": 4,
+      "block_position": 0,
+      "paragraph_index": 1
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0030",
+    "text": "If you later execute the resulting tests against the public DemoBlaze website, use only the listed low-impact browsing/cart path, do not create an account, do not enter personal/payment data, and do not click Purchase.",
+    "source_type": "pdf",
+    "ordinal": 30,
+    "metadata": {
+      "page": 3,
+      "char_count": 218,
+      "block_index": 4,
+      "block_position": 1,
+      "paragraph_index": 1
+    },
+    "page": 3
+  },
+  {
+    "segment_id": "seg_cdac67_0031",
+    "text": "Live-site content may change; record observed discrepancies instead of forcing the output to match this document. End of sample input. After this PDF ingestion pass, reuse the same validation checklist for short English, Hinglish, and Tamil transcripts.",
+    "source_type": "pdf",
+    "ordinal": 31,
+    "metadata": {
+      "page": 3,
+      "char_count": 253,
+      "block_index": 4,
+      "block_position": 2,
+      "paragraph_index": 1
+    },
+    "page": 3
+  }
+]

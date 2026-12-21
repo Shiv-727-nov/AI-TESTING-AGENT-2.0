@@ -1,0 +1,84 @@
+# --- Environment ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Runtime / local data ---
+# Storage holds real uploads during dev; keep the directory but not its contents.
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Execution evidence written by the local runner (EXECUTION_MODE=local). It is
+# screenshots and a network log of a real application, so it can contain page
+# text, URLs and anything a test typed into a form - the same reason
+# walkthrough captures are ignored below.
+storage/execution-evidence/
+
+# Walkthrough captures written by `python -m app.walkthrough.record`. They are
+# recordings of a real application, so they can contain page text and URLs from
+# whatever was walked through, and they belong to whoever recorded them.
+# Checked-in captures used as test fixtures are the exception.
+*.walkthrough.json
+!tests/fixtures/**/*.walkthrough.json
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+# Written by OneDrive/Explorer into any synced folder. Machine-local metadata,
+# never part of the project.
+desktop.ini
+
+# Local M3 debug captures
+flow-debug/
+flow-debug-final/
+# Per-call cost telemetry (one JSONL file per run). Local diagnostics only.
+flow-telemetry/
+# --- Frontend / Node ---
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+coverage/
+
+# --- Test artifacts ---
+playwright-report/
+test-results/
+
+# --- Local databases and logs ---
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# --- Local backups ---
+*.bak
+*.backup
+*.dump

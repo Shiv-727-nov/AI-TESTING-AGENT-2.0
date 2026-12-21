@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in</title>
+<!--
+  Local walkthrough-recorder fixture. Login page.
+
+  Real separate pages, on purpose: the recorder notices a navigation by
+  comparing page.url, so a single-page app that swapped state in JavaScript
+  would produce no navigation observation at all.
+
+  No network, no CDN, no analytics, no backend. Nothing here is dynamic, so
+  two recordings of the same walkthrough produce identical captures.
+-->
+<style>
+  :root {
+    --ink: #1a1c23;
+    --muted: #5b6070;
+    --line: #d7dae3;
+    --accent: #2b5cd9;
+    --bg: #f5f6fa;
+    --error: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 380px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px;
+  }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  p.lede { margin: 0 0 24px; color: var(--muted); font-size: 0.9375rem; }
+  .field { margin-bottom: 16px; }
+  label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.875rem; }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 11px 16px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #2450bf; }
+  .links { margin: 18px 0 0; text-align: center; font-size: 0.9375rem; }
+  a { color: var(--accent); }
+  #error {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--error);
+    border-radius: 6px;
+    color: var(--error);
+    font-size: 0.9375rem;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Sign in</h1>
+    <p class="lede">Use your account to continue to the dashboard.</p>
+
+    <!-- role=alert so the message is announced, and so it reads as a real
+         validation outcome rather than decoration. -->
+    <p id="error" role="alert" hidden></p>
+
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit">Log in</button>
+    </form>
+
+    <p class="links"><a href="forgot.html">Forgot password</a></p>
+  </main>
+
+<script>
+  // Deterministic, local-only: any non-empty email and password signs in.
+  // No credentials are checked against anything, none are stored, and none
+  // are ever put in the URL — a GET form would leak them into the address bar
+  // and therefore into the recorder's captured URL.
+  (function () {
+    var form = document.getElementById('login-form');
+    var error = document.getElementById('error');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      var email = document.getElementById('email').value.trim();
+      var password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        error.textContent = 'Enter both an email address and a password.';
+        error.hidden = false;
+        return;
+      }
+      if (email.indexOf('@') === -1) {
+        error.textContent = 'Enter a valid email address.';
+        error.hidden = false;
+        return;
+      }
+
+      error.hidden = true;
+      // A real document navigation, so the URL changes and the recorder sees it.
+      window.location.href = 'dashboard.html';
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "actions": [
+    {
+      "action_id": "click_home_link",
+      "description": "The user clicks the \"Home (current)\" link.",
+      "element_id": "link_home",
+      "outcome": null,
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0001",
+          "confidence": "explicit",
+          "inference_reason": null
+        }
+      ]
+    },
+    {
+      "action_id": "select_samsung_galaxy_s7",
+      "description": "The user clicks the Samsung galaxy s7 product entry.",
+      "element_id": "div_samsung_galaxy",
+      "outcome": null,
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0004",
+          "confidence": "inferred",
+          "inference_reason": "The interaction occurs on index.html, which corresponds to the home screen in this application."
+        }
+      ]
+    },
+    {
+      "action_id": "click_generic_link",
+      "description": "The user clicks the \"link\" link.",
+      "element_id": "link_generic",
+      "outcome": null,
+      "source_refs": [
+        {
+          "segment_id": "seg_147cb9_0005",
+          "confidence": "inferred",
+          "inference_reason": "The interaction occurs on index.html, which corresponds to the home screen in this application."
+        }
+      ]
+    }
+  ]
+}

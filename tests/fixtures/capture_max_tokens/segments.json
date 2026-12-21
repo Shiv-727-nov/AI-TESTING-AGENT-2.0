@@ -1,0 +1,1028 @@
+[
+  {
+    "segment_id": "seg_23c1b3_0000",
+    "text": "Screen \"Swag Labs\" at /. Fields: Username (text), Password (password). Buttons: Login. Visible text: Swag Labs Accepted usernames are: standard_user locked_out_user problem_user performance_glitch_user error_user visual_user Password for all users: secret_sauce",
+    "source_type": "html",
+    "ordinal": 0,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "controls": [
+        {
+          "name": "Username",
+          "role": "textbox"
+        },
+        {
+          "name": "Password",
+          "role": "textbox"
+        },
+        {
+          "name": "Login",
+          "role": "button"
+        }
+      ],
+      "char_count": 261,
+      "screen_key": "home",
+      "block_index": 0,
+      "input_format": "walkthrough",
+      "control_count": 3,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 0
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0001",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 1,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 1,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 1
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0002",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 2,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 2,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 2
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0003",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 3,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 3,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 3
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0004",
+    "text": "On screen \"home\" the user clicks the \"Username\" textbox.",
+    "source_type": "html",
+    "ordinal": 4,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 56,
+      "screen_key": "home",
+      "block_index": 4,
+      "target_name": "Username",
+      "target_role": "textbox",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 4
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0005",
+    "text": "On screen \"home\" the user fills in the \"Username\" textbox.",
+    "source_type": "html",
+    "ordinal": 5,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "fill",
+      "char_count": 58,
+      "screen_key": "home",
+      "block_index": 5,
+      "target_name": "Username",
+      "target_role": "textbox",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 5
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0006",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 6,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 6,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 6
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0007",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 7,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 7,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 7
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0008",
+    "text": "On screen \"home\" the user clicks the \"Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for\" main.",
+    "source_type": "html",
+    "ordinal": 8,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 164,
+      "screen_key": "home",
+      "block_index": 8,
+      "target_name": "Accepted usernames are:standard_userlocked_out_userproblem_userperformance_glitch_usererror_uservisual_userPassword for",
+      "target_role": "main",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 8
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0009",
+    "text": "On screen \"home\" the user clicks the \"Password\" textbox.",
+    "source_type": "html",
+    "ordinal": 9,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 56,
+      "screen_key": "home",
+      "block_index": 9,
+      "target_name": "Password",
+      "target_role": "textbox",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 9
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0010",
+    "text": "On screen \"home\" the user fills in the \"Password\" textbox.",
+    "source_type": "html",
+    "ordinal": 10,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "fill",
+      "char_count": 58,
+      "screen_key": "home",
+      "block_index": 10,
+      "target_name": "Password",
+      "target_role": "textbox",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 10
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0011",
+    "text": "On screen \"home\" the user clicks the \"Login\" button.",
+    "source_type": "html",
+    "ordinal": 11,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "click",
+      "char_count": 52,
+      "screen_key": "home",
+      "block_index": 11,
+      "target_name": "Login",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 11
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0012",
+    "text": "On screen \"home\" the user submits the \"Login\" form.",
+    "source_type": "html",
+    "ordinal": 12,
+    "metadata": {
+      "url": "https://www.saucedemo.com/",
+      "action": "submit",
+      "char_count": 51,
+      "screen_key": "home",
+      "block_index": 12,
+      "target_name": "Login",
+      "target_role": "form",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 12
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0013",
+    "text": "Screen \"home\" navigates to screen \"inventory.html\" at /inventory.html.",
+    "source_type": "html",
+    "ordinal": 13,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "char_count": 70,
+      "screen_key": "inventory.html",
+      "block_index": 13,
+      "input_format": "walkthrough",
+      "trigger_index": 12,
+      "block_position": 0,
+      "capture_version": 1,
+      "from_screen_key": "home",
+      "observation_kind": "navigation",
+      "observation_index": 13
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0014",
+    "text": "Screen \"Swag Labs\" at /inventory.html. Fields: Sort products. Buttons: Open Menu, All Items, Dynamic Catalog, Logout, Reset App State, Close Menu, Cart, empty, View details for Sauce Labs Backpack, View details for Sauce Labs Backpack, Add to cart, View details for Sauce Labs Bike Light, View details for Sauce Labs Bike Light, Add to cart, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Bolt T-Shirt, Add to cart, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Fleece Jacket, Add to cart, View details for Sauce Labs Onesie, View details for Sauce Labs Onesie, Add to cart, View details for Test.allTheThings() T-Shirt (Red), View details for Test.allTheThings() T-Shirt (Red), Add to cart. Links: All Items, Dynamic Catalog, About, Logout, Reset App State, View details for Sauce Labs Backpack, View details for Sauce Labs Backpack, View details for Sauce Labs Bike Light, View details for Sauce Labs Bike Light, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Onesie, View details for Sauce Labs Onesie, View details for Test.allTheThings() T-Shirt (Red), View details for Test.allTheThings() T-Shirt (Red), X, Facebook, LinkedIn. Visible text: Open Menu All Items Dynamic Catalog About Logout Reset App State Close Menu Swag Labs Products Name (A to Z) Name (A to Z) Name (Z to A) Price (low to high) Price (high to low) Sauce Labs Backpack carry.allTheThings() with the sleek, streamlined Sly Pack that melds uncompromising style with unequaled laptop and tablet protection. $29.99 Add to cart Sauce Labs Bike Light A red light isn't the desir...",
+    "source_type": "html",
+    "ordinal": 14,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "controls": [
+        {
+          "name": "Open Menu",
+          "role": "button"
+        },
+        {
+          "name": "All Items",
+          "role": "button"
+        },
+        {
+          "name": "Dynamic Catalog",
+          "role": "button"
+        },
+        {
+          "name": "Logout",
+          "role": "button"
+        },
+        {
+          "name": "Reset App State",
+          "role": "button"
+        },
+        {
+          "name": "Close Menu",
+          "role": "button"
+        },
+        {
+          "name": "Cart, empty",
+          "role": "button"
+        },
+        {
+          "name": "Sort products",
+          "role": "combobox"
+        },
+        {
+          "name": "View details for Sauce Labs Backpack",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Backpack",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bike Light",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bike Light",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bolt T-Shirt",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bolt T-Shirt",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Fleece Jacket",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Fleece Jacket",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Onesie",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Onesie",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Test.allTheThings() T-Shirt (Red)",
+          "role": "button"
+        },
+        {
+          "name": "View details for Test.allTheThings() T-Shirt (Red)",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        }
+      ],
+      "char_count": 1749,
+      "screen_key": "inventory.html",
+      "block_index": 14,
+      "input_format": "walkthrough",
+      "control_count": 26,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 14
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0015",
+    "text": "On screen \"inventory.html\" the user clicks the \"Add to cart\" button.",
+    "source_type": "html",
+    "ordinal": 15,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 68,
+      "screen_key": "inventory.html",
+      "block_index": 15,
+      "target_name": "Add to cart",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 15
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0016",
+    "text": "On screen \"inventory.html\" the user clicks the \"Remove\" button.",
+    "source_type": "html",
+    "ordinal": 16,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 63,
+      "screen_key": "inventory.html",
+      "block_index": 16,
+      "target_name": "Remove",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 16
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0017",
+    "text": "On screen \"inventory.html\" the user clicks the \"Add to cart\" button.",
+    "source_type": "html",
+    "ordinal": 17,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 68,
+      "screen_key": "inventory.html",
+      "block_index": 17,
+      "target_name": "Add to cart",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 17
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0018",
+    "text": "On screen \"inventory.html\" the user clicks the \"Name (A to Z)Name (A to Z)Name (Z to A)Price (low to high)Price (high to low)\" span.",
+    "source_type": "html",
+    "ordinal": 18,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 132,
+      "screen_key": "inventory.html",
+      "block_index": 18,
+      "target_name": "Name (A to Z)Name (A to Z)Name (Z to A)Price (low to high)Price (high to low)",
+      "target_role": "span",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 18
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0019",
+    "text": "On screen \"inventory.html\" the user clicks the \"Name (A to Z)Name (A to Z)Name (Z to A)Price (low to high)Price (high to low)\" span.",
+    "source_type": "html",
+    "ordinal": 19,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 132,
+      "screen_key": "inventory.html",
+      "block_index": 19,
+      "target_name": "Name (A to Z)Name (A to Z)Name (Z to A)Price (low to high)Price (high to low)",
+      "target_role": "span",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 19
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0020",
+    "text": "On screen \"inventory.html\" the user clicks the \"Cart, 1 items\" button.",
+    "source_type": "html",
+    "ordinal": 20,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 70,
+      "screen_key": "inventory.html",
+      "block_index": 20,
+      "target_name": "Cart, 1 items",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 20
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0021",
+    "text": "Screen \"inventory.html\" navigates to screen \"cart.html\" at /cart.html.",
+    "source_type": "html",
+    "ordinal": 21,
+    "metadata": {
+      "url": "https://www.saucedemo.com/cart.html",
+      "char_count": 70,
+      "screen_key": "cart.html",
+      "block_index": 21,
+      "input_format": "walkthrough",
+      "trigger_index": 20,
+      "block_position": 0,
+      "capture_version": 1,
+      "from_screen_key": "inventory.html",
+      "observation_kind": "navigation",
+      "observation_index": 21
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0022",
+    "text": "Screen \"Swag Labs\" at /cart.html. Buttons: Open Menu, Cart, 1 items, View details for Sauce Labs Bike Light, Remove, Continue Shopping, Checkout. Links: View details for Sauce Labs Bike Light, X, Facebook, LinkedIn. Visible text: Open Menu Swag Labs 1 Your Cart QTYDescription 1 Sauce Labs Bike Light A red light isn't the desired state in testing but it sure helps when riding your bike at night. Water-resistant with 3 lighting modes, 1 AAA battery included. $9.99 Remove Continue Shopping Checkout X Facebook LinkedIn \u00a9 2026 Sauce Labs. All Rights Reserved. Terms of Service | Privacy Policy",
+    "source_type": "html",
+    "ordinal": 22,
+    "metadata": {
+      "url": "https://www.saucedemo.com/cart.html",
+      "controls": [
+        {
+          "name": "Open Menu",
+          "role": "button"
+        },
+        {
+          "name": "Cart, 1 items",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bike Light",
+          "role": "button"
+        },
+        {
+          "name": "Remove",
+          "role": "button"
+        },
+        {
+          "name": "Continue Shopping",
+          "role": "button"
+        },
+        {
+          "name": "Checkout",
+          "role": "button"
+        }
+      ],
+      "char_count": 594,
+      "screen_key": "cart.html",
+      "block_index": 22,
+      "input_format": "walkthrough",
+      "control_count": 6,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 22
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0023",
+    "text": "On screen \"cart.html\" the user clicks the \"Open Menu\" button.",
+    "source_type": "html",
+    "ordinal": 23,
+    "metadata": {
+      "url": "https://www.saucedemo.com/cart.html",
+      "action": "click",
+      "char_count": 61,
+      "screen_key": "cart.html",
+      "block_index": 23,
+      "target_name": "Open Menu",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 23
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0024",
+    "text": "On screen \"cart.html\" the user clicks the \"All Items\" button.",
+    "source_type": "html",
+    "ordinal": 24,
+    "metadata": {
+      "url": "https://www.saucedemo.com/cart.html",
+      "action": "click",
+      "char_count": 61,
+      "screen_key": "cart.html",
+      "block_index": 24,
+      "target_name": "All Items",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 24
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0025",
+    "text": "Screen \"cart.html\" navigates to screen \"inventory.html\" at /inventory.html.",
+    "source_type": "html",
+    "ordinal": 25,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "char_count": 75,
+      "screen_key": "inventory.html",
+      "block_index": 25,
+      "input_format": "walkthrough",
+      "trigger_index": 24,
+      "block_position": 0,
+      "capture_version": 1,
+      "from_screen_key": "cart.html",
+      "observation_kind": "navigation",
+      "observation_index": 25
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0026",
+    "text": "Screen \"Swag Labs\" at /inventory.html. Fields: Sort products. Buttons: Open Menu, Cart, 1 items, View details for Sauce Labs Backpack, View details for Sauce Labs Backpack, Add to cart, View details for Sauce Labs Bike Light, View details for Sauce Labs Bike Light, Remove, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Bolt T-Shirt, Add to cart, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Fleece Jacket, Add to cart, View details for Sauce Labs Onesie, View details for Sauce Labs Onesie, Add to cart, View details for Test.allTheThings() T-Shirt (Red), View details for Test.allTheThings() T-Shirt (Red), Add to cart. Links: View details for Sauce Labs Backpack, View details for Sauce Labs Backpack, View details for Sauce Labs Bike Light, View details for Sauce Labs Bike Light, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Bolt T-Shirt, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Fleece Jacket, View details for Sauce Labs Onesie, View details for Sauce Labs Onesie, View details for Test.allTheThings() T-Shirt (Red), View details for Test.allTheThings() T-Shirt (Red), X, Facebook, LinkedIn. Visible text: Open Menu Swag Labs 1 Products Name (A to Z) Name (A to Z) Name (Z to A) Price (low to high) Price (high to low) Sauce Labs Backpack carry.allTheThings() with the sleek, streamlined Sly Pack that melds uncompromising style with unequaled laptop and tablet protection. $29.99 Add to cart Sauce Labs Bike Light A red light isn't the desired state in testing but it sure helps when riding your bike at n...",
+    "source_type": "html",
+    "ordinal": 26,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "controls": [
+        {
+          "name": "Open Menu",
+          "role": "button"
+        },
+        {
+          "name": "Cart, 1 items",
+          "role": "button"
+        },
+        {
+          "name": "Sort products",
+          "role": "combobox"
+        },
+        {
+          "name": "View details for Sauce Labs Backpack",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Backpack",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bike Light",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bike Light",
+          "role": "button"
+        },
+        {
+          "name": "Remove",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bolt T-Shirt",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Bolt T-Shirt",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Fleece Jacket",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Fleece Jacket",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Onesie",
+          "role": "button"
+        },
+        {
+          "name": "View details for Sauce Labs Onesie",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        },
+        {
+          "name": "View details for Test.allTheThings() T-Shirt (Red)",
+          "role": "button"
+        },
+        {
+          "name": "View details for Test.allTheThings() T-Shirt (Red)",
+          "role": "button"
+        },
+        {
+          "name": "Add to cart",
+          "role": "button"
+        }
+      ],
+      "char_count": 1621,
+      "screen_key": "inventory.html",
+      "block_index": 26,
+      "input_format": "walkthrough",
+      "control_count": 21,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 26
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0027",
+    "text": "On screen \"inventory.html\" the user clicks the \"Swag Labs\" div.",
+    "source_type": "html",
+    "ordinal": 27,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 63,
+      "screen_key": "inventory.html",
+      "block_index": 27,
+      "target_name": "Swag Labs",
+      "target_role": "div",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 27
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0028",
+    "text": "On screen \"inventory.html\" the user clicks the \"Open Menu\" button.",
+    "source_type": "html",
+    "ordinal": 28,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 66,
+      "screen_key": "inventory.html",
+      "block_index": 28,
+      "target_name": "Open Menu",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 28
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0029",
+    "text": "On screen \"inventory.html\" the user clicks the \"Dynamic Catalog\" button.",
+    "source_type": "html",
+    "ordinal": 29,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 72,
+      "screen_key": "inventory.html",
+      "block_index": 29,
+      "target_name": "Dynamic Catalog",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 29
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0030",
+    "text": "On screen \"inventory.html\" the user clicks the \"Lazy Load\" button.",
+    "source_type": "html",
+    "ordinal": 30,
+    "metadata": {
+      "url": "https://www.saucedemo.com/inventory.html",
+      "action": "click",
+      "char_count": 66,
+      "screen_key": "inventory.html",
+      "block_index": 30,
+      "target_name": "Lazy Load",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 30
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0031",
+    "text": "Screen \"inventory.html\" navigates to screen \"dynamic-catalog-lazy-load.html\" at /dynamic-catalog-lazy-load.html.",
+    "source_type": "html",
+    "ordinal": 31,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "char_count": 112,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 31,
+      "input_format": "walkthrough",
+      "trigger_index": 30,
+      "block_position": 0,
+      "capture_version": 1,
+      "from_screen_key": "inventory.html",
+      "observation_kind": "navigation",
+      "observation_index": 31
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0032",
+    "text": "Screen \"Swag Labs\" at /dynamic-catalog-lazy-load.html. Buttons: Open Menu, Cart, 1 items. Links: X, Facebook, LinkedIn. Visible text: Open Menu Swag Labs 1 Dynamic Catalog - Lazy Load Sauce Labs Bike Light $9.99 Sauce Labs Bolt T-Shirt (XS) $15.99 Sauce Labs Onesie $7.99 Test.allTheThings() T-Shirt (Red) (XS) $15.99 Sauce Labs Backpack $29.99 Sauce Labs Fleece Jacket (XS) $49.99 Sauce Labs Fleece Jacket (S) $49.99 Sauce Labs Fleece Jacket (M) $49.99 Loading\u2026 Loading\u2026 Loading\u2026 Loading\u2026 X Facebook LinkedIn \u00a9 2026 Sauce Labs. All R...",
+    "source_type": "html",
+    "ordinal": 32,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "controls": [
+        {
+          "name": "Open Menu",
+          "role": "button"
+        },
+        {
+          "name": "Cart, 1 items",
+          "role": "button"
+        }
+      ],
+      "char_count": 537,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 32,
+      "input_format": "walkthrough",
+      "control_count": 2,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 32
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0033",
+    "text": "On screen \"dynamic-catalog-lazy-load.html\" the user clicks the \"Swag Labs\" div.",
+    "source_type": "html",
+    "ordinal": 33,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "action": "click",
+      "char_count": 79,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 33,
+      "target_name": "Swag Labs",
+      "target_role": "div",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 33
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0034",
+    "text": "On screen \"dynamic-catalog-lazy-load.html\" the user clicks the \"Open Menu\" button.",
+    "source_type": "html",
+    "ordinal": 34,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "action": "click",
+      "char_count": 82,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 34,
+      "target_name": "Open Menu",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 34
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0035",
+    "text": "On screen \"dynamic-catalog-lazy-load.html\" the user clicks the \"Reset App State\" button.",
+    "source_type": "html",
+    "ordinal": 35,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "action": "click",
+      "char_count": 88,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 35,
+      "target_name": "Reset App State",
+      "target_role": "button",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 35
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0036",
+    "text": "On screen \"dynamic-catalog-lazy-load.html\" the user clicks the \"About\" link.",
+    "source_type": "html",
+    "ordinal": 36,
+    "metadata": {
+      "url": "https://www.saucedemo.com/dynamic-catalog-lazy-load.html",
+      "action": "click",
+      "char_count": 76,
+      "screen_key": "dynamic-catalog-lazy-load.html",
+      "block_index": 36,
+      "target_name": "About",
+      "target_role": "link",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 36
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0037",
+    "text": "Screen \"dynamic-catalog-lazy-load.html\" navigates to screen \"home\" at /.",
+    "source_type": "html",
+    "ordinal": 37,
+    "metadata": {
+      "url": "https://saucelabs.com/",
+      "char_count": 72,
+      "screen_key": "home",
+      "block_index": 37,
+      "input_format": "walkthrough",
+      "trigger_index": 36,
+      "block_position": 0,
+      "capture_version": 1,
+      "from_screen_key": "dynamic-catalog-lazy-load.html",
+      "observation_kind": "navigation",
+      "observation_index": 37
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0038",
+    "text": "Screen \"Sauce Labs: AI-Unified Release Assurance Platform\" at /.",
+    "source_type": "html",
+    "ordinal": 38,
+    "metadata": {
+      "url": "https://saucelabs.com/",
+      "controls": [],
+      "char_count": 64,
+      "screen_key": "home",
+      "block_index": 38,
+      "input_format": "walkthrough",
+      "control_count": 0,
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "screen",
+      "observation_index": 38
+    }
+  },
+  {
+    "segment_id": "seg_23c1b3_0039",
+    "text": "On screen \"home\" the user clicks the \"div\" div.",
+    "source_type": "html",
+    "ordinal": 39,
+    "metadata": {
+      "url": "https://saucelabs.com/",
+      "action": "click",
+      "char_count": 47,
+      "screen_key": "home",
+      "block_index": 39,
+      "target_name": "div",
+      "target_role": "div",
+      "input_format": "walkthrough",
+      "block_position": 0,
+      "capture_version": 1,
+      "observation_kind": "action",
+      "observation_index": 39
+    }
+  }
+]

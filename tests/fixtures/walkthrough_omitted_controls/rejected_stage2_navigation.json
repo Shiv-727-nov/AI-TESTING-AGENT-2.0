@@ -1,0 +1,92 @@
+[
+  {
+    "from_screen_id": "home",
+    "to_screen_id": "home",
+    "action_id": "click_home_link",
+    "condition": null,
+    "source_refs": [
+      {
+        "segment_id": "seg_147cb9_0001",
+        "confidence": "explicit",
+        "inference_reason": null
+      },
+      {
+        "segment_id": "seg_147cb9_0002",
+        "confidence": "inferred",
+        "inference_reason": "The destination 'index.html' serves as the application's home page."
+      }
+    ]
+  },
+  {
+    "from_screen_id": "home",
+    "to_screen_id": "prod.html",
+    "action_id": "select_samsung_galaxy_s7",
+    "condition": null,
+    "source_refs": [
+      {
+        "segment_id": "seg_147cb9_0004",
+        "confidence": "inferred",
+        "inference_reason": "The interaction on 'index.html' is performed on the screen identified as the home screen."
+      },
+      {
+        "segment_id": "seg_147cb9_0006",
+        "confidence": "explicit",
+        "inference_reason": null
+      }
+    ]
+  },
+  {
+    "from_screen_id": "home",
+    "to_screen_id": "prod.html",
+    "action_id": "click_link_item",
+    "condition": null,
+    "source_refs": [
+      {
+        "segment_id": "seg_147cb9_0005",
+        "confidence": "inferred",
+        "inference_reason": "The interaction on 'index.html' is performed on the screen identified as the home screen."
+      },
+      {
+        "segment_id": "seg_147cb9_0006",
+        "confidence": "explicit",
+        "inference_reason": null
+      }
+    ]
+  },
+  {
+    "from_screen_id": "prod.html",
+    "to_screen_id": "prod.html",
+    "action_id": "add-to-cart",
+    "condition": null,
+    "source_refs": [
+      {
+        "segment_id": "seg_147cb9_0008",
+        "confidence": "explicit",
+        "inference_reason": null
+      },
+      {
+        "segment_id": "seg_147cb9_0009",
+        "confidence": "explicit",
+        "inference_reason": null
+      }
+    ]
+  },
+  {
+    "from_screen_id": "prod.html",
+    "to_screen_id": "cart.html",
+    "action_id": "view-cart",
+    "condition": null,
+    "source_refs": [
+      {
+        "segment_id": "seg_147cb9_0021",
+        "confidence": "explicit",
+        "inference_reason": null
+      },
+      {
+        "segment_id": "seg_147cb9_0022",
+        "confidence": "explicit",
+        "inference_reason": null
+      }
+    ]
+  }
+]

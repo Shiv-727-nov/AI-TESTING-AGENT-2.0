@@ -1,0 +1,751 @@
+[
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 0,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 614,
+      "control_count": 4,
+      "controls": [
+        {
+          "name": "Previous",
+          "role": "button"
+        },
+        {
+          "name": "Next",
+          "role": "button"
+        },
+        {
+          "name": "Previous",
+          "role": "button"
+        },
+        {
+          "name": "Next",
+          "role": "button"
+        }
+      ],
+      "input_format": "walkthrough",
+      "observation_index": 0,
+      "observation_kind": "screen",
+      "screen_key": "home",
+      "url": "https://www.demoblaze.com/"
+    },
+    "ordinal": 0,
+    "page": null,
+    "segment_id": "seg_4fab22_0000",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /. Buttons: Previous, Next, Previous, Next. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up, Previous, Next, CATEGORIES, Phones, Laptops, Monitors. Visible text: PRODUCT STORE Home (current) Contact About us Cart Log in Sign up Previous Next CATEGORIES Phones Laptops Monitors Previous Next About Us We believe performance needs to be validated at every stage of the software development cycle and our open source compatible, massively scalable platform makes that a reality. Get in Touch Address: 2390 El Camino Real Phone: +440 123456 Email: demo@blazemeter.co..."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 1,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 49,
+      "input_format": "walkthrough",
+      "observation_index": 1,
+      "observation_kind": "action",
+      "screen_key": "home",
+      "target_name": "link",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/"
+    },
+    "ordinal": 1,
+    "page": null,
+    "segment_id": "seg_4fab22_0001",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"home\" the user clicks the \"link\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 2,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 60,
+      "from_screen_key": "home",
+      "input_format": "walkthrough",
+      "observation_index": 2,
+      "observation_kind": "navigation",
+      "screen_key": "prod.html",
+      "trigger_index": 1,
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 2,
+    "page": null,
+    "segment_id": "seg_4fab22_0002",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"home\" navigates to screen \"prod.html\" at /prod.html."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 3,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 189,
+      "control_count": 0,
+      "controls": [],
+      "input_format": "walkthrough",
+      "observation_index": 3,
+      "observation_kind": "screen",
+      "screen_key": "prod.html",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 3,
+    "page": null,
+    "segment_id": "seg_4fab22_0003",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /prod.html. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up. Visible text: PRODUCT STORE Home (current) Contact About us Cart Log in Sign up"
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 4,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 64,
+      "input_format": "walkthrough",
+      "observation_index": 4,
+      "observation_kind": "action",
+      "screen_key": "prod.html",
+      "target_name": "Home (current)",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 4,
+    "page": null,
+    "segment_id": "seg_4fab22_0004",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"prod.html\" the user clicks the \"Home (current)\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 5,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 67,
+      "from_screen_key": "prod.html",
+      "input_format": "walkthrough",
+      "observation_index": 5,
+      "observation_kind": "navigation",
+      "screen_key": "index.html",
+      "trigger_index": 4,
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 5,
+    "page": null,
+    "segment_id": "seg_4fab22_0005",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"prod.html\" navigates to screen \"index.html\" at /index.html."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 6,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 624,
+      "control_count": 4,
+      "controls": [
+        {
+          "name": "Previous",
+          "role": "button"
+        },
+        {
+          "name": "Next",
+          "role": "button"
+        },
+        {
+          "name": "Previous",
+          "role": "button"
+        },
+        {
+          "name": "Next",
+          "role": "button"
+        }
+      ],
+      "input_format": "walkthrough",
+      "observation_index": 6,
+      "observation_kind": "screen",
+      "screen_key": "index.html",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 6,
+    "page": null,
+    "segment_id": "seg_4fab22_0006",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /index.html. Buttons: Previous, Next, Previous, Next. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up, Previous, Next, CATEGORIES, Phones, Laptops, Monitors. Visible text: PRODUCT STORE Home (current) Contact About us Cart Log in Sign up Previous Next CATEGORIES Phones Laptops Monitors Previous Next About Us We believe performance needs to be validated at every stage of the software development cycle and our open source compatible, massively scalable platform makes that a reality. Get in Touch Address: 2390 El Camino Real Phone: +440 123456 Email: demo@blazemeter.co..."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 7,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 58,
+      "input_format": "walkthrough",
+      "observation_index": 7,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Contact",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 7,
+    "page": null,
+    "segment_id": "seg_4fab22_0007",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Contact\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 8,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 61,
+      "input_format": "walkthrough",
+      "observation_index": 8,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "textbox",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 8,
+    "page": null,
+    "segment_id": "seg_4fab22_0008",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"textbox\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "fill",
+      "block_index": 9,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 63,
+      "input_format": "walkthrough",
+      "observation_index": 9,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "textbox",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 9,
+    "page": null,
+    "segment_id": "seg_4fab22_0009",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user fills in the \"textbox\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 10,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 68,
+      "input_format": "walkthrough",
+      "observation_index": 10,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Contact Email:",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 10,
+    "page": null,
+    "segment_id": "seg_4fab22_0010",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Contact Email:\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "fill",
+      "block_index": 11,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 70,
+      "input_format": "walkthrough",
+      "observation_index": 11,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Contact Email:",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 11,
+    "page": null,
+    "segment_id": "seg_4fab22_0011",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user fills in the \"Contact Email:\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 12,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 62,
+      "input_format": "walkthrough",
+      "observation_index": 12,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Message:",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 12,
+    "page": null,
+    "segment_id": "seg_4fab22_0012",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Message:\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "fill",
+      "block_index": 13,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 64,
+      "input_format": "walkthrough",
+      "observation_index": 13,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Message:",
+      "target_role": "textbox",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 13,
+    "page": null,
+    "segment_id": "seg_4fab22_0013",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user fills in the \"Message:\" textbox."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 14,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 65,
+      "input_format": "walkthrough",
+      "observation_index": 14,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Send message",
+      "target_role": "button",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 14,
+    "page": null,
+    "segment_id": "seg_4fab22_0014",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Send message\" button."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 15,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 59,
+      "input_format": "walkthrough",
+      "observation_index": 15,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "About us",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 15,
+    "page": null,
+    "segment_id": "seg_4fab22_0015",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"About us\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 16,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 65,
+      "input_format": "walkthrough",
+      "observation_index": 16,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Video Player",
+      "target_role": "region",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 16,
+    "page": null,
+    "segment_id": "seg_4fab22_0016",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Video Player\" region."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 17,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 58,
+      "input_format": "walkthrough",
+      "observation_index": 17,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "Close",
+      "target_role": "button",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 17,
+    "page": null,
+    "segment_id": "seg_4fab22_0017",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"Close\" button."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 18,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 55,
+      "input_format": "walkthrough",
+      "observation_index": 18,
+      "observation_kind": "action",
+      "screen_key": "index.html",
+      "target_name": "link",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/index.html"
+    },
+    "ordinal": 18,
+    "page": null,
+    "segment_id": "seg_4fab22_0018",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"index.html\" the user clicks the \"link\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 19,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 66,
+      "from_screen_key": "index.html",
+      "input_format": "walkthrough",
+      "observation_index": 19,
+      "observation_kind": "navigation",
+      "screen_key": "prod.html",
+      "trigger_index": 18,
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 19,
+    "page": null,
+    "segment_id": "seg_4fab22_0019",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"index.html\" navigates to screen \"prod.html\" at /prod.html."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 20,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 189,
+      "control_count": 0,
+      "controls": [],
+      "input_format": "walkthrough",
+      "observation_index": 20,
+      "observation_kind": "screen",
+      "screen_key": "prod.html",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 20,
+    "page": null,
+    "segment_id": "seg_4fab22_0020",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /prod.html. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up. Visible text: PRODUCT STORE Home (current) Contact About us Cart Log in Sign up"
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 21,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 61,
+      "input_format": "walkthrough",
+      "observation_index": 21,
+      "observation_kind": "action",
+      "screen_key": "prod.html",
+      "target_name": "Add to cart",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1"
+    },
+    "ordinal": 21,
+    "page": null,
+    "segment_id": "seg_4fab22_0021",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"prod.html\" the user clicks the \"Add to cart\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 22,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 65,
+      "from_screen_key": "prod.html",
+      "input_format": "walkthrough",
+      "observation_index": 22,
+      "observation_kind": "navigation",
+      "screen_key": "prod.html",
+      "trigger_index": 21,
+      "url": "https://www.demoblaze.com/prod.html?idp_=1#"
+    },
+    "ordinal": 22,
+    "page": null,
+    "segment_id": "seg_4fab22_0022",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"prod.html\" navigates to screen \"prod.html\" at /prod.html."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 23,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 589,
+      "control_count": 0,
+      "controls": [],
+      "input_format": "walkthrough",
+      "observation_index": 23,
+      "observation_kind": "screen",
+      "screen_key": "prod.html",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1#"
+    },
+    "ordinal": 23,
+    "page": null,
+    "segment_id": "seg_4fab22_0023",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /prod.html. Headings: Samsung galaxy s6, $360 *includes tax. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up, Add to cart. Visible text: PRODUCT STORE Home (current) Contact About us Cart Log in Sign up Samsung galaxy s6 $360 *includes tax Product description The Samsung Galaxy S6 is powered by 1.5GHz octa-core Samsung Exynos 7420 processor and it comes with 3GB of RAM. The phone packs 32GB of internal storage cannot be expanded. Add to cart About Us We believe performance needs to be validated at every stage of the software develo..."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "action": "click",
+      "block_index": 24,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 54,
+      "input_format": "walkthrough",
+      "observation_index": 24,
+      "observation_kind": "action",
+      "screen_key": "prod.html",
+      "target_name": "Cart",
+      "target_role": "link",
+      "url": "https://www.demoblaze.com/prod.html?idp_=1#"
+    },
+    "ordinal": 24,
+    "page": null,
+    "segment_id": "seg_4fab22_0024",
+    "source_type": "html",
+    "start_time": null,
+    "text": "On screen \"prod.html\" the user clicks the \"Cart\" link."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 25,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 65,
+      "from_screen_key": "prod.html",
+      "input_format": "walkthrough",
+      "observation_index": 25,
+      "observation_kind": "navigation",
+      "screen_key": "cart.html",
+      "trigger_index": 24,
+      "url": "https://www.demoblaze.com/cart.html"
+    },
+    "ordinal": 25,
+    "page": null,
+    "segment_id": "seg_4fab22_0025",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"prod.html\" navigates to screen \"cart.html\" at /cart.html."
+  },
+  {
+    "end_time": null,
+    "metadata": {
+      "block_index": 26,
+      "block_position": 0,
+      "capture_version": 1,
+      "char_count": 847,
+      "control_count": 26,
+      "controls": [
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Contact Email:",
+          "role": "textbox"
+        },
+        {
+          "name": "Message:",
+          "role": "textbox"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Send message",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Username:",
+          "role": "textbox"
+        },
+        {
+          "name": "Password:",
+          "role": "textbox"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Sign up",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Total:",
+          "role": "textbox"
+        },
+        {
+          "name": "Country:",
+          "role": "textbox"
+        },
+        {
+          "name": "City:",
+          "role": "textbox"
+        },
+        {
+          "name": "Credit card:",
+          "role": "textbox"
+        },
+        {
+          "name": "Month:",
+          "role": "textbox"
+        },
+        {
+          "name": "Year:",
+          "role": "textbox"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Purchase",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Log in",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Close",
+          "role": "button"
+        },
+        {
+          "name": "Toggle navigation",
+          "role": "button"
+        },
+        {
+          "name": "Place Order",
+          "role": "button"
+        }
+      ],
+      "input_format": "walkthrough",
+      "observation_index": 26,
+      "observation_kind": "screen",
+      "screen_key": "cart.html",
+      "url": "https://www.demoblaze.com/cart.html"
+    },
+    "ordinal": 26,
+    "page": null,
+    "segment_id": "seg_4fab22_0026",
+    "source_type": "html",
+    "start_time": null,
+    "text": "Screen \"STORE\" at /cart.html. Headings: Products, Total. Fields: Contact Email: (text), Message:, Username: (text), Password: (password), Total: (text), Country: (text), City: (text), Credit card: (text), Month: (text), Year: (text). Buttons: Close, Close, Send message, Close, Close, Sign up, Close, Close, Purchase, Close, Close, Log in, Close, Close, Toggle navigation, Place Order. Links: PRODUCT STORE, Home (current), Contact, About us, Cart, Log in, Sign up. Visible text: New message \u00d7 Contact Email: Contact Name: Message: Close Send message Sign up \u00d7 Username: Password: Close Sign up Place order \u00d7 Total: Name: Country: City: Credit card: Month: Year: Close Purchase Log in \u00d7 Username: Password: Close Log in About us \u00d7 Close PRODUCT STORE Home (current) Contact About us Cart Log in Sign up Products Pic Title Price x Total Place Order"
+  }
+]

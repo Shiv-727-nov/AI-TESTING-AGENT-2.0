@@ -1,0 +1,724 @@
+{
+  "qa": [
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the 'Home (current)' link",
+          "target": "home-link",
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify home link navigation",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-001",
+      "category": "positive",
+      "priority": "medium",
+      "objective": null,
+      "screen_id": "home",
+      "test_data": null,
+      "test_type": [
+        "positive"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0001",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0002",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The browser remains on or returns to index.html",
+      "application_area": null,
+      "expected_results": [
+        "The browser remains on or returns to index.html"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the 'link' associated with Samsung Galaxy S7",
+          "target": "product-link",
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Select product via link click",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-003",
+      "category": "positive",
+      "priority": "high",
+      "objective": null,
+      "screen_id": "home",
+      "test_data": null,
+      "test_type": [
+        "positive"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0005",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0006",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The application navigates to screen 'prod.html'",
+      "application_area": null,
+      "expected_results": [
+        "The application navigates to screen 'prod.html'"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Observe the home screen navigation controls",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify home page UI elements presence",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-004",
+      "category": "ui",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "home",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0000",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Next and Previous buttons are visible for product pagination",
+      "application_area": null,
+      "expected_results": [
+        "Next and Previous buttons are visible for product pagination"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Observe the sidebar categories",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify category links existence",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-005",
+      "category": "ui",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "home",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0003",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Phones, Laptops, and Monitors links are displayed",
+      "application_area": null,
+      "expected_results": [
+        "Phones, Laptops, and Monitors links are displayed"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the 'Add to cart' link",
+          "target": "add-to-cart-link",
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Add product to shopping cart",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-006",
+      "category": "positive",
+      "priority": "critical",
+      "objective": null,
+      "screen_id": "prod-html",
+      "test_data": null,
+      "test_type": [
+        "positive"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0008",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0009",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The product is added and the user remains on the product page",
+      "application_area": null,
+      "expected_results": [
+        "The product is added and the user remains on the product page"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the Contact link",
+          "target": "contact-link",
+          "test_data": null,
+          "step_number": 1
+        },
+        {
+          "action": "Fill name, email, and message",
+          "target": null,
+          "test_data": "Name: Tester, Email: test@example.com, Msg: Hello",
+          "step_number": 2
+        },
+        {
+          "action": "Click Send message button",
+          "target": "send-message-btn",
+          "test_data": null,
+          "step_number": 3
+        }
+      ],
+      "title": "Submit contact form with details",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-007",
+      "category": "positive",
+      "priority": "medium",
+      "objective": null,
+      "screen_id": "prod-html",
+      "test_data": null,
+      "test_type": [
+        "positive"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0011",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0013",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0015",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0017",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0018",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The contact form is submitted successfully",
+      "application_area": null,
+      "expected_results": [
+        "The contact form is submitted successfully"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the About us link",
+          "target": "about-us-link",
+          "test_data": null,
+          "step_number": 1
+        },
+        {
+          "action": "Click the Close button",
+          "target": "close-btn",
+          "test_data": null,
+          "step_number": 2
+        }
+      ],
+      "title": "View and close about us section",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-008",
+      "category": "functional",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "prod-html",
+      "test_data": null,
+      "test_type": [
+        "functional"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0019",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0020",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The About us modal/section closes",
+      "application_area": null,
+      "expected_results": [
+        "The About us modal/section closes"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Click the Cart link",
+          "target": "cart-link",
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Navigate to cart from product page",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-009",
+      "category": "positive",
+      "priority": "high",
+      "objective": null,
+      "screen_id": "prod-html",
+      "test_data": null,
+      "test_type": [
+        "positive"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0021",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0022",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The application navigates to the cart page (cart.html)",
+      "application_area": null,
+      "expected_results": [
+        "The application navigates to the cart page (cart.html)"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Observe the product price display",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify price tax inclusion note",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-010",
+      "category": "ui",
+      "priority": "medium",
+      "objective": null,
+      "screen_id": "prod-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0010",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Price shows '$800 *includes tax'",
+      "application_area": null,
+      "expected_results": [
+        "Price shows '$800 *includes tax'"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Observe the cart page headers",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify cart screen structure",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-011",
+      "category": "ui",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "cart-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Products, Total, Pic, Title, and Price headers are visible",
+      "application_area": null,
+      "expected_results": [
+        "Products, Total, Pic, Title, and Price headers are visible"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Locate the Place Order button",
+          "target": "place-order-btn",
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Place order button presence",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-012",
+      "category": "ui",
+      "priority": "high",
+      "objective": null,
+      "screen_id": "cart-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "The 'Place Order' button is visible on the cart screen",
+      "application_area": null,
+      "expected_results": [
+        "The 'Place Order' button is visible on the cart screen"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Observe the Total section",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify cart total display",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-013",
+      "category": "ui",
+      "priority": "medium",
+      "objective": null,
+      "screen_id": "cart-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "A 'Total' heading or label is displayed for order calculation",
+      "application_area": null,
+      "expected_results": [
+        "A 'Total' heading or label is displayed for order calculation"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Check top navigation links in cart",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify cart navigation links",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-014",
+      "category": "ui",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "cart-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Home, Contact, About us, Cart, Log in, Sign up links are present",
+      "application_area": null,
+      "expected_results": [
+        "Home, Contact, About us, Cart, Log in, Sign up links are present"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    },
+    {
+      "risk": null,
+      "tags": [],
+      "notes": [],
+      "steps": [
+        {
+          "action": "Inspect product list table",
+          "target": null,
+          "test_data": null,
+          "step_number": 1
+        }
+      ],
+      "title": "Verify product table headers",
+      "status": "NOT_RUN",
+      "cleanup": [],
+      "test_id": "QA-015",
+      "category": "ui",
+      "priority": "low",
+      "objective": null,
+      "screen_id": "cart-html",
+      "test_data": null,
+      "test_type": [
+        "ui"
+      ],
+      "assertions": [],
+      "automation": null,
+      "test_level": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ],
+      "actual_result": null,
+      "preconditions": [],
+      "expected_result": "Table includes Title and Price columns",
+      "application_area": null,
+      "expected_results": [
+        "Table includes Title and Price columns"
+      ],
+      "evidence_required": [],
+      "requirement_reference": null,
+      "failure_classification": null
+    }
+  ],
+  "developer": [
+    {
+      "setup": [
+        "Initialize product object with base price 800"
+      ],
+      "title": "Product Price Calculation with Tax",
+      "status": "NOT_RUN",
+      "test_id": "UT-001",
+      "component": "ProductComponent",
+      "framework": "jest",
+      "screen_id": null,
+      "assertions": [
+        "expect(getPriceDisplay(800)).toContain('*includes tax')"
+      ],
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0010",
+          "inference_reason": null
+        }
+      ],
+      "mocks_needed": [],
+      "file_path_hint": null,
+      "function_under_test": "getPriceDisplay"
+    }
+  ],
+  "schema_version": 1
+}

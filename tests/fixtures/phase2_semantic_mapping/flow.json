@@ -1,0 +1,545 @@
+{
+  "name": "demoblaze",
+  "rules": [],
+  "screens": [
+    {
+      "name": "STORE",
+      "rules": [],
+      "actions": [
+        {
+          "outcome": null,
+          "action_id": "click-home-link",
+          "element_id": "home-link",
+          "description": "On screen \"home\" the user clicks the \"Home (current)\" link.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0001",
+              "inference_reason": null
+            }
+          ]
+        },
+        {
+          "outcome": null,
+          "action_id": "select-samsung-galaxy-s7",
+          "element_id": "product-link",
+          "description": "On screen \"index.html\" the user selects the Samsung Galaxy S7 by clicking either the product entry div or the associated link.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0004",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0005",
+              "inference_reason": null
+            }
+          ]
+        }
+      ],
+      "elements": [
+        {
+          "label": "Next",
+          "required": null,
+          "element_id": "next-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0000",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Previous",
+          "required": null,
+          "element_id": "prev-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0000",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Home (current)",
+          "required": null,
+          "element_id": "home-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0001",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        },
+        {
+          "label": "Samsung galaxy s7$800The Samsung Galaxy S7 is powered by 1.6GHz octa-core it comes with 4GB of RAM. The phone packs 32G",
+          "required": null,
+          "element_id": "product-div",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0004",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "div"
+        },
+        {
+          "label": "link",
+          "required": null,
+          "element_id": "product-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0005",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        }
+      ],
+      "screen_id": "home",
+      "description": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0000",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0003",
+          "inference_reason": null
+        }
+      ]
+    },
+    {
+      "name": "STORE",
+      "rules": [
+        {
+          "rule_id": "price-includes-tax",
+          "description": "Product price includes tax",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0010",
+              "inference_reason": null
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "outcome": null,
+          "action_id": "add-to-cart",
+          "element_id": "add-to-cart-link",
+          "description": "The user clicks the \"Add to cart\" link to add the product to their shopping cart.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0008",
+              "inference_reason": null
+            }
+          ]
+        },
+        {
+          "outcome": null,
+          "action_id": "submit-contact-form",
+          "element_id": "send-message-btn",
+          "description": "The user opens the contact form, fills in the name textbox, contact email, and message, then clicks the \"Send message\" button.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0011",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0012",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0013",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0014",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0015",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0016",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0017",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0018",
+              "inference_reason": null
+            }
+          ]
+        },
+        {
+          "outcome": null,
+          "action_id": "view-about-us",
+          "element_id": "about-us-link",
+          "description": "The user views the \"About us\" section and then clicks the \"Close\" button.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0019",
+              "inference_reason": null
+            },
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0020",
+              "inference_reason": null
+            }
+          ]
+        },
+        {
+          "outcome": null,
+          "action_id": "view-cart",
+          "element_id": "cart-link",
+          "description": "The user clicks the \"Cart\" link to navigate to the shopping cart page.",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0021",
+              "inference_reason": null
+            }
+          ]
+        }
+      ],
+      "elements": [
+        {
+          "label": "Close",
+          "required": null,
+          "element_id": "close-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Log in",
+          "required": null,
+          "element_id": "login-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Send message",
+          "required": null,
+          "element_id": "send-message-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Sign up",
+          "required": null,
+          "element_id": "signup-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Toggle navigation",
+          "required": null,
+          "element_id": "toggle-nav-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        },
+        {
+          "label": "Contact Email:",
+          "required": null,
+          "element_id": "contact-email-txt",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "text_input"
+        },
+        {
+          "label": "Message:",
+          "required": null,
+          "element_id": "message-txt",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "text_input"
+        },
+        {
+          "label": "Password:",
+          "required": null,
+          "element_id": "password-txt",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "password_input"
+        },
+        {
+          "label": "Username:",
+          "required": null,
+          "element_id": "username-txt",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0007",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "text_input"
+        },
+        {
+          "label": "Add to cart",
+          "required": null,
+          "element_id": "add-to-cart-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0010",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        },
+        {
+          "label": "Contact",
+          "required": null,
+          "element_id": "contact-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0011",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        },
+        {
+          "label": "textbox",
+          "required": null,
+          "element_id": "generic-textbox",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0012",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "text_input"
+        },
+        {
+          "label": "About us",
+          "required": null,
+          "element_id": "about-us-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0019",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        },
+        {
+          "label": "Cart",
+          "required": null,
+          "element_id": "cart-link",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0021",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "link"
+        }
+      ],
+      "screen_id": "prod-html",
+      "description": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0007",
+          "inference_reason": null
+        },
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0010",
+          "inference_reason": null
+        }
+      ]
+    },
+    {
+      "name": "STORE",
+      "rules": [],
+      "actions": [],
+      "elements": [
+        {
+          "label": "Place Order",
+          "required": null,
+          "element_id": "place-order-btn",
+          "source_refs": [
+            {
+              "confidence": "explicit",
+              "segment_id": "seg_147cb9_0023",
+              "inference_reason": null
+            }
+          ],
+          "validations": [],
+          "element_type": "button"
+        }
+      ],
+      "screen_id": "cart-html",
+      "description": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0023",
+          "inference_reason": null
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "action_id": "click-home-link",
+      "condition": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0002",
+          "inference_reason": null
+        }
+      ],
+      "to_screen_id": "home",
+      "from_screen_id": "home"
+    },
+    {
+      "action_id": "select-samsung-galaxy-s7",
+      "condition": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0006",
+          "inference_reason": null
+        }
+      ],
+      "to_screen_id": "prod-html",
+      "from_screen_id": "home"
+    },
+    {
+      "action_id": "add-to-cart",
+      "condition": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0009",
+          "inference_reason": null
+        }
+      ],
+      "to_screen_id": "prod-html",
+      "from_screen_id": "prod-html"
+    },
+    {
+      "action_id": "view-cart",
+      "condition": null,
+      "source_refs": [
+        {
+          "confidence": "explicit",
+          "segment_id": "seg_147cb9_0022",
+          "inference_reason": null
+        }
+      ],
+      "to_screen_id": "cart-html",
+      "from_screen_id": "prod-html"
+    }
+  ],
+  "description": null,
+  "source_refs": [
+    {
+      "confidence": "explicit",
+      "segment_id": "seg_147cb9_0000",
+      "inference_reason": null
+    }
+  ],
+  "schema_version": 1,
+  "entry_screen_id": "home"
+}

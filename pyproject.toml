@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-testing-agent"
+version = "0.1.0"
+description = "AI Testing Agent — Phase 1 backend engine (ingestion, flow reconstruction, test generation, export)."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "AI Testing Agent" }]
+
+# Runtime dependencies used by Step 1.
+# Additional deps (openpyxl, ...) will be added in later steps to keep
+# each step's install surface minimal.
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+    "SQLAlchemy>=2.0,<3.0",
+    "alembic>=1.13,<2.0",
+    "psycopg[binary]>=3.1,<4.0",
+    # Input adapters (M2).
+    "pypdf>=5.0,<7.0",
+    "python-docx>=1.1,<2.0",
+    # Multipart file uploads for the /demo endpoints.
+    "python-multipart>=0.0.9,<1.0",
+    # Excel export of an approved test suite (M6). Writes .xlsx with no running
+    # Excel and no system library.
+    "openpyxl>=3.1,<4.0",
+    # LLM providers. Imported lazily so `import app.llm` stays SDK-free.
+    "anthropic>=0.40,<1.0",
+    # Official Google GenAI SDK (not the deprecated `google-generativeai`).
+    "google-genai>=2.0,<3.0",
+    # Official OpenAI SDK, pointed at OpenRouter's OpenAI-compatible API.
+    "openai>=3.0,<4.0",
+]
+
+[project.optional-dependencies]
+# Declared for later use. NOT installed by default.
+# Install with: pip install -e ".[dev]"
+dev = [
+    "pytest>=8.0,<9.0",
+    "httpx>=0.27,<1.0",
+    "ruff>=0.5,<1.0",
+]
+# Live browser walkthrough recording (`python -m app.walkthrough.record`).
+# Optional on purpose: the API, ingestion and the whole test suite run without
+# it — only the recorder needs a browser. After installing, fetch Chromium:
+#   pip install -e ".[walkthrough]"
+#   python -m playwright install chromium
+walkthrough = [
+    "playwright>=1.45,<2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# `app/execution/runner/playwright_runner.py` is vendored byte-identically from
+# the Phase 2 execution engine and kept that way by
+# `test_the_vendored_runner_is_byte_identical_to_the_phase_two_source` in
+# `tests/test_execution_integration.py`, with its v2 safety contract pinned
+# behaviourally in `tests/test_execution_runner_safety.py`. Linting it here
+# would demand edits that fork it from its source, so it is excluded rather
+# than reformatted.
+extend-exclude = ["app/execution/runner/playwright_runner.py"]
