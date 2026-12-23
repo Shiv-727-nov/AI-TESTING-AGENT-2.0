@@ -36,9 +36,14 @@ from typing import Any, Self
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.errors import AppError, NotFoundError
-from app.execution.client import ExecutionClient
-from app.execution.configuration import _NAVIGATION_ACTIONS, apply_base_url
+from app.execution.client import ExecutionClient, ExecutionUnavailable
+from app.execution.configuration import (
+    _NAVIGATION_ACTIONS,
+    apply_base_url,
+    resolve_settings,
+)
 from app.execution.contract import RUNNER_CONTRACT_VERSION, CaseResult
 from app.execution.diagnosis import ControlEvidence, observed_controls
 from app.execution.mapping import Verdict, blocked_verdict, map_result
@@ -360,7 +365,29 @@ class ExecutionService:
         # the whole reason both paths call the same resolver rather than one
         # passing its answer to the other.
         target = resolve_target(session, project_id=project_id)
-        report = convert_suite(approved.test_suite, flow, segments, fallback_target=target.fallback)
+        # The project's own authentication declaration, read from the database
+        # at dispatch for the same reason the target is: a policy saved since
+        # the readiness screen loaded is the one this run must honour.
+        resolved = resolve_settings(session, project_id=project_id, settings=get_settings())
+        policy_problems = resolved.authentication.problems()
+        if policy_problems:
+            # **Validated before the run starts, never during it.** A policy
+            # naming a profile the project does not declare produces a
+            # `NEEDS_AUTH` nobody can satisfy, and an operator reading it would
+            # see a correct-looking classification rather than their own
+            # mistake.
+            raise ExecutionUnavailable(
+                "this project's authentication declaration is not usable, so no run was "
+                "started: " + "; ".join(policy_problems),
+                details={"authentication": resolved.authentication.to_dict()},
+            )
+        report = convert_suite(
+            approved.test_suite,
+            flow,
+            segments,
+            fallback_target=target.fallback,
+            policy=resolved.authentication,
+        )
 
         eligible, withheld = self._split(report, tier)
         if not eligible:
@@ -548,17 +575,20 @@ class ExecutionService:
     ) -> tuple[list[CaseOutcome], tuple[CaseRecord, ...]]:
         """`(dispatchable, withheld)`, decided by the conversion and nothing else.
 
-        `CaseOutcome.exported_in` is the same predicate the export endpoint
-        uses, so a case runs exactly when the artifact it would download
-        contains it. A case with a blocking problem has no export tier at all
-        and therefore cannot be reached from here - which is how a semantic
-        mismatch, an unresolved locator or an unsupported operation keeps a
-        case off the browser.
+        `CaseOutcome.dispatchable_in` is the predicate: the export tier the
+        operator chose **and** an execution-readiness status that does not
+        block. A case with a blocking problem has no export tier at all, and a
+        case the gate classified `NEEDS_AUTH`, `NEEDS_LOCATOR`, `NEEDS_DATA` or
+        `UNSUPPORTED` is refused even when its conversion verdict would have
+        exported it - which is the enforcement that was missing. Before this,
+        the gate's status was computed, shown on the readiness screen, and then
+        not consulted by the component whose decision it describes, so a case
+        needing a sign-in could be dispatched and run signed out.
         """
         eligible: list[CaseOutcome] = []
         withheld: list[CaseRecord] = []
         for outcome in report.outcomes:
-            if outcome.case is not None and outcome.exported_in(tier):
+            if outcome.case is not None and outcome.dispatchable_in(tier):
                 eligible.append(outcome)
                 continue
             withheld.append(
@@ -808,6 +838,14 @@ def _case_refs(outcome: CaseOutcome) -> tuple[str, ...]:
     return tuple(seen)
 
 
+def _gate_reason(outcome: CaseOutcome) -> str:
+    """Why the gate refused to dispatch this case, in the gate's own words."""
+    status = outcome.gate_status
+    reasons = list(outcome.gate.reasons) if outcome.gate is not None else []
+    first = reasons[0] if reasons else "no reason was recorded"
+    return f"execution readiness is {status.value}: {first}"
+
+
 def _withheld_reason(outcome: CaseOutcome, tier: ExportTier) -> str:
     """Why a case was not dispatched, in the conversion's own words."""
     if outcome.case is None:
@@ -817,6 +855,12 @@ def _withheld_reason(outcome: CaseOutcome, tier: ExportTier) -> str:
             f"the conversion produced no runner case for this test "
             f"(readiness {outcome.readiness.value}; blocking: {kinds})"
         )
+    if outcome.gate_status.blocks_dispatch:
+        # **The gate refused it, and that is a different sentence.** A case
+        # whose readiness is outside the tier was simply not asked for; one the
+        # gate blocks was asked for and cannot run, and telling an operator the
+        # tier was wrong would send them to change the wrong setting.
+        return _gate_reason(outcome)
     return (
         f"readiness {outcome.readiness.value} is outside the {tier.value} tier, "
         "so this case was not executed"

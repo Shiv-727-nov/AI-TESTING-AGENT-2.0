@@ -27,14 +27,23 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.contracts.assertions import (
+    ASSERTION_REGISTRY,
+    LOCAL_ENGINE_NAME,
+    SERVICE_ENGINE_NAME,
+    executable_by,
+)
 from app.testgen.phase2.intent import Claim, Operation
 
 __all__ = [
+    "CLAIM_ASSERTIONS",
     "PLAYWRIGHT_RUNNER",
+    "PLAYWRIGHT_SERVICE_RUNNER",
     "ClaimSupport",
     "LocatorSyntax",
     "OperationSupport",
     "RunnerProfile",
+    "profile_for_engine",
 ]
 
 
@@ -116,6 +125,12 @@ class RunnerProfile:
     locators: LocatorSyntax
     operations: Mapping[Operation, OperationSupport]
     claims: Mapping[Claim, ClaimSupport]
+    #: Which execution engine this profile describes, in
+    #: `app.contracts.assertions`' vocabulary. Carried so a reader of an
+    #: artifact can tell *which* runner a capability gap belongs to - the two
+    #: engines do not check the same set, and "unsupported" without an engine
+    #: name sends an operator to the wrong place.
+    engine: str = LOCAL_ENGINE_NAME
     #: Keys a case carries. Documented so a report can state the shape it
     #: emitted without a reader opening the runner.
     case_keys: tuple[str, ...] = ("id", "name", "url", "steps", "expected")
@@ -146,6 +161,7 @@ class RunnerProfile:
         """The profile as reportable data, for the diagnostics response."""
         return {
             "runner": self.name,
+            "engine": self.engine,
             "contract_source": self.contract_source,
             "navigates_implicitly": self.navigates_implicitly,
             "operations": {
@@ -163,6 +179,60 @@ class RunnerProfile:
             ),
             "caveats": list(self.caveats),
         }
+
+
+#: Canonical claim -> the assertion type that checks it.
+#:
+#: **One mapping, and it is not per engine.** What a claim *means* does not
+#: change with the runner; only whether a runner can check it does. So this
+#: says which assertion expresses each claim, and `_claims_for` filters by what
+#: an engine actually evaluates. A claim whose type an engine lacks is absent
+#: from that engine's profile, which is what turns a capability gap into a
+#: reported problem instead of a substitution.
+CLAIM_ASSERTIONS: Mapping[Claim, str] = {
+    Claim.TEXT_PRESENT: "text_contains",
+    Claim.TEXT_ABSENT: "not_text_contains",
+    Claim.TEXT_EQUALS: "text_equals",
+    Claim.TITLE_CONTAINS: "title_contains",
+    Claim.TITLE_EQUALS: "title_equals",
+    Claim.ELEMENT_VISIBLE: "element_visible",
+    Claim.ELEMENT_HIDDEN: "element_not_visible",
+    Claim.ELEMENT_ATTACHED: "element_attached",
+    Claim.ELEMENT_DETACHED: "element_detached",
+    Claim.ELEMENT_CHECKED: "element_checked",
+    Claim.ELEMENT_UNCHECKED: "element_unchecked",
+    Claim.ELEMENT_ENABLED: "element_enabled",
+    Claim.ELEMENT_DISABLED: "element_disabled",
+    Claim.ELEMENT_FOCUSED: "element_focused",
+    Claim.ELEMENT_COUNT: "element_count",
+    Claim.INPUT_VALUE: "input_value",
+    Claim.SELECTED_OPTION: "selected_option",
+    Claim.LOCATION_CONTAINS: "url_contains",
+    Claim.LOCATION_EXCLUDES: "url_not_contains",
+    Claim.LOCATION_EQUALS: "url_equals",
+    Claim.NO_DIALOG: "no_dialog",
+}
+
+
+def _claims_for(engine: str) -> Mapping[Claim, ClaimSupport]:
+    """Every claim `engine` can check, with the registry's own requirements.
+
+    `needs_target` and `needs_value` are read from the assertion's entry rather
+    than restated: a profile that said an assertion needed no selector when the
+    registry said it did would emit an assertion about the whole document in
+    place of one about an element, and that is exactly the class of defect the
+    single declaration exists to close.
+    """
+    runnable = executable_by(engine)
+    return {
+        claim: ClaimSupport(
+            assertion=name,
+            needs_target=ASSERTION_REGISTRY[name].needs_selector,
+            needs_value=ASSERTION_REGISTRY[name].needs_value,
+        )
+        for claim, name in CLAIM_ASSERTIONS.items()
+        if name in runnable
+    }
 
 
 #: The Phase 2 execution runner, as its source defines it.
@@ -221,19 +291,12 @@ PLAYWRIGHT_RUNNER = RunnerProfile(
         # the element to look at, which is 87 cases across the stored suites.
         Operation.INSPECT: OperationSupport(action="assert", value_or_target=True),
     },
-    claims={
-        Claim.TEXT_PRESENT: ClaimSupport(assertion="text_contains"),
-        Claim.TEXT_ABSENT: ClaimSupport(assertion="not_text_contains"),
-        Claim.TITLE_CONTAINS: ClaimSupport(assertion="title_contains"),
-        # Both visibility assertions default an absent selector to the whole
-        # document, which would assert that the page exists.
-        Claim.ELEMENT_VISIBLE: ClaimSupport(assertion="element_visible", needs_target=True),
-        Claim.ELEMENT_HIDDEN: ClaimSupport(assertion="element_not_visible", needs_target=True),
-        Claim.LOCATION_CONTAINS: ClaimSupport(assertion="url_contains"),
-        Claim.LOCATION_EXCLUDES: ClaimSupport(assertion="url_not_contains"),
-        # The one assertion whose value carries no information.
-        Claim.NO_DIALOG: ClaimSupport(assertion="no_dialog", needs_value=False),
-    },
+    engine=LOCAL_ENGINE_NAME,
+    # Read from the registry for this engine. It used to be written out here,
+    # and `element_not_visible`'s `needs_target` was the only thing stopping an
+    # absent selector from asserting that the page exists - a fact stated in
+    # two places that could disagree.
+    claims=_claims_for(LOCAL_ENGINE_NAME),
     caveats=(
         (
             "The runner dismisses every dialog it sees, so a case whose outcome "
@@ -253,3 +316,54 @@ PLAYWRIGHT_RUNNER = RunnerProfile(
         ),
     ),
 )
+
+
+#: The Phase 2 **service** engine, which is the production path.
+#:
+#: Not a different runner so much as a larger one: `app.execution.parity`
+#: records that local is a strict subset, and the registry says exactly which
+#: assertions the subset leaves out. Declaring the service profile is what lets
+#: a deployment running the service express a checked checkbox, a field's
+#: value or an element count - claims the vendored copy cannot evaluate and
+#: which were therefore, until the registry existed, expressed as whichever
+#: weaker assertion happened to be nearby.
+#:
+#: The operations are the same set: both engines dispatch the same action
+#: names, and the service's extra UI actions (`focus`, `wait_for`) have no
+#: canonical `Operation` to express them, so claiming them here would be a
+#: profile ahead of the vocabulary.
+PLAYWRIGHT_SERVICE_RUNNER = RunnerProfile(
+    name="playwright-service",
+    contract_source="backend-execution/utils/playwright_runner.py",
+    locators=PLAYWRIGHT_RUNNER.locators,
+    navigates_implicitly=PLAYWRIGHT_RUNNER.navigates_implicitly,
+    operations=PLAYWRIGHT_RUNNER.operations,
+    engine=SERVICE_ENGINE_NAME,
+    claims=_claims_for(SERVICE_ENGINE_NAME),
+    caveats=(
+        (
+            "The service resolves a target from several signals, so a case that "
+            "runs here may resolve an element the vendored local runner would "
+            "not. Nothing is emitted that relies on it: the conversion writes "
+            "the one selector the evidence supports."
+        ),
+    ),
+)
+
+#: Engine name -> profile. The one place a mode becomes a vocabulary.
+_PROFILES: Mapping[str, RunnerProfile] = {
+    LOCAL_ENGINE_NAME: PLAYWRIGHT_RUNNER,
+    SERVICE_ENGINE_NAME: PLAYWRIGHT_SERVICE_RUNNER,
+}
+
+
+def profile_for_engine(engine: str | None) -> RunnerProfile:
+    """The profile for `engine`, defaulting to the narrower one.
+
+    **The default is deliberately the subset.** A case converted against the
+    service profile and then run locally would meet an assertion the local
+    engine answers `unsupported_assertion` to; converted against the local
+    profile and run on the service, every assertion it carries is evaluated.
+    So an unknown or unset engine gets the vocabulary that runs anywhere.
+    """
+    return _PROFILES.get((engine or "").strip().lower(), PLAYWRIGHT_RUNNER)

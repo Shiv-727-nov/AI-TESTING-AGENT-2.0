@@ -94,7 +94,7 @@ def test_prompt_version_is_bumped_by_every_instruction_change() -> None:
     only appeared sometimes would not have justified the bump — which is exactly
     why `DIRECTIVES_HEADING` kept version 21.
     """
-    assert PROMPT_VERSION == 22
+    assert PROMPT_VERSION == 24
 
 
 def test_the_built_prompt_carries_the_version(

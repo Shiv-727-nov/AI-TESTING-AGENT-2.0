@@ -98,6 +98,10 @@ _URL_ASSERTIONS = frozenset({"url_contains", "url_not_contains", "url_matches", 
 #: The label the runner gives a step that evaluates the case's own `expected`.
 _EXPECTATION_LABEL = "Expected"
 
+#: Expectation types that a bare `assert` step on the same selector already
+#: decides: both resolve the element and read whether it is visible.
+_VISIBILITY_ASSERTIONS = frozenset({"element_visible"})
+
 #: A Playwright role selector, which is the only locator syntax the conversion
 #: emits. A CSS fallback is not parsed here: it has no accessible name, so none
 #: of the name-shaped causes can apply to it.
@@ -440,8 +444,21 @@ def _assertion_diagnosis(step: StepResult, context: _Context) -> Diagnosis:
         )
 
     # A numbered step whose verb is an assertion verb: an inspection the
-    # conversion read out of a *step*, not the case's expected result.
-    unreached = len(context.expectations) > 0
+    # conversion read out of a *step*, not the case's expected result - unless
+    # it is the same check, which is the shape an inspection takes when the
+    # action and the expected result both name the one control.
+    expectations = context.expectations
+    if expectations and all(_settles(step, entry) for entry in expectations):
+        return Diagnosis(
+            cause=FailureCause.ASSERTION_FAILED,
+            detail=(
+                f"the case's expected result was evaluated and did not hold: "
+                f"{step.error or 'the assertion failed'}"
+            ),
+            evidence=(f"step={step.step}", f"action={step.action}"),
+        )
+
+    unreached = len(expectations) > 0
     detail = (
         f"a check the case makes on the way did not hold: {step.error or 'the assertion failed'}"
     )
@@ -456,6 +473,23 @@ def _assertion_diagnosis(step: StepResult, context: _Context) -> Diagnosis:
         evidence=(f"step={step.step}", f"action={step.action}"),
         objective_unverified=unreached,
     )
+
+
+def _settles(step: StepResult, entry: Any) -> bool:
+    """Whether this failed step is the very check that expectation states.
+
+    True only when both name the same selector and both read visibility: a
+    bare `assert` step resolves its selector and checks `is_visible()`, which
+    is exactly what an `element_visible` expectation asserts. Anything else -
+    a different selector, a text or URL claim, a step carrying a value - is a
+    separate check, and a failure in it leaves the expectation unevaluated.
+    """
+    if not isinstance(entry, Mapping) or entry.get("type") not in _VISIBILITY_ASSERTIONS:
+        return False
+    selector = (step.selector or "").strip()
+    if not selector or selector != str(entry.get("selector") or "").strip():
+        return False
+    return step.action.strip().lower() in RUNNER_ASSERT_ACTIONS
 
 
 def _locator_diagnosis(

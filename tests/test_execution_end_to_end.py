@@ -225,9 +225,16 @@ def test_the_approved_suite_executes_against_the_local_page(
     assert run["runner_mode"] == "local"
     assert run["runner_contract_version"] == 2
 
-    # Three passes, each of which the mapping only records because the result
+    # Four passes, each of which the mapping only records because the result
     # showed a verifying assertion that held.
-    for test_id in ("QA-001", "QA-002", "QA-005"):
+    #
+    # QA-006 is the fourth, and it is here because the conversion learned to
+    # read an assertion that quotes nothing. "The Cart link is visible."
+    # declares `element state`, and the capture recorded a link named "Cart" -
+    # so the claim is expressed as `element_visible` scoped to that link, with
+    # the literal taken from the recording rather than from the sentence. It
+    # used to be exploratory and withheld from this tier.
+    for test_id in ("QA-001", "QA-002", "QA-005", "QA-006"):
         record = records[test_id]
         assert record["status"] == ExecutionStatus.PASSED.value, record
         assert record["verified_assertions"], record
@@ -246,11 +253,16 @@ def test_the_approved_suite_executes_against_the_local_page(
 
     # Every dispatched case answered, so the run completed rather than partly.
     assert run["lifecycle"] == "completed"
-    # QA-006 and QA-007 are inspections whose stated outcome no assertion can
-    # express, so they are exploratory and withheld from this tier - see
-    # `test_an_inspection_case_is_verified_by_a_real_browser_check`, which runs
-    # them with the exploratory tier enabled.
-    assert run["statuses"] == {"BLOCKED": 3, "FAILED": 1, "PASSED": 3}
+    # Two failures, because QA-007 converts too: the flow declares a
+    # "Clearance" link the capture never recorded, and the claim is grounded on
+    # that declaration - marked `inferred`, so nothing downstream can mistake
+    # it for an observation. The worry that a declared locator would make the
+    # case pass against a page that does not show the element is answered by
+    # the page itself: the element resolves, it is not visible, and the case
+    # fails. `test_an_inspection_of_a_hidden_element_fails_as_a_product_defect`
+    # is where that failure's classification is pinned.
+    assert run["statuses"] == {"BLOCKED": 1, "FAILED": 2, "PASSED": 4}
+    assert records[configured.inspection_fail_id]["status"] == ExecutionStatus.FAILED.value
 
 
 def test_the_failing_case_keeps_its_own_phase_one_identity(
@@ -442,9 +454,15 @@ def test_the_developer_report_reads_the_run_it_is_given(
         assert case["suite_version_no"] == configured.suite_version_no
         assert case["reason"]
 
-    # The QA failure is a defect; nothing that is not a defect is listed as one.
-    assert [record["test_id"] for record in body["qa_defects"]] == ["QA-003"]
-    assert body["counts"]["qa_passed"] == 3
+    # Both QA failures are defects, and nothing that is not a defect is listed
+    # as one: QA-003's assertion does not hold, and QA-007's hidden element
+    # resolves and is not visible. A locator or environment problem would be
+    # neither - `test_the_developer_report_separates_defects_from_automation_problems`
+    # is where that separation is pinned.
+    assert [record["test_id"] for record in body["qa_defects"]] == ["QA-003", "QA-007"]
+    # Four, since QA-006 now converts - see the status assertion in
+    # `test_the_approved_suite_executes_against_the_local_page`.
+    assert body["counts"]["qa_passed"] == 4
 
 
 def test_the_developer_report_says_when_there_is_no_run(
@@ -596,11 +614,13 @@ def exploratory(
     """The project with the exploratory tier enabled, through the real endpoint.
 
     QA-006 and QA-007 are inspections whose stated outcome - "The Cart link is
-    visible." - no assertion can express, so they are classified exploratory
-    and are not in the default tier. Enabling the tier is how an operator asks
-    for them, and it is the honest place to prove that their *steps* really do
-    check something: the runner's `assert` step resolves the element and fails
-    when it is not visible.
+    visible." - was once thought beyond any assertion. Both now convert to an
+    `element_visible` claim and run in the default tier, so this fixture no
+    longer decides whether they are dispatched; it keeps the tier enabled so
+    the two tests below hold whichever tier they fall in, and remains the
+    honest place to prove that their *steps* really do check something: the
+    runner's `assert` step resolves the element and fails when it is not
+    visible.
     """
     response = client.put(
         f"{BASE}/{seed.project_id}/execution/config",

@@ -8,6 +8,8 @@ mounted only when `DEMO_API_ENABLED` is on.
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -24,6 +26,32 @@ def _configure_logging(level_name: str) -> None:
         level=level,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Close every walkthrough browser when the process stops.
+
+    A walkthrough is the one feature that leaves an operating-system process of
+    its own behind: a real, usually *headed* Chromium owned by this process.
+    Without this, a reload or a Ctrl-C during a recording leaves that window on
+    the desktop with nothing left that knows about it, and an operator has to
+    find and kill it by hand - exactly the leak `app.execution.local` was fixed
+    for on Windows.
+
+    Phase 2's execution workers live in a separate process and are untouched.
+    Nothing is started here: a session begins only when someone asks for one.
+    """
+    try:
+        yield
+    finally:
+        from app.walkthrough.session import shutdown_sessions
+
+        stopped = shutdown_sessions()
+        if stopped:
+            logging.getLogger(__name__).info(
+                "closed %d walkthrough browser(s) on shutdown", stopped
+            )
 
 
 def create_app() -> FastAPI:
@@ -48,8 +76,16 @@ def create_app() -> FastAPI:
             "openapi_url": None,
         }
     )
+    # The host-wide bound on concurrent walkthroughs comes from configuration
+    # rather than the manager's own default. One per project is enforced
+    # separately and always.
+    from app.walkthrough.session import session_manager
+
+    session_manager.max_sessions = settings.walkthrough_max_sessions
+
     app = FastAPI(
         **docs,
+        lifespan=_lifespan,
         title="AI Testing Agent",
         version=__version__,
         summary="Phase 1 backend: ingestion, flow reconstruction, test generation, export.",
@@ -93,6 +129,19 @@ def create_app() -> FastAPI:
                     "to; approves one exact version; and downloads the approved "
                     "suite as `.xlsx`. Decided by rules, not by a model — no LLM is "
                     "involved and no tokens are spent."
+                ),
+            },
+            {
+                "name": "walkthrough",
+                "description": (
+                    "Website walkthrough capture (M2): an operator drives a **real "
+                    "browser** and what they are shown is recorded as source "
+                    "evidence — screens, the acts performed on them and the "
+                    "navigations those caused — then ingested as an ordinary "
+                    "document alongside PDFs and transcripts. **Not Phase 2 "
+                    "execution**: nothing here checks a test case or records a "
+                    "verdict. No LLM is involved in capture; the recorded "
+                    "evidence is what flow reconstruction later reads."
                 ),
             },
             {

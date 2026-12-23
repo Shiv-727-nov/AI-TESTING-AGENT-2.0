@@ -73,6 +73,7 @@ from typing import Any, Self
 from urllib.parse import urlsplit
 
 from app.core.errors import CompletenessError
+from app.evidence.modality import segment_metadata
 from app.schemas.enums import SourceConfidence
 from app.schemas.flow import Action, NavigationEdge, Screen
 from app.schemas.source import SourceRef, SourceSegment
@@ -305,8 +306,8 @@ def primary_host_of(segments: Iterable[SourceSegment]) -> str | None:
     """
     best: tuple[int, str] | None = None
     for segment in segments:
-        metadata = segment.metadata
-        if not isinstance(metadata, dict):
+        metadata = segment_metadata(segment)
+        if not metadata:
             continue
         index = metadata.get(OBSERVATION_INDEX)
         url = metadata.get(OBSERVATION_URL)
@@ -598,9 +599,9 @@ class SourceEvidence:
         walkthrough will disagree about what a screen is called.
         """
         observed = [
-            (segment, segment.metadata)
+            (segment, segment_metadata(segment))
             for segment in segments
-            if isinstance(segment.metadata, dict)
+            if segment_metadata(segment)
         ]
         if primary_host is None:
             primary_host = primary_host_of(segment for segment, _ in observed)

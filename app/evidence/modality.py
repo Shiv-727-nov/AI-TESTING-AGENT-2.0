@@ -50,8 +50,40 @@ __all__ = [
     "OBSERVED_MODALITIES",
     "EvidenceModality",
     "modality_of",
+    "segment_metadata",
     "weakest",
 ]
+
+
+def segment_metadata(segment: Any) -> Mapping[str, Any]:
+    """One segment's metadata, whichever shape the segment is.
+
+    **The accessor that has to exist, because `.metadata` is a trap.** The ORM
+    maps the column to `metadata_`: `metadata` is reserved on a declarative
+    class, where it is SQLAlchemy's own `MetaData` object. So
+    `SourceSegment.metadata` on a database row is not the column, is not a
+    mapping, and is perfectly truthy.
+
+    Every reader that reached for `.metadata` therefore saw nothing for a row
+    loaded from the database while working correctly against the Pydantic
+    schema a test passes it. That is not a hypothetical: the YouTube suite's
+    108 walkthrough segments carry 1,346 recorded controls and 108 recorded
+    URLs, and `EvidenceIndex.from_segments` indexed **none** of them - every
+    locator unresolved, every case reported `missing_url`, and every
+    walkthrough segment classified `DOCUMENT_SPECIFIED` because this module's
+    own `modality_of` read the same attribute. The tests did not catch it
+    because they build segments from the schema, which has a real `metadata`
+    field.
+
+    `metadata_` is preferred and `metadata` accepted, so a schema object, an
+    ORM row and a plain test double all work - which is what the modules using
+    this already claimed.
+    """
+    for attribute in ("metadata_", "metadata"):
+        value = getattr(segment, attribute, None)
+        if isinstance(value, Mapping):
+            return value
+    return {}
 
 
 class EvidenceModality(StrEnum):
@@ -109,11 +141,13 @@ def modality_of(segment: Any) -> EvidenceModality:
     reading - which is the honest default, because treating an unknown segment
     as observed is the one error that produces a false locator.
 
-    Takes anything with `metadata`, so a `SourceSegment` schema, an ORM row and
-    a test double all work without this module importing any of them.
+    Takes anything with metadata, so a `SourceSegment` schema, an ORM row and
+    a test double all work without this module importing any of them — through
+    `segment_metadata`, which is what makes that true of a database row rather
+    than only of a schema object.
     """
-    metadata = getattr(segment, "metadata", None)
-    if not isinstance(metadata, Mapping):
+    metadata = segment_metadata(segment)
+    if not metadata:
         return EvidenceModality.DOCUMENT_SPECIFIED
     if metadata.get(_OBSERVATION_KIND):
         return EvidenceModality.BROWSER_OBSERVED

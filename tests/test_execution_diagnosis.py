@@ -526,7 +526,9 @@ def test_a_url_expectation_that_did_not_hold_is_a_navigation_failure() -> None:
 # --- 5. an assertion, and whether it judged the case's objective ---------------
 
 
-def _assertion_failure(step: str, action: str, error: str) -> CaseResult:
+def _assertion_failure(
+    step: str, action: str, error: str, *, selector: str | None = None
+) -> CaseResult:
     return _result(
         steps=[
             {"step": "1", "action": "goto", "status": "passed"},
@@ -537,11 +539,26 @@ def _assertion_failure(step: str, action: str, error: str) -> CaseResult:
                 "kind": "assertion_failed",
                 "code": "assertion_failed",
                 "error": error,
+                **({"selector": selector} if selector else {}),
             },
         ],
         kind="assertion_failed",
         code="assertion_failed",
     )
+
+
+#: The shape an inspection takes when the action and the expected result name
+#: the one control: the step checks it, and the claim says the same thing.
+CLEARANCE = 'role=link[name="Clearance"]'
+INSPECTION = {
+    "id": "QA-007",
+    "url": "https://example.test/",
+    "steps": [
+        {"action": "goto", "value": "https://example.test/"},
+        {"action": "assert", "selector": CLEARANCE},
+    ],
+    "expected": [{"type": "element_visible", "value": "Clearance", "selector": CLEARANCE}],
+}
 
 
 def test_the_case_s_own_expected_result_failing_is_a_product_defect() -> None:
@@ -595,6 +612,71 @@ def test_a_case_whose_whole_verification_is_one_step_is_unaffected() -> None:
     assert verdict.classification is FailureClassification.PRODUCT_DEFECT
     assert verdict.diagnosis is not None
     assert verdict.diagnosis.objective_unverified is False
+
+
+def test_a_step_that_is_the_expected_result_judges_the_objective() -> None:
+    """The step and the claim are one check, so failing it is the verdict.
+
+    `tests/execution_local_fixtures.py` QA-007 against the real fixture page:
+    the hidden "Clearance" link resolves, `is_visible()` is false, and the
+    case's expected result - `element_visible` on that same selector - is what
+    just failed. Calling it "a check on the way" reported no judgement at all
+    about a defect the run had in fact found.
+    """
+    result = _assertion_failure(
+        "2", "assert", f"the element {CLEARANCE!r} is not visible", selector=CLEARANCE
+    )
+
+    verdict = map_result(result, dispatched=INSPECTION)
+
+    assert verdict.status is ExecutionStatus.FAILED
+    assert verdict.classification is FailureClassification.PRODUCT_DEFECT
+    assert verdict.diagnosis is not None
+    assert verdict.diagnosis.objective_unverified is False
+    assert "expected result was evaluated" in verdict.diagnosis.detail
+
+
+@pytest.mark.parametrize(
+    ("selector", "expected", "why"),
+    [
+        (
+            'role=link[name="Cart"]',
+            [{"type": "element_visible", "value": "Clearance", "selector": CLEARANCE}],
+            "a different control, so the claim is still unevaluated",
+        ),
+        (
+            CLEARANCE,
+            [{"type": "text_contains", "value": "Clearance", "selector": CLEARANCE}],
+            "a text claim, which a bare visibility check does not decide",
+        ),
+        (
+            CLEARANCE,
+            [
+                {"type": "element_visible", "value": "Clearance", "selector": CLEARANCE},
+                {"type": "url_contains", "value": "clearance"},
+            ],
+            "one of two claims, so the other never ran",
+        ),
+        (
+            None,
+            [{"type": "element_visible", "value": "Clearance", "selector": CLEARANCE}],
+            "a step with no selector names nothing to match against",
+        ),
+    ],
+)
+def test_a_step_that_checks_something_else_leaves_the_objective_unverified(
+    selector: str | None, expected: list[dict[str, Any]], why: str
+) -> None:
+    """The rule is narrow: same selector, same property, or it does not apply."""
+    dispatched = {**INSPECTION, "expected": expected}
+    result = _assertion_failure("2", "assert", "the check did not hold", selector=selector)
+
+    verdict = map_result(result, dispatched=dispatched)
+
+    assert verdict.status is ExecutionStatus.FAILED
+    assert verdict.classification is FailureClassification.INCONCLUSIVE, why
+    assert verdict.diagnosis is not None
+    assert verdict.diagnosis.objective_unverified is True, why
 
 
 # --- 6. the verdict is unchanged, and a caller with no context still works -----

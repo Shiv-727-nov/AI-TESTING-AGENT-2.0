@@ -56,6 +56,7 @@ from app.core.errors import (
     LLMError,
     TraceabilityError,
 )
+from app.evidence.modality import segment_metadata
 from app.evidence.provenance import stamp_stage
 from app.evidence.spans import (
     apply_segment_spans,
@@ -2562,7 +2563,7 @@ class FlowReconstructionService:
                 describing = [
                     segment
                     for segment in batch_segments
-                    if (segment.metadata or {}).get(OBSERVATION_KIND) != ACTION_KIND
+                    if segment_metadata(segment).get(OBSERVATION_KIND) != ACTION_KIND
                 ]
                 if len(describing) > self.max_segments:
                     raise AppError(

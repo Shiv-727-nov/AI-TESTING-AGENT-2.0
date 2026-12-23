@@ -41,6 +41,7 @@ from app.evidence.modality import (
     OBSERVED_MODALITIES,
     EvidenceModality,
     modality_of,
+    segment_metadata,
     weakest,
 )
 from app.flow.completeness import canonical_screen_key
@@ -158,6 +159,12 @@ GENERIC_NAMES = frozenset(
     }
 )
 
+#: A word boundary, named rather than inlined so the pattern that uses it
+#: reads as a pattern -- and because an earlier edit of this file turned a
+#: literal backslash-b into an actual backspace byte, which `re` accepts
+#: and which matches nothing.
+_WORD_BOUNDARY = "\\b"
+
 #: A literal URL written into evidence.
 URL = re.compile(r"https?://[^\s,;)\"'\]]+")
 
@@ -204,6 +211,51 @@ def _phrase(key: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])")
 
 
+def _escape_attribute(value: str) -> str:
+    """A value safe inside a double-quoted CSS attribute selector."""
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+#: Words a target uses to say what *kind* of control it means, and the ARIA
+#: roles each one admits. Consulted only when a target names a kind: a target
+#: that names none is matched on its words alone, exactly as before.
+_KIND_ROLES: Mapping[str, frozenset[str]] = {
+    "input": frozenset({"textbox", "searchbox", "combobox", "spinbutton"}),
+    "field": frozenset({"textbox", "searchbox", "combobox", "spinbutton"}),
+    "textbox": frozenset({"textbox", "searchbox"}),
+    "textarea": frozenset({"textbox"}),
+    "box": frozenset({"textbox", "searchbox", "combobox", "checkbox"}),
+    "button": frozenset({"button"}),
+    "btn": frozenset({"button"}),
+    "link": frozenset({"link"}),
+    "anchor": frozenset({"link"}),
+    "checkbox": frozenset({"checkbox"}),
+    "radio": frozenset({"radio"}),
+    "dropdown": frozenset({"combobox", "listbox"}),
+    "select": frozenset({"combobox", "listbox"}),
+    "combobox": frozenset({"combobox"}),
+    "tab": frozenset({"tab"}),
+    "dialog": frozenset({"dialog"}),
+    "modal": frozenset({"dialog"}),
+}
+
+
+def _named_kind(text: str) -> frozenset[str] | None:
+    """The roles a target's own words admit, or None when it names no kind.
+
+    Only the **last** kind word counts, because that is the head of the phrase:
+    "the Name field in the order dialog" is a field, not a dialog. A target
+    naming two kinds in the head position is not disambiguated here - it simply
+    takes the last one, which is the ordinary reading of English.
+    """
+    found: frozenset[str] | None = None
+    for word in re.findall(r"[a-z]+", text.lower()):
+        admits = _KIND_ROLES.get(word)
+        if admits is not None:
+            found = admits
+    return found
+
+
 def is_locatable(role: str, name: str) -> bool:
     """Whether a role and a name really identify a control."""
     key = match_key(name)
@@ -224,6 +276,25 @@ class Locator:
     role: str = ""
     name: str = ""
     css: str = ""
+    #: `data-testid` and friends, read off the recorded control. The one ground
+    #: an application's own authors put there *for* automation.
+    test_id: str = ""
+    #: The placeholder attribute. Static markup, never a typed value.
+    placeholder: str = ""
+    #: The element's own id, recorded only when it reads as stable rather than
+    #: minted by a component framework - see the recorder's `stableIdOf`.
+    dom_id: str = ""
+    #: The DOM input type the browser reported for this control, where it has
+    #: one. Carried so `app.testgen.phase2.authentication` can tell a control
+    #: that holds a secret from one that holds an address, which is what
+    #: distinguishes a case performing a sign-in from one presupposing a
+    #: session. Never used to build a selector.
+    input_type: str = ""
+    #: Whether `name` is the control's accessible name. False means the
+    #: recorder fell back to an HTML attribute, which `role=...[name=...]`
+    #: does not match - so that strategy is skipped rather than written and
+    #: left to miss.
+    accessible_name: bool = True
     refs: tuple[str, ...] = ()
     #: What **kind** of evidence this locator rests on, decided once in
     #: `app.evidence.modality` and carried from here to the report.
@@ -252,12 +323,79 @@ class Locator:
         """
         return self.modality in OBSERVED_MODALITIES
 
-    def render(self, syntax: LocatorSyntax) -> str | None:
+    @property
+    def strategy(self) -> str:
+        """Which ground this locator would be rendered from. Names the facts only."""
+        if self.accessible_name and is_locatable(self.role, self.name):
+            return "role_name"
+        if self.test_id:
+            return "test_id"
+        if self.placeholder:
+            return "placeholder"
+        if self.dom_id:
+            return "dom_id"
         if self.css:
-            return self.css if syntax.accepts_css else None
-        return syntax.for_role_name(self.role, self.name)
+            return "css"
+        return "none"
+
+    def render(self, syntax: LocatorSyntax) -> str | None:
+        """This control as a selector, by strongest available strategy.
+
+        **The order is the brief's, and it is an order of stability.** An
+        accessible role and name survive a restyle, a rebuild and a framework
+        upgrade, because they are what the control *is* to anyone using it. A
+        test id survives all but a deliberate rename. A placeholder survives a
+        restyle. An id survives only if it was written by hand. A CSS path
+        survives nothing in particular, which is why an author has to have
+        stated it before it is used at all.
+
+        Each strategy is emitted only from a fact that was **recorded**, so a
+        selector this returns describes something a browser answered to. A
+        locator with none of them renders nothing, and the step is reported
+        unresolved rather than given a selector that would match whatever
+        happens to be first on the page.
+        """
+        # 1. Accessible role and name.
+        if self.accessible_name and is_locatable(self.role, self.name):
+            rendered = syntax.for_role_name(self.role, self.name)
+            if rendered is not None:
+                return rendered
+
+        if not syntax.accepts_css:
+            # A runner that takes neither role-name nor CSS resolves nothing,
+            # which is the honest answer rather than a string it cannot parse.
+            return None
+
+        # 2. A test id the application published for automation. Playwright
+        #    parses `data-testid=` as a selector engine of its own.
+        if self.test_id:
+            return f"data-testid={self.test_id}"
+
+        # 3. A placeholder, as an attribute selector - the stable spelling of
+        #    `get_by_placeholder` in a selector string.
+        if self.placeholder:
+            return f'[placeholder="{_escape_attribute(self.placeholder)}"]'
+
+        # 4. The element's own id.
+        if self.dom_id:
+            return f"#{self.dom_id}"
+
+        # 5. A CSS selector an author stated outright. Last, because it is the
+        #    most brittle and the least likely to still mean what it meant.
+        if self.css:
+            return self.css
+        return None
 
     def describe(self) -> str:
+        if self.accessible_name and is_locatable(self.role, self.name):
+            return f'{self.role} "{self.name}"'
+        for label, value in (
+            ("test id", self.test_id),
+            ("placeholder", self.placeholder),
+            ("id", self.dom_id),
+        ):
+            if value:
+                return f"{label} {value!r}"
         return self.css or f'{self.role} "{self.name}"'
 
 
@@ -283,6 +421,15 @@ class EvidenceIndex:
     controls: Mapping[str, Locator] = field(default_factory=dict)
     #: Segment id -> the controls that segment recorded, for screen scoping.
     controls_by_segment: Mapping[str, tuple[Locator, ...]] = field(default_factory=dict)
+    #: Observed screen key -> the controls recorded **on that screen**.
+    #:
+    #: **The view `controls` cannot provide.** `controls` is keyed by name
+    #: across the whole capture, so it answers "was a control of this name ever
+    #: seen" and not "was it seen here". An application with a "Sign in" link on
+    #: the landing page and a "Sign in" button on the form has one entry there,
+    #: and reading a screen's element through it imported the other screen's
+    #: control - which is how a screen with exactly one "Sign in" acquired two.
+    controls_by_screen_key: Mapping[str, tuple[Locator, ...]] = field(default_factory=dict)
 
     @classmethod
     def from_segments(cls, segments: Iterable[SourceSegment]) -> EvidenceIndex:
@@ -290,10 +437,11 @@ class EvidenceIndex:
         screen_urls: dict[str, tuple[str, tuple[str, ...]]] = {}
         controls: dict[str, Locator] = {}
         controls_by_segment: dict[str, tuple[Locator, ...]] = {}
+        controls_by_screen_key: dict[str, list[Locator]] = {}
 
         for segment in segments:
             by_id[segment.segment_id] = segment
-            metadata = segment.metadata if isinstance(segment.metadata, dict) else {}
+            metadata = segment_metadata(segment)
 
             url = metadata.get("url")
             screen_key = metadata.get("screen_key")
@@ -307,37 +455,80 @@ class EvidenceIndex:
             # metadata the ingestion adapters write and nothing else, so a
             # control's warrant cannot differ between the index and the report.
             modality = modality_of(segment)
-            for role, name in _observed_controls(metadata):
-                if not is_locatable(role, name):
-                    continue
+            for observed in _observed_controls(metadata, segment.text):
                 locator = Locator(
-                    role=role,
-                    name=name,
+                    role=observed.role,
+                    name=observed.name,
+                    test_id=observed.test_id,
+                    placeholder=observed.placeholder,
+                    dom_id=observed.dom_id,
+                    accessible_name=observed.accessible_name,
+                    input_type=observed.input_type,
                     refs=(segment.segment_id,),
                     modality=modality,
                 )
+                # **Addressable by *any* recorded ground, not only by name.**
+                # Before the capture recorded test ids and placeholders, a
+                # control whose accessible name was empty or merely its own
+                # type ("link" named `link`) was dropped here, because the one
+                # strategy available could not express it. Now it is kept when
+                # some other fact can: the gate is "can a selector be written
+                # for this at all", which is what `strategy` answers.
+                if locator.strategy == "none":
+                    continue
                 here.append(locator)
-                known = controls.get(locator.key)
-                controls[locator.key] = (
+                indexed = _index_keys(locator)
+                if not indexed:
+                    # Locatable but unnameable: a control with a selector and
+                    # nothing a case could call it. Kept in this segment's list,
+                    # where a screen-scoped lookup still reaches it, and given no
+                    # global key - inventing one would be inventing a name.
+                    continue
+                primary, *aliases = indexed
+                known = controls.get(primary)
+                controls[primary] = (
                     locator
                     if known is None
                     else Locator(
                         role=known.role,
                         name=known.name,
+                        test_id=known.test_id or locator.test_id,
+                        placeholder=known.placeholder or locator.placeholder,
+                        dom_id=known.dom_id or locator.dom_id,
+                        accessible_name=known.accessible_name and locator.accessible_name,
                         refs=(*known.refs, segment.segment_id),
                         # Two segments naming one control: the claim is only as
                         # grounded as its weaker warrant.
                         modality=weakest(known.modality, modality),
                     )
                 )
+                # **An alias never overwrites or merges into an existing entry.**
+                # A test id that happens to fold to the same key as a different
+                # control's accessible name would otherwise produce one locator
+                # claiming that control's role and name with this one's test id -
+                # a target assembled from two elements, which is worse than
+                # having no alias at all. First writer wins; a colliding alias is
+                # simply not offered, and the case has to name the control.
+                for alias in aliases:
+                    controls.setdefault(alias, locator)
             if here:
                 controls_by_segment[segment.segment_id] = tuple(here)
+                if isinstance(screen_key, str) and screen_key:
+                    # The screen the browser said it was on when it recorded
+                    # these. Not derived from the flow, which may name its
+                    # screens differently: this is the capture's own key, and
+                    # `_screen_controls` reaches it through the segments a flow
+                    # screen cites.
+                    controls_by_screen_key.setdefault(screen_key, []).extend(here)
 
         return cls(
             by_id=by_id,
             screen_urls=screen_urls,
             controls=controls,
             controls_by_segment=controls_by_segment,
+            controls_by_screen_key={
+                key: tuple(found) for key, found in controls_by_screen_key.items()
+            },
         )
 
     def segments_for(self, refs: Iterable[Any]) -> list[SourceSegment]:
@@ -384,9 +575,7 @@ class EvidenceIndex:
 
     def screen_key_of(self, segment_id: str) -> str | None:
         segment = self.by_id.get(segment_id)
-        metadata = (
-            segment.metadata if segment is not None and isinstance(segment.metadata, dict) else {}
-        )
+        metadata = segment_metadata(segment) if segment is not None else {}
         key = metadata.get("screen_key")
         return canonical_screen_key(key) if isinstance(key, str) and key else None
 
@@ -413,8 +602,52 @@ class EvidenceIndex:
 
         path = PATH.search(text)
         if path:
-            return path.group(), ()
+            # **Strip the sentence's punctuation, as the URL branch above
+            # does.** `PATH` has to allow a dot so `/index.html` survives, and
+            # that also swallows the full stop ending the sentence it was read
+            # from: a path lifted out of "...the Shorts path /shorts/eGs6beEw1BE."
+            # became the assertion `url_contains "/shorts/eGs6beEw1BE."`, which
+            # no address can satisfy. A test that cannot pass is worse than one
+            # that was never emitted, because it reports the application as
+            # broken.
+            trimmed = path.group().rstrip(".,;:!?")
+            if trimmed:
+                return trimmed, ()
         return None
+
+    def observed_phrase_in(self, text: str) -> tuple[str, tuple[str, ...]] | None:
+        """The longest recorded control name `text` contains, and its evidence.
+
+        **What rescues an unquoted outcome.** A claim about rendered text needs
+        a literal to look for, and until now only a *quoted* one counted. Real
+        generators write "The screen title or content indicates Subscriptions"
+        with no quotation marks, and the conversion had nothing to assert even
+        though the capture recorded a control named exactly "Subscriptions".
+
+        The literal returned is the *recording's* spelling, never the
+        sentence's, so the assertion checks a string a browser was observed to
+        render rather than one a model wrote. That is also why this searches
+        only recorded control names: anything found here came out of a DOM.
+
+        Longest first, so "Clear all watch history" wins over "Clear". Matched
+        on word boundaries and only at three characters or more - a two-letter
+        name appears inside ordinary words and would ground a claim on a
+        coincidence.
+        """
+        haystack = text.lower()
+        best: Locator | None = None
+        for locator in self.controls.values():
+            name = locator.name.strip()
+            if len(name) < 3:
+                continue
+            pattern = _WORD_BOUNDARY + re.escape(name.lower()) + _WORD_BOUNDARY
+            if not re.search(pattern, haystack):
+                continue
+            if best is None or len(name) > len(best.name):
+                best = locator
+        if best is None:
+            return None
+        return best.name, best.refs
 
     def text_modality(self, literal: str, segments: Sequence[SourceSegment]) -> EvidenceModality:
         """The strongest warrant these segments give for `literal` being shown.
@@ -454,23 +687,129 @@ class EvidenceIndex:
         return self.text_modality(literal, segments) in OBSERVED_MODALITIES
 
 
-def _observed_controls(metadata: Mapping[str, Any]) -> list[tuple[str, str]]:
-    """`(role, name)` pairs a walkthrough observation recorded."""
-    pairs: list[tuple[str, str]] = []
+@dataclass(frozen=True)
+class _ObservedControl:
+    """Everything one recorded control offers a locator, as read from metadata."""
+
+    role: str = ""
+    name: str = ""
+    test_id: str = ""
+    placeholder: str = ""
+    dom_id: str = ""
+    #: Defaults true, so a capture recorded before the flag existed resolves
+    #: exactly as it did. Only an explicit `false` turns the strategy off.
+    accessible_name: bool = True
+    #: The DOM input type the browser reported - `password`, `email`, `text`.
+    #: Empty for a control that has none, such as a link or a button.
+    input_type: str = ""
+
+
+def _text_field(control: Mapping[str, Any], key: str) -> str:
+    value = control.get(key)
+    return value.strip() if isinstance(value, str) else ""
+
+
+#: `Name (type, required)` inside the renderer's own `Fields:` list. Anchored
+#: on that list so a parenthesis anywhere else in a screen's text cannot be
+#: read as a control's type.
+_RENDERED_FIELDS = re.compile(r"(?:^|\. )Fields: (?P<fields>.+?)(?:\.(?: |$)|$)")
+_RENDERED_FIELD = re.compile(r"(?P<name>[^,(]+?) \((?P<type>[a-z_]+)(?:, [^)]*)?\)")
+
+
+def _rendered_input_types(text: str) -> dict[str, str]:
+    """Lowercased control name -> input type, read from the rendered claim."""
+    match = _RENDERED_FIELDS.search(text or "")
+    if match is None:
+        return {}
+    return {
+        found.group("name").strip().lower(): found.group("type")
+        for found in _RENDERED_FIELD.finditer(match.group("fields"))
+    }
+
+
+def _observed_controls(metadata: Mapping[str, Any], text: str = "") -> list[_ObservedControl]:
+    """The controls a walkthrough observation recorded, with every ground.
+
+    A capture written before the locator grounds existed simply has none of
+    them, and the control is still read for its role and name exactly as
+    before.
+    """
+    found: list[_ObservedControl] = []
+    # **Compatibility, not a guess.** A capture written before `input_type`
+    # was recorded carries it only in the rendered claim, which
+    # `app.ingestion.walkthrough.render_screen` wrote in a format this project
+    # owns. Reading it back is reading our own output; nothing is inferred
+    # from prose the application wrote.
+    rendered_types = _rendered_input_types(text)
 
     listed = metadata.get("controls")
     if isinstance(listed, list):
         for control in listed:
             if not isinstance(control, dict):
                 continue
-            role, name = control.get("role"), control.get("name")
-            if isinstance(role, str) and isinstance(name, str) and role and name:
-                pairs.append((role, name))
+            observed = _ObservedControl(
+                role=_text_field(control, "role"),
+                name=_text_field(control, "name"),
+                test_id=_text_field(control, "test_id"),
+                placeholder=_text_field(control, "placeholder"),
+                dom_id=_text_field(control, "dom_id"),
+                accessible_name=control.get("accessible_name") is not False,
+                input_type=_text_field(control, "input_type")
+                or rendered_types.get(_text_field(control, "name").lower(), ""),
+            )
+            if observed.role and observed.name:
+                found.append(observed)
+
+    # A screen's links. Addressable whether or not the walkthrough clicked
+    # them: a generated case may click one the operator never did, and the
+    # recording is just as good evidence that it is there.
+    listed_links = metadata.get("links")
+    if isinstance(listed_links, list):
+        for link in listed_links:
+            if not isinstance(link, dict):
+                continue
+            observed = _ObservedControl(
+                role=_text_field(link, "role") or "link",
+                name=_text_field(link, "name"),
+                test_id=_text_field(link, "test_id"),
+                dom_id=_text_field(link, "dom_id"),
+            )
+            if observed.name:
+                found.append(observed)
 
     role, name = metadata.get("target_role"), metadata.get("target_name")
     if isinstance(role, str) and isinstance(name, str) and role and name:
-        pairs.append((role, name))
-    return pairs
+        found.append(_ObservedControl(role=role, name=name))
+    return found
+
+
+def _index_keys(locator: Locator) -> list[str]:
+    """Every name a case might use to refer to this control.
+
+    The accessible name first, and then **the test id** — which is what makes a
+    generator's symbolic target resolvable. A suite written against a recording
+    refers to a control as `search-input` or `shorts_nav`; `match_key` folds
+    separators and case, so a recorded `data-testid="search-input"` is reached
+    by exactly that word. Nothing is invented: the key only exists because the
+    page published it, and a symbolic name matching nothing recorded still
+    resolves to nothing.
+    """
+    keys: list[str] = []
+    # The name is a key whether or not it is *accessible*: a case refers to a
+    # control by what it is called, and an unlabelled `<input name="q">` is
+    # still "q" to whoever wrote the case. What the accessibility of the name
+    # decides is how the control is *located*, not how it is referred to.
+    if is_locatable(locator.role, locator.name):
+        keys.append(locator.key)
+    # The placeholder is included because it is what a *user* sees in the box,
+    # so it is what a case written from a screenshot or a recording calls it.
+    for alternative in (locator.test_id, locator.dom_id, locator.placeholder):
+        if not alternative:
+            continue
+        folded = match_key(alternative)
+        if folded and folded not in keys:
+            keys.append(folded)
+    return keys
 
 
 @dataclass(frozen=True)
@@ -520,12 +859,20 @@ class LocatorIndex:
         elements: dict[str, Locator] = {}
         unlocatable: dict[str, str] = {}
         here = screen.screen_id if screen is not None else None
-        elsewhere = {
-            element.element_id: other.screen_id
-            for other in flow.screens
-            if other.screen_id != here
-            for element in other.elements
-        }
+        # **Keyed by label as well as by element id.** A step's `target` is
+        # normally a control's *name*, not its id, so an index keyed only by id
+        # answered "the flow declares this nowhere" about a control another
+        # screen declares plainly - which sent a reader looking for missing
+        # evidence where the only problem was the screen.
+        elsewhere: dict[str, str] = {}
+        for other in flow.screens:
+            if other.screen_id == here:
+                continue
+            for element in other.elements:
+                elsewhere.setdefault(element.element_id, other.screen_id)
+                label = match_key(element.label)
+                if label:
+                    elsewhere.setdefault(label, other.screen_id)
 
         if screen is not None:
             for element in screen.elements:
@@ -580,7 +927,7 @@ class LocatorIndex:
         """
         return self.unlocatable.get(target) or self.unlocatable.get(match_key(target)) or ""
 
-    def declared(self, target: str) -> tuple[Locator | None, bool]:
+    def declared(self, target: str, *, scoped_only: bool = False) -> tuple[Locator | None, bool]:
         """The control a canonical `steps[].target` names, if it resolves.
 
         Three routes, exact before approximate, and no prose reading at all:
@@ -597,6 +944,13 @@ class LocatorIndex:
         `(None, False)` when none does. Never a different control because one
         was easier to find: the caller reports an unresolved target instead,
         which is the whole point of the canonical field being a description.
+
+        `scoped_only` restricts every route to **this screen's** controls. A
+        *step* is performed on a screen, and resolving its target from another
+        screen's observation is how a step came to act on a control the case
+        could not reach. The wider group is still built, and
+        `declared_on_another_screen` still reads it - to say which screen does
+        declare the name, which is a diagnosis rather than a resolution.
         """
         wanted = match_key(target)
         if not wanted:
@@ -606,16 +960,23 @@ class LocatorIndex:
         if found is not None:
             return found, False
 
-        for group in (self.scoped, self.wider):
+        groups = (self.scoped,) if scoped_only else (self.scoped, self.wider)
+        for group in groups:
             exact = {locator.describe(): locator for locator in group if locator.key == wanted}
             if len(exact) == 1:
                 return next(iter(exact.values())), False
             if len(exact) > 1:
                 return None, True
 
-        return self._longest_phrase_in(wanted)
+        # **Only here.** A declared `target` is a noun phrase, so a kind word
+        # in it describes the control. An *action* is a sentence opening with a
+        # verb, and "Select the Email" would read "select" as a kind and refuse
+        # the textbox it means - which is why `in_prose` passes no kind.
+        return self._longest_phrase_in(wanted, kind=_named_kind(wanted), scoped_only=scoped_only)
 
-    def _longest_phrase_in(self, text: str) -> tuple[Locator | None, bool]:
+    def _longest_phrase_in(
+        self, text: str, *, kind: frozenset[str] | None = None, scoped_only: bool = False
+    ) -> tuple[Locator | None, bool]:
         """The control whose name is the longest whole phrase inside `text`.
 
         Specificity first, then proximity. Within one scope the longest name
@@ -634,12 +995,26 @@ class LocatorIndex:
         guess this refuses to make.
         """
         best: tuple[int, dict[str, Locator]] = (0, {})
-        for group in (self.scoped, self.wider):
+        # `scoped_only` leaves the wider group out entirely: a *step* is
+        # performed on a screen, and a control on a screen the case cannot
+        # reach must not answer for it however specific its name is.
+        for group in (self.scoped,) if scoped_only else (self.scoped, self.wider):
             length, matched = 0, {}
             for locator in group:
                 if not locator.key or len(locator.key) < length:
                     continue
                 if not _phrase(locator.key).search(text):
+                    continue
+                # **The qualifier is not noise.** A phrase match ignores the
+                # words it did not match, and those are often exactly what
+                # tells two controls apart: `search-input` folds to "search
+                # input", "search" is a whole phrase inside it, and the
+                # `Search` *button* wins over the `Search products` *textbox*.
+                # The case then clicks the button, passes, and tests nothing -
+                # which is worse than not resolving, because nothing reports
+                # it. Where the target names a kind of control, the match has
+                # to be that kind.
+                if kind is not None and locator.role not in kind:
                     continue
                 if len(locator.key) > length:
                     length, matched = len(locator.key), {}
@@ -771,27 +1146,88 @@ def _why_unlocatable(element: Any, evidence: EvidenceIndex) -> str:
     return ""
 
 
+def _screen_scoped_controls(screen: Screen, evidence: EvidenceIndex) -> list[Locator]:
+    """Every control recorded **on this screen**, from its own cited segments.
+
+    Two routes to the same screen, both of them local: the segments the flow
+    screen cites directly, and the observed screen keys those segments name -
+    because a screen's elements may cite the action observations rather than
+    the screen observation that enumerated the controls.
+
+    Never `EvidenceIndex.controls`, which is keyed by name across the whole
+    capture. That index answers "was a control of this name ever seen", and
+    using it to describe one screen is what let another screen's control be
+    appended here.
+    """
+    found: list[Locator] = []
+    seen: set[tuple[str, str]] = set()
+    keys: list[str] = []
+
+    for ref in screen.iter_source_refs():
+        for locator in evidence.controls_by_segment.get(ref.segment_id, ()):
+            if (locator.role, locator.name) not in seen:
+                seen.add((locator.role, locator.name))
+                found.append(locator)
+        segment = evidence.by_id.get(ref.segment_id)
+        if segment is not None:
+            key = segment_metadata(segment).get("screen_key")
+            if isinstance(key, str) and key and key not in keys:
+                keys.append(key)
+
+    for key in keys:
+        for locator in evidence.controls_by_screen_key.get(key, ()):
+            if (locator.role, locator.name) not in seen:
+                seen.add((locator.role, locator.name))
+                found.append(locator)
+    return found
+
+
+def _recorded_here(name: str, scoped: Sequence[Locator]) -> Locator | None:
+    """The control of this name that *this screen* recorded, if it did.
+
+    Matched on the same folded key a target is matched on, so a flow element
+    and the control it describes agree about what counts as the same name.
+    `None` when the screen recorded no control of that name - which is the
+    honest answer, and the point: the capture-wide index would have answered
+    with another screen's control.
+    """
+    wanted = match_key(name)
+    if not wanted:
+        return None
+    for locator in scoped:
+        if locator.key == wanted:
+            return locator
+    return None
+
+
 def _screen_controls(screen: Screen, evidence: EvidenceIndex) -> list[Locator]:
     """Every control one flow screen describes, from the flow and its evidence.
 
     The approved flow is evidence in its own right: a reviewer signed off each
     element's label and type, and each element cites the segments behind it. An
-    element's role comes from the capture when the capture recorded one for
-    that name, and from `ELEMENT_ROLES` otherwise.
+    element's role comes from a control **this screen** recorded under that
+    name, and from `ELEMENT_ROLES` otherwise.
     """
-    locators: list[Locator] = []
-
-    for ref in screen.iter_source_refs():
-        locators.extend(evidence.controls_by_segment.get(ref.segment_id, ()))
+    locators: list[Locator] = _screen_scoped_controls(screen, evidence)
+    # What the screen's own evidence already supplies, so a flow element
+    # describing one of them adds nothing. Before this, an element whose name
+    # the screen had already recorded was appended a second time - and when the
+    # role came from elsewhere, the two differed and the name became ambiguous.
+    already = {locator.key for locator in locators}
 
     for element in screen.elements:
-        recorded = evidence.controls.get(match_key(element.label))
+        recorded = _recorded_here(element.label, locators)
         role = (
             recorded.role
             if recorded is not None
             else ELEMENT_ROLES.get(element.element_type.strip().lower(), "")
         )
         if not is_locatable(role, element.label):
+            continue
+        if match_key(element.label) in already:
+            # The screen recorded this control itself; the flow's description
+            # of it is the same control, and a second entry would only make the
+            # name resolve to two things.
             continue
         locators.append(
             Locator(
@@ -807,4 +1243,5 @@ def _screen_controls(screen: Screen, evidence: EvidenceIndex) -> list[Locator]:
                 modality=(recorded.modality if recorded is not None else EvidenceModality.INFERRED),
             )
         )
+        already.add(match_key(element.label))
     return locators

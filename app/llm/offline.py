@@ -54,6 +54,38 @@ MODEL_NAME = "offline-fake-provider"
 #: are told apart by which prompt section they fall in, never by their shape.
 _BRACKETED = re.compile(r"^\[([^\]\s]+)\]", re.MULTILINE)
 
+#: A line of the ADDRESSABLE CONTROLS section: two spaces, a role, a quoted
+#: accessible name. Written by `app.testgen.targets.render_addressable_controls`.
+_CONTROL_LINE = re.compile(r'^  (?P<role>[a-z]+): "(?P<name>[^"]+)"$', re.MULTILINE)
+
+#: The screen heading that groups them.
+_CONTROL_SCREEN = re.compile(r"^screen `(?P<key>[^`]+)`$", re.MULTILINE)
+
+#: An element line of the APPROVED FLOW section, which is the vocabulary a
+#: project with no capture has: `    element-id: Label (type, ...)`.
+_FLOW_ELEMENT = re.compile(
+    r"^    (?P<id>[A-Za-z][\w.-]*): .+? \((?P<type>[a-z_]+)[,)]", re.MULTILINE
+)
+
+#: Flow element types that take typed text, mirroring `_TEXT_ROLES`.
+_TEXT_ELEMENT_TYPES = frozenset(
+    {
+        "text_input",
+        "textbox",
+        "text_area",
+        "textarea",
+        "email_input",
+        "password_input",
+        "number_input",
+        "numeric_input",
+        "date_input",
+        "search_input",
+        "dropdown",
+        "select",
+        "combobox",
+    }
+)
+
 #: One QA case per shape, five per screen, which is `min_qa_per_screen`. The
 #: categories are chosen so the suite also probes a declared validation or rule
 #: rather than only confirming it - see `app.testgen.analysis.behaviour_coverage`.
@@ -155,7 +187,11 @@ class OfflineProvider(LLMProvider):
             "the suite is a deterministic shape, not reviewable work",
             purpose,
         )
-        payload = _suite(screens, segments)
+        # The recorded controls where a capture exists, and the approved
+        # flow's own elements where it does not. Either way the fixture emits
+        # only identifiers the prompt handed it.
+        vocabulary = _offered_controls(prompt) or _flow_elements(prompt)
+        payload = _suite(screens, segments, vocabulary)
         try:
             parsed = schema.model_validate(payload)
         except Exception as exc:
@@ -198,17 +234,86 @@ def _identifiers(prompt: str) -> tuple[list[str], list[str]]:
     return (list(dict.fromkeys(screens)), list(dict.fromkeys(segments)))
 
 
-def _suite(screens: list[str], segments: list[str]) -> dict[str, Any]:
+#: Roles that take typed text, so the fixture knows which step shape a control
+#: can carry. Anything else is clicked.
+_TEXT_ROLES = frozenset({"textbox", "searchbox", "combobox"})
+
+
+def _offered_controls(prompt: str) -> list[tuple[str, str]]:
+    """The `(role, name)` pairs the ADDRESSABLE CONTROLS section offers, in order.
+
+    Read for the same reason the screen and segment IDs are: so the fixture
+    emits only identifiers it was given. The role matters as well as the name,
+    because a case is emitted only when *every* step resolves - so asking a
+    button to accept typed text withholds the whole case.
+
+    Empty when the prompt carries no such section, which is what a
+    document-only project produces; the steps then carry no target, exactly as
+    they did before this existed.
+    """
+    at = prompt.find("ADDRESSABLE CONTROLS")
+    if at < 0:
+        return []
+    end = prompt.find("SOURCE SEGMENTS", at)
+    section = prompt[at : end if end > at else len(prompt)]
+    found = [
+        (match.group("role"), match.group("name")) for match in _CONTROL_LINE.finditer(section)
+    ]
+    return list(dict.fromkeys(found))
+
+
+def _flow_elements(prompt: str) -> list[tuple[str, str]]:
+    """The elements the APPROVED FLOW declares, as `(role-ish, element id)`.
+
+    The vocabulary a project with no capture has. The id is what a `target`
+    names - `app.testgen.phase2.evidence.LocatorIndex.declared` resolves an
+    element id outright - and the declared type says whether it is typed into.
+    """
+    flow_at = prompt.find("APPROVED FLOW")
+    if flow_at < 0:
+        return []
+    end = prompt.find("SOURCE SEGMENTS", flow_at)
+    section = prompt[flow_at : end if end > flow_at else len(prompt)]
+    found = [
+        ("textbox" if match.group("type") in _TEXT_ELEMENT_TYPES else "button", match.group("id"))
+        for match in _FLOW_ELEMENT.finditer(section)
+    ]
+    return list(dict.fromkeys(found))
+
+
+def _suite(
+    screens: list[str],
+    segments: list[str],
+    controls: list[tuple[str, str]] | None = None,
+) -> dict[str, Any]:
     """A schema-valid suite citing only the identifiers that were supplied.
 
     Five QA cases per screen and one developer case, which are the floors
     `app.testgen.prompt.SuiteLimits` states. Every case leaves `status` unset,
     so it defaults to `NOT_RUN`: this provider has executed nothing and says so.
+
+    `controls` are the accessible names the prompt's ADDRESSABLE CONTROLS
+    section offered. Used as a step's `target` and named in the assertion, so
+    the fixture exercises target resolution instead of stopping short of it.
+    Absent - a document-only project - the steps carry no target, which is
+    what this fixture emitted before the section existed.
     """
     qa: list[dict[str, Any]] = []
     for screen_index, screen_id in enumerate(screens):
         for shape_index, (category, what, action, outcome) in enumerate(_QA_SHAPES):
             segment = segments[(screen_index + shape_index) % len(segments)]
+            offered = controls or []
+            # One control per case, and the step shape follows its role: a
+            # textbox is typed into, anything else is clicked. Picking by role
+            # rather than asking every control to accept text is what lets the
+            # whole case resolve.
+            picked = (
+                offered[(screen_index * len(_QA_SHAPES) + shape_index) % len(offered)]
+                if offered
+                else ("", "")
+            )
+            role, targeted = picked
+            typed = role in _TEXT_ROLES
             qa.append(
                 {
                     "test_id": f"QA-{screen_index + 1:02d}-{shape_index + 1:03d}",
@@ -216,8 +321,20 @@ def _suite(screens: list[str], segments: list[str]) -> dict[str, Any]:
                     "category": category,
                     "screen_id": screen_id,
                     "steps": [
-                        {"action": action, "test_data": "offline-fixture-value"},
-                        {"action": "Submit the screen"},
+                        (
+                            {
+                                "action": f"Enter the required value in {targeted}",
+                                "target": targeted,
+                                "test_data": "offline-fixture-value",
+                            }
+                            if typed
+                            else {
+                                "action": f"Click the {targeted} control",
+                                "target": targeted,
+                            }
+                        )
+                        if targeted
+                        else {"action": action, "test_data": "offline-fixture-value"},
                     ],
                     "expected_result": f"{outcome} on {screen_id}",
                     # The semantic-completeness gate requires an assertion on
@@ -226,10 +343,17 @@ def _suite(screens: list[str], segments: list[str]) -> dict[str, Any]:
                     # real generation does, or the runbook would be walking a
                     # path the real provider cannot.
                     "assertions": [
-                        {
-                            "assertion": f"{outcome} on {screen_id}",
-                            "verification_method": "screen text",
-                        }
+                        (
+                            {
+                                "assertion": f"The {targeted} control is visible.",
+                                "verification_method": "element state",
+                            }
+                            if targeted
+                            else {
+                                "assertion": f"{outcome} on {screen_id}",
+                                "verification_method": "screen text",
+                            }
+                        )
                     ],
                     "objective": f"{what} on {screen_id}",
                     "application_area": f"the {screen_id} screen",

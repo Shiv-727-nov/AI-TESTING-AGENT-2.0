@@ -391,7 +391,7 @@ def test_the_prompt_states_the_three_unschematisable_rules() -> None:
 
     # Rule 30 arrived with version 15 and is still here; 16 added rule 11's
     # category vocabulary and the evidence-aware flow rendering.
-    assert PROMPT_VERSION == 22
+    assert PROMPT_VERSION == 24
     rule = SYSTEM_PROMPT.split("30. **Three things", 1)[1]
     assert "whole category vocabulary" in rule
     assert "any JSON type" in rule

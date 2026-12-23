@@ -53,6 +53,7 @@ from app.flow.failures import (
     VALIDATION_FAILED,
     failure_details,
 )
+from app.llm.provider_auth import RejectionCause
 
 __all__ = [
     "FailureKind",
@@ -494,7 +495,22 @@ def _refine_provider_error(exc: BaseException, details: dict[str, Any]) -> LLMDi
             evidence=evidence,
         )
 
-    if (
+    # **The cause outranks the status.** `app.llm.provider_auth` has already
+    # decided *why* the provider refused; the branches below must not re-derive
+    # it from a status code and overrule it.
+    #
+    # The case that proved this: on 2026-12-21 a reconstruction was refused with
+    # `402 RESOURCE_EXHAUSTED` and `Your prepayment credits are depleted`.
+    # `RESOURCE_EXHAUSTED` is in `_RETRYABLE_STATUSES` - correctly, because it is
+    # also the rate-limit status - so the branch below claimed `retryable: true`
+    # and told the operator "wait and send the same request again; nothing about
+    # it needs to change". Waiting does not restore a depleted balance. The
+    # classifier had said `billing_blocked`, which has its own, accurate
+    # guidance in `_AUTH_GUIDANCE`, and that verdict was being thrown away.
+    cause = details.get("rejection_cause")
+    billing_blocked = cause == RejectionCause.BILLING_BLOCKED.value
+
+    if not billing_blocked and (
         status_code == 429
         or status in _RETRYABLE_STATUSES
         or (status_code is not None and status_code >= 500)
@@ -516,7 +532,13 @@ def _refine_provider_error(exc: BaseException, details: dict[str, Any]) -> LLMDi
             evidence=evidence,
         )
 
-    if status_code in (401, 403) or status in ("UNAUTHENTICATED", "PERMISSION_DENIED"):
+    if (
+        status_code in (401, 403)
+        or status in ("UNAUTHENTICATED", "PERMISSION_DENIED")
+        # A billing refusal arrives as 402/RESOURCE_EXHAUSTED rather than 403,
+        # so it needs naming here to reach its own guidance.
+        or billing_blocked
+    ):
         # **Which refusal this is, from the provider rather than the status.**
         # This branch used to answer "The provider rejected this deployment's
         # credentials." for every 401 and 403. A 30-page PDF reconstruction was
@@ -529,8 +551,9 @@ def _refine_provider_error(exc: BaseException, details: dict[str, Any]) -> LLMDi
         # `app.llm.provider_auth` decides the cause once for every provider and
         # the client records it on the error; this turns it into the sentence
         # and the next step. An unrecognised refusal keeps cautious wording
-        # rather than claiming a cause it cannot support.
-        cause = details.get("rejection_cause")
+        # rather than claiming a cause it cannot support. `cause` is read once,
+        # above the retryable branch, because that branch now has to consult it
+        # too - a billing refusal must not be called retryable.
         summary, remediation = _AUTH_GUIDANCE.get(
             cause if isinstance(cause, str) else "",
             (

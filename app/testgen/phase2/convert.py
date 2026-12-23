@@ -26,29 +26,36 @@ regex and every iteration follows the suite's own order.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
+from app.contracts.authentication import AuthenticationPolicy, AuthProfile, SessionRequirement
 from app.evidence.modality import EvidenceModality, modality_of, weakest
 from app.schemas.flow import Flow, Screen
 from app.schemas.source import SourceSegment
 from app.schemas.testing import QATestCase, QATestStep, TestSuite
 from app.testgen.phase2.artifact import Phase2Case, Phase2Expectation, Phase2Step
+from app.testgen.phase2.authentication import classify_authentication, step_evidence
 from app.testgen.phase2.capabilities import PLAYWRIGHT_RUNNER, RunnerProfile
 from app.testgen.phase2.evidence import (
     EvidenceIndex,
     Locator,
     LocatorIndex,
     Target,
+    match_key,
 )
+from app.testgen.phase2.gate import assess_gate
 from app.testgen.phase2.intent import (
     Claim,
     Operation,
     OutcomeReading,
+    VerificationMethod,
     operation_suits_role,
     quoted_literal,
     read_field_pairs,
     read_operation_in_context,
     read_outcome,
+    read_verification_method,
 )
 from app.testgen.phase2.problems import (
     SENSITIVE_VALUE,
@@ -111,6 +118,81 @@ class _Context:
     #: `"evidence"`, and only the first is a fact about the running
     #: application.
     url_modality: EvidenceModality = EvidenceModality.INFERRED
+    #: The locator index the case's *expectations* resolve against: the
+    #: destination screen's where its steps navigate, `None` (meaning
+    #: `locators`) where they do not. Set after the steps are converted,
+    #: because which boundaries a case crosses is a property of what its steps
+    #: resolved to.
+    outcome_locators: LocatorIndex | None = None
+    #: Where the case ends up, named, so the context is reportable.
+    outcome_screen_id: str = ""
+    #: The screen the *current* step is performed on. Starts as the case's own
+    #: and moves with each navigation boundary crossed, which is the same walk
+    #: that decides which index the step resolves against.
+    step_screen_id: str = ""
+    #: Controls this case's **steps** resolved to, in order, as the step
+    #: converter resolved them.
+    #:
+    #: **Steps, not expectations.** What a case *does* is what tells a sign-in
+    #: it performs from one it presupposes; an assertion that a "Sign out" link
+    #: is visible is not a case that signs out. So this is appended only where
+    #: a step's target resolves, and `app.testgen.phase2.authentication` reads
+    #: nothing else about the case's behaviour.
+    acted_on: list[tuple[Locator, bool]] = field(default_factory=list)
+
+    def acts_on(self, locator: Locator, *, typed: bool) -> None:
+        """Record that a step acted on this control, and whether it typed."""
+        self.acted_on.append((locator, typed))
+
+    def now_on_screen(self, screen_id: str) -> None:
+        """Name the screen the next steps are performed on."""
+        object.__setattr__(self, "step_screen_id", screen_id)
+
+    def now_on(self, locators: LocatorIndex) -> None:
+        """Move the index the *steps* resolve against to the current screen.
+
+        Called as a step crosses a navigation boundary, so the step after it
+        resolves on the screen it is actually performed on. Written through
+        `object.__setattr__` for the reason `arrives_at` documents.
+        """
+        object.__setattr__(self, "locators", locators)
+
+    def arrives_at(self, screen_id: str, locators: LocatorIndex | None) -> None:
+        """Record the screen the case's steps leave the browser on.
+
+        **Written through `object.__setattr__` on purpose.** The context is
+        frozen so that nothing can quietly rebind the evidence a case is being
+        judged against; the destination is not an exception to that, it is a
+        *result* of the same case's steps and is known only once they have
+        resolved. Two named assignments, once per case, in the one function
+        that owns the conversion - rather than an unfrozen dataclass whose
+        every field becomes rebindable to make room for them.
+        """
+        object.__setattr__(self, "outcome_screen_id", screen_id)
+        if locators is not None:
+            object.__setattr__(self, "outcome_locators", locators)
+
+    @property
+    def claim_locators(self) -> LocatorIndex:
+        """The index an *outcome* resolves against.
+
+        The destination screen's where the case navigates, the starting
+        screen's where it does not. Steps keep using `locators`: a step acts on
+        the screen it is performed on, which is the whole distinction.
+        """
+        return self.outcome_locators or self.locators
+
+    def observed_steps(self) -> Any:
+        """What the steps did, in the shape the authentication layer reads."""
+        return step_evidence(
+            typed_input_types=[
+                locator.input_type
+                for locator, typed in self.acted_on
+                if typed and locator.input_type
+            ],
+            acted_on=[(locator.role, locator.name) for locator, _ in self.acted_on],
+            submitted=any(not typed for _, typed in self.acted_on),
+        )
 
     def problem(
         self,
@@ -172,6 +254,9 @@ def convert_suite(
     *,
     runner: RunnerProfile = PLAYWRIGHT_RUNNER,
     fallback_target: FallbackTarget | None = None,
+    available_profiles: frozenset[str] = frozenset(),
+    require_profile: str | None = None,
+    policy: AuthenticationPolicy | None = None,
 ) -> ConversionReport:
     """Convert an approved suite for one target runner.
 
@@ -186,7 +271,19 @@ def convert_suite(
     exactly, which is what keeps this function pure and its callers honest:
     every endpoint that converts a stored suite resolves the same target from
     the same place rather than each deciding for itself.
+
+    `available_profiles` names the sign-ins for which a session has actually
+    been *established* on this host. `policy` is the project's own
+    authentication declaration - which profiles exist, what they protect, and
+    whether every case runs signed in - and is the only thing that can say a
+    case needs a session it does not obtain for itself. Passing no policy means
+    this project declares no authentication, so no case needs one.
+
+    `require_profile` is the older, narrower form of the same statement and is
+    kept so existing callers behave exactly as they did: it is read as a policy
+    declaring that one profile and requiring it of every case.
     """
+    policy = _policy_for(policy, require_profile)
     evidence = EvidenceIndex.from_segments(segments)
     screens = {screen.screen_id: screen for screen in flow.screens}
     return ConversionReport(
@@ -198,10 +295,96 @@ def convert_suite(
                 evidence,
                 runner,
                 fallback_target,
+                available_profiles=available_profiles,
+                policy=policy,
             )
             for case in suite.qa
         ),
         runner=runner,
+    )
+
+
+def _navigation_boundaries(flow: Flow, screen: Screen | None) -> dict[str, str]:
+    """`control name key -> destination screen id`, for edges leaving `screen`.
+
+    Read from the approved flow, which is where "clicking this goes there" is
+    stated: an edge names the action that causes it, the action names the
+    element it acts on, and the element has the label a case's target is
+    matched against. Nothing is inferred from a URL or from the case's prose.
+
+    An edge whose action names no element - a form submission, which acts on
+    the form rather than on a control - contributes nothing, because there is
+    no target for a step to match. Such a case keeps its starting screen, which
+    is the conservative answer and never the wrong screen's controls.
+    """
+    if screen is None:
+        return {}
+    actions = {action.action_id: action for action in screen.actions}
+    labels = {element.element_id: element.label for element in screen.elements}
+    boundaries: dict[str, str] = {}
+    for edge in flow.navigation:
+        if edge.from_screen_id != screen.screen_id or edge.action_id is None:
+            continue
+        action = actions.get(edge.action_id)
+        if action is None or action.element_id is None:
+            continue
+        label = labels.get(action.element_id)
+        if not label:
+            continue
+        boundaries[match_key(label)] = edge.to_screen_id
+    return boundaries
+
+
+def _destination_screen(
+    flow: Flow, screen: Screen | None, acted_on: Sequence[tuple[Locator, bool]]
+) -> Screen | None:
+    """Where the case ends up, following one boundary per act that crosses one.
+
+    A typing step never navigates, so it is skipped; a click or a submit may.
+    Following the chain rather than taking the first boundary is what makes a
+    case that navigates twice resolve against the screen it actually finishes
+    on.
+    """
+    screens = {other.screen_id: other for other in flow.screens}
+    here = screen
+    boundaries = _navigation_boundaries(flow, here)
+    for locator, typed in acted_on:
+        if typed:
+            continue
+        destination = boundaries.get(locator.key)
+        if destination is None or destination == (here.screen_id if here else ""):
+            continue
+        here = screens.get(destination)
+        boundaries = _navigation_boundaries(flow, here)
+    return here
+
+
+def _policy_for(
+    policy: AuthenticationPolicy | None, require_profile: str | None
+) -> AuthenticationPolicy:
+    """The policy to judge by, honouring the older `require_profile` flag.
+
+    A caller that passed `require_profile="google"` meant "every case of this
+    project runs signed in as google", and that is exactly a one-profile policy
+    with `require_all_cases`. Expressing it that way rather than keeping a
+    second code path is what stops the two from drifting - and the provider is
+    now whatever the caller named, never a literal compiled in here.
+    """
+    if policy is not None:
+        return policy
+    if not require_profile:
+        return AuthenticationPolicy()
+    return AuthenticationPolicy(
+        profiles={
+            require_profile: AuthProfile(
+                name=require_profile,
+                provider=require_profile,
+                session=SessionRequirement.ESTABLISHED,
+                detail="declared by the caller's require_profile",
+            )
+        },
+        default_profile=require_profile,
+        require_all_cases=True,
     )
 
 
@@ -212,6 +395,9 @@ def _convert_case(
     evidence: EvidenceIndex,
     runner: RunnerProfile,
     fallback_target: FallbackTarget | None = None,
+    *,
+    available_profiles: frozenset[str] = frozenset(),
+    policy: AuthenticationPolicy | None = None,
 ) -> CaseOutcome:
     """One canonical case: mapped as far as its evidence allows, then judged."""
     problems: list[ConversionProblem] = []
@@ -248,10 +434,29 @@ def _convert_case(
         )
 
     steps: list[Phase2Step] = []
+    # Where the case is as each step runs. It starts on its own screen and
+    # moves whenever a step performs an act the flow says causes a navigation,
+    # so step N+1 resolves against the screen step N left the browser on.
+    here = screen
+    boundaries = _navigation_boundaries(flow, here)
+    screens_by_id = {other.screen_id: other for other in flow.screens}
+    context.now_on_screen(screen.screen_id if screen is not None else "")
     for index, step in enumerate(case.steps):
+        before = len(context.acted_on)
         converted, step_problems = _convert_step(step, index, context)
         problems.extend(step_problems)
         steps.extend(converted)
+        for locator, typed in context.acted_on[before:]:
+            if typed:
+                continue
+            destination = boundaries.get(locator.key)
+            if destination is None or destination == (here.screen_id if here else ""):
+                continue
+            here = screens_by_id.get(destination)
+            boundaries = _navigation_boundaries(flow, here)
+            if here is not None:
+                context.now_on(LocatorIndex.build(here, flow, evidence))
+                context.now_on_screen(here.screen_id)
     canonical_steps_converted = sum(
         1 for index in range(len(case.steps)) if not _failed(problems, index)
     )
@@ -262,6 +467,23 @@ def _convert_case(
     # step counted there and no step here, which is the honest difference and
     # the one `case_acts_for_itself` turns on.
     own_steps = len(steps)
+
+    # **Before the outcome is converted, because the outcome is about the
+    # destination.** The runner evaluates a case's `expected` entries after all
+    # its steps have run, so they describe wherever the steps left the browser.
+    # Resolving them against the screen the case *started* on is how a case
+    # came to assert that a link it had just clicked away from was still
+    # visible - an assertion that fails against an application behaving
+    # perfectly.
+    if here is not None:
+        # The steps have already walked the boundaries, so `here` *is* the
+        # destination. The outcome resolves against it, because the runner
+        # evaluates a case's `expected` entries after every step has run.
+        moved = screen is None or here.screen_id != screen.screen_id
+        context.arrives_at(
+            here.screen_id,
+            LocatorIndex.build(here, flow, evidence) if moved else None,
+        )
 
     expectations, outcome_problems = _convert_outcome(context)
     problems.extend(outcome_problems)
@@ -296,6 +518,9 @@ def _convert_case(
                     value=url,
                     source_refs=url_refs,
                     modality=context.url_modality,
+                    # The opening navigation lands the browser on the screen
+                    # the case starts on, whatever its later steps do.
+                    screen_id=screen.screen_id if screen is not None else "",
                 ),
             )
         built = Phase2Case(
@@ -339,6 +564,18 @@ def _convert_case(
     else:
         status = ConversionStatus.PARTIAL if problems else ConversionStatus.CONVERTED
 
+    # **After the steps, because the steps are the evidence.** A case that
+    # enters credentials into recorded password and identifier controls is
+    # performing a sign-in, and could not be recognised as one before its
+    # targets had resolved.
+    decision = classify_authentication(
+        case,
+        policy=(policy or AuthenticationPolicy()),
+        url=context.url[0] if context.url is not None else "",
+        steps=context.observed_steps(),
+        established_profiles=available_profiles,
+    )
+
     assessment = assess(
         built,
         canonical_steps=len(case.steps),
@@ -356,6 +593,8 @@ def _convert_case(
         case=built,
         problems=tuple(problems),
         canonical=canonical_of(case),
+        gate=assess_gate(assessment, problems, auth=decision.requirement),
+        authentication=decision,
     )
 
 
@@ -367,6 +606,29 @@ def _failed(problems: Sequence[ConversionProblem], index: int) -> bool:
         and (problem.path == prefix or problem.path.startswith(f"{prefix}."))
         for problem in problems
     )
+
+
+#: Claims the *service* engine checks and the vendored local one does not, with
+#: what an operator can do about it. Read from the registry rather than listed,
+#: so a claim that becomes executable stops producing this advice.
+_ENGINE_ADVICE: dict[Claim, str] = {}
+
+
+def _build_engine_advice() -> None:
+    """Fill `_ENGINE_ADVICE` from the registry, once, at import."""
+    from app.contracts.assertions import SERVICE_ENGINE_NAME, executable_by
+    from app.testgen.phase2.capabilities import CLAIM_ASSERTIONS
+
+    runnable = executable_by(SERVICE_ENGINE_NAME)
+    for claim, assertion in CLAIM_ASSERTIONS.items():
+        if assertion in runnable:
+            _ENGINE_ADVICE[claim] = (
+                f"The Phase 2 service engine evaluates {assertion!r}, so running "
+                "this project in `http` execution mode would check it."
+            )
+
+
+_build_engine_advice()
 
 
 #: The problem path for a case-level outcome that no assertion can express.
@@ -549,16 +811,22 @@ def _convert_step(
         ]
 
     selector: str | None = None
+    resolved: Target | None = None
     refs: tuple[str, ...] = value_refs
     # The step's warrant is its *target's*, and a step with no target has none
     # of its own - `goto` is the exception and sets it from the URL.
     modality = EvidenceModality.INFERRED
+    strategy = ""
     if support.accepts_target:
         resolved = context.target(locator)
         if resolved is not None:
             selector = resolved.selector
             refs = refs or resolved.refs
             modality = resolved.locator.modality
+            # Which ground the selector was written from, carried so a reviewer
+            # can tell a role-and-name target from an id one without re-deriving
+            # it. Reported beside the artifact, never inside it.
+            strategy = resolved.locator.strategy
         elif support.value_or_target and value is None:
             return (), [
                 context.problem(
@@ -681,6 +949,10 @@ def _convert_step(
             )
         ]
 
+    if resolved is not None and support.accepts_target:
+        # What this step acts on, for the authentication classification. The
+        # control is already resolved here and nowhere else knows it.
+        context.acts_on(resolved.locator, typed=support.needs_value and bool(value))
     return (
         Phase2Step(
             action=support.action,
@@ -688,6 +960,8 @@ def _convert_step(
             value=value if support.accepts_value else None,
             source_refs=refs,
             modality=modality,
+            strategy=strategy,
+            screen_id=context.step_screen_id,
         ),
     ), []
 
@@ -825,7 +1099,11 @@ def _declared_or_spoken(step: QATestStep, context: _Context) -> tuple[Locator | 
     control only in its action.
     """
     if step.target is not None:
-        return context.locators.declared(step.target)
+        # **This screen's controls, and no other screen's.** A step is performed
+        # on a screen; a control the case cannot reach answering to its target
+        # is a step acting on the wrong element, and the miss is reported with
+        # the screen that does declare the name.
+        return context.locators.declared(step.target, scoped_only=True)
 
     found, ambiguous = context.locators.in_prose(step.action)
     if found is not None or ambiguous:
@@ -890,6 +1168,7 @@ def _convert_form_entry(
                 )
             )
             continue
+        context.acts_on(resolved.locator, typed=True)
         steps.append(
             Phase2Step(
                 action=action,
@@ -897,6 +1176,8 @@ def _convert_form_entry(
                 value=value,
                 source_refs=resolved.refs,
                 modality=resolved.locator.modality,
+                strategy=resolved.locator.strategy,
+                screen_id=context.step_screen_id,
             )
         )
 
@@ -922,6 +1203,10 @@ def _convert_outcome(
     refs = tuple(segment.segment_id for segment in context.segments)
     found: list[Phase2Expectation] = []
     problems: list[ConversionProblem] = []
+    #: Claims this case made that the target engine has no assertion for.
+    #: Collected across every reading and reported once each, because the same
+    #: gap stated twice is one gap.
+    unsupported: list[Claim] = []
 
     # The canonical assertions first, where the case states them: each is one
     # checkable claim, which is what this layer wants, instead of one sentence
@@ -929,8 +1214,22 @@ def _convert_outcome(
     # statement an older case has, and a case with assertions may still name a
     # destination only in its outcome.
     for index, declared in enumerate(context.case.assertions):
-        expressed = _express(read_outcome(declared.assertion), context, refs, found)
+        expressed = _express(
+            read_outcome(declared.assertion, declared=declared.verification_method),
+            context,
+            refs,
+            found,
+            unsupported,
+        )
         if not expressed:
+            if read_verification_method(declared.verification_method) is (
+                VerificationMethod.MANUAL
+            ):
+                # The author said a person performs this check. Deriving an
+                # automated assertion would report a check nobody asked for as
+                # performed; reporting a capability gap would blame the runner
+                # for declining to automate what was never meant to be.
+                continue
             problems.append(
                 context.problem(
                     ProblemKind.UNSUPPORTED_CAPABILITY,
@@ -947,7 +1246,25 @@ def _convert_outcome(
     # always opens with `expected_result`, so an older case is read exactly as
     # it was, and a case that states two outcomes gets both checked.
     for outcome in context.case.expected_results:
-        _express(read_outcome(outcome), context, refs, found)
+        _express(read_outcome(outcome), context, refs, found, unsupported)
+
+    # **Every claim the engine cannot check, named with the engine.** Reported
+    # whether or not something else was expressed: a case whose state claim
+    # went unchecked has not verified what it says it verifies, and the gate
+    # must see that rather than a `READY` earned by its other assertion.
+    for claim in unsupported:
+        problems.append(
+            context.problem(
+                ProblemKind.UNSUPPORTED_CAPABILITY,
+                _OUTCOME_PATH,
+                f"this case claims {claim.value!r}, and the "
+                f"{context.runner.engine!r} execution engine evaluates no "
+                "assertion that expresses it. Nothing weaker is emitted in its "
+                "place: an assertion that holds whether or not the claim is "
+                "true would report a check nobody made. "
+                f"{_ENGINE_ADVICE.get(claim, '')}".strip(),
+            )
+        )
 
     if found:
         return found, problems
@@ -976,6 +1293,7 @@ def _express(
     context: _Context,
     refs: tuple[str, ...],
     into: list[Phase2Expectation],
+    unsupported: list[Claim] | None = None,
 ) -> list[Phase2Expectation]:
     """Every assertion this runner can make from one reading, appended to `into`.
 
@@ -989,6 +1307,12 @@ def _express(
     for claim, value, locator, value_refs in _claims_in(reading, context):
         support = context.runner.checks(claim)
         if support is None:
+            # **The engine cannot check this, and that is a finding.** Dropping
+            # it silently is how "the checkbox is checked" became an assertion
+            # that the checkbox is visible: the claim was read correctly and
+            # then disappeared. The caller turns this into a reported gap.
+            if unsupported is not None and claim not in unsupported:
+                unsupported.append(claim)
             continue
         target = context.target(locator)
         if support.needs_target and target is None:
@@ -999,7 +1323,9 @@ def _express(
             type=support.assertion,
             value=value if support.needs_value else "",
             selector=target.selector if target is not None else None,
+            strategy=target.locator.strategy if target is not None else "",
             source_refs=refs,
+            screen_id=context.outcome_screen_id,
             # **Both halves, and the weaker of them.** A `text_contains` is a
             # claim that a string is rendered; its warrant is the warrant for
             # the string, not for the element it is scoped to. An assertion
@@ -1043,20 +1369,59 @@ def _claims_in(
     """
     claims: list[tuple[Claim, str, Locator | None, tuple[str, ...]]] = []
 
+    if reading.human_only:
+        # Declared a human check. Nothing is derived - see `VerificationMethod`.
+        return claims
+
     if reading.quoted is not None:
-        locator = context.locators.exactly(reading.quoted) if reading.about_visibility else None
+        locator = context.claim_locators.exactly(reading.quoted) if reading.about_state else None
         if locator is not None:
             claims.append((reading.visibility_claim(), reading.quoted, locator, ()))
         else:
             # No control of that name: the text claim, which is what the
             # sentence says either way. A weaker true claim beats a vacuous one.
             claims.append((reading.text_claim(), reading.quoted, None, ()))
+    else:
+        # **No quotation marks, but the assertion said what it checks.** The
+        # literal is taken from the *recording*, never from the sentence, so
+        # what gets asserted is a string a browser was observed to render. A
+        # sentence that names nothing recorded still produces no claim.
+        grounded = (
+            context.evidence.observed_phrase_in(reading.text)
+            if (reading.about_text or reading.about_state or reading.claims_title)
+            else None
+        )
+        if grounded is not None:
+            literal, value_refs = grounded
+            locator = context.claim_locators.exactly(literal) if reading.about_state else None
+            if locator is not None:
+                claims.append((reading.visibility_claim(), literal, locator, value_refs))
+            else:
+                claims.append((reading.text_claim(), literal, None, value_refs))
+        elif reading.about_state:
+            # **A project with no capture still declares its elements.** Nothing
+            # was *recorded*, so `observed_phrase_in` finds nothing - but the
+            # approved flow names this screen's controls, a reviewer signed
+            # them off, and a claim that one of them is visible is a claim
+            # about something the source establishes. The locator carries its
+            # own weaker warrant (`document_specified`), so the assertion is
+            # emitted qualified rather than as an observation: see
+            # `Phase2Expectation.modality`. Without this a document-sourced
+            # project could state no element-state outcome at all, and the
+            # contract would differ by evidence kind.
+            declared, ambiguous = context.claim_locators.in_prose(reading.text)
+            # The same floor `observed_phrase_in` keeps, and for the same
+            # reason: a control named "On" or "Go" appears inside ordinary
+            # sentences, and grounding a visibility claim on that coincidence
+            # asserts something nobody meant.
+            if declared is not None and not ambiguous and len(declared.name.strip()) >= 3:
+                claims.append((reading.visibility_claim(), declared.name, declared, declared.refs))
 
     if reading.denies_dialog:
         claims.append((Claim.NO_DIALOG, "", None, ()))
 
     destination = context.evidence.destination_in(reading.text)
-    if destination is not None and (reading.claims_location or reading.denies_navigation):
+    if destination is not None and (reading.about_location or reading.denies_navigation):
         claims.append((reading.location_claim(), destination[0], None, destination[1]))
 
     return claims

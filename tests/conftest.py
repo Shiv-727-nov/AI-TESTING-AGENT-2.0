@@ -219,3 +219,63 @@ def ledger_scopes_cleaned(db_engine: sa.Engine) -> Iterator[None]:
             new_held = set(connection.execute(sa.select(held.c.id)).scalars()) - held_before
             if new_held:
                 connection.execute(sa.delete(held).where(held.c.id.in_(new_held)))
+
+
+@pytest.fixture(scope="module")
+def demo_site() -> Iterator[str]:
+    """A real, local website for the walkthrough tests to walk through.
+
+    Serves `tests.walkthrough_site`'s four pages on loopback and yields the base
+    URL, e.g. `http://127.0.0.1:54321`. Module-scoped: starting a server is
+    cheap but not free, and every test in a walkthrough module wants the same
+    one. Nothing starts unless a test asks for it.
+
+    It lives here rather than beside the pages because importing a fixture into
+    a test module makes every test that names it a redefinition of the imported
+    symbol; asking for it by parameter name does not.
+    """
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    from tests.walkthrough_site import SiteHandler
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
+    thread = threading.Thread(target=server.serve_forever, name="demo-site", daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    try:
+        yield f"http://{host}:{port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def demo_app() -> Iterator[str]:
+    """A local application with a sign-in, for end-to-end execution tests.
+
+    Serves `tests.demo_app` on loopback and yields the base URL. Module-scoped
+    for the same reason `demo_site` is: starting a server is cheap but not
+    free, and every test in a module wants the same one.
+
+    Separate from `demo_site` on purpose. That one exists to be *walked
+    through*; this one exists to be *executed against*, which needs a page
+    that is unreachable without a session and controls addressable by each of
+    the locator strategies in turn.
+    """
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    from tests.demo_app import DemoAppHandler
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), DemoAppHandler)
+    thread = threading.Thread(target=server.serve_forever, name="demo-app", daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    try:
+        yield f"http://{host}:{port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

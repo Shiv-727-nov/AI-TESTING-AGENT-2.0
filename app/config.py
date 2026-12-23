@@ -1705,6 +1705,75 @@ class Settings(BaseSettings):
         ),
     )
 
+    # --- Walkthrough capture (Phase 1 ingestion) ---
+    # A live browser a person drives so the application can be *shown*, recorded
+    # as source evidence. Not Phase 2 execution, which drives a browser to check
+    # an approved case: these settings bound operator sessions, not runs. The
+    # SSRF rules above are shared deliberately - a browser launched at a URL is
+    # a request from inside the network whichever feature asked for it.
+    walkthrough_evidence_dir: str = Field(
+        default="storage/walkthrough-evidence",
+        description=(
+            "Where review screenshots for a walkthrough are written, one folder "
+            "per session. Deliberately separate from EXECUTION_EVIDENCE_DIR: "
+            "these are for a human reviewing a recording, not proof of a verdict."
+        ),
+    )
+    walkthrough_idle_timeout_seconds: float = Field(
+        default=900.0,
+        gt=0,
+        description=(
+            "Close a walkthrough's browser after this long with nothing "
+            "observed and no navigation. A recording left open holds a real "
+            "browser on the host; an explicit pause does not count as idle."
+        ),
+    )
+    walkthrough_max_duration_seconds: float = Field(
+        default=3600.0,
+        gt=0,
+        description=(
+            "The hard limit on one walkthrough, counted from when recording "
+            "begins rather than from the launch request, so a slow browser "
+            "start is not charged to the operator. Collects a session that was "
+            "paused and forgotten, which the idle timeout deliberately will not."
+        ),
+    )
+    # --- Authenticated execution ---
+    # Where a signed-in browser session is kept, and how long one is reused.
+    # The credentials themselves are NEVER settings: they are read straight
+    # from the environment by `app.execution.auth`, so no settings model, no
+    # request body and no log can carry one. See that module's header.
+    auth_state_dir: str = Field(
+        default="storage/auth-state",
+        description=(
+            "Where Playwright storage state (the cookies that ARE a signed-in "
+            "session) is written, one file per profile. As sensitive as the "
+            "password; git-ignored, and outside the source tree."
+        ),
+    )
+    auth_state_max_age_seconds: float = Field(
+        default=43200.0,
+        gt=0,
+        description=(
+            "How long a saved session is reused before it is re-established. "
+            "Freshness is not validity - a session is still verified against "
+            "the provider before a protected case runs - so this only bounds "
+            "how stale a candidate may be. Twelve hours by default."
+        ),
+    )
+
+    walkthrough_max_sessions: int = Field(
+        default=2,
+        ge=1,
+        le=16,
+        description=(
+            "How many walkthroughs may record at once on this host. Each is a "
+            "real browser, so an endpoint that launches them without a bound is "
+            "a denial-of-service primitive. One per project is enforced "
+            "separately and always."
+        ),
+    )
+
     # --- Demo API ---
     # The /demo walkthrough router (M1 + M2). It writes to the database and,
     # until the authenticated project API replaces it, is how projects are

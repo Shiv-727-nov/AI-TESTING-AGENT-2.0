@@ -870,6 +870,62 @@ def _perform_located(page, step, spec, el, meta, timeout_ms, action):  # noqa: A
     )
 
 
+#: Assertions answered by reading one property of a resolved element. Grouped
+#: so the resolve-and-report half is written once: every one of them needs the
+#: element, and an assertion that silently skipped resolving it would be
+#: asserting about the whole document.
+_STATE_ASSERTIONS = frozenset({
+    AssertionType.ELEMENT_ENABLED.value,
+    AssertionType.ELEMENT_DISABLED.value,
+    AssertionType.ELEMENT_ATTACHED.value,
+    AssertionType.ELEMENT_DETACHED.value,
+    AssertionType.ELEMENT_CHECKED.value,
+    AssertionType.ELEMENT_UNCHECKED.value,
+    AssertionType.ELEMENT_FOCUSED.value,
+    AssertionType.INPUT_VALUE.value,
+    AssertionType.SELECTED_OPTION.value,
+})
+
+
+def _element_state(el: Any, atype: str, val_str: str) -> Tuple[Any, Any]:
+    """`(actual, expected)` for one element-state assertion.
+
+    Returned as a pair rather than a boolean so the failure message can say
+    what the page held, which is the difference between "this failed" and a
+    diagnosis somebody can act on.
+    """
+    if atype == AssertionType.ELEMENT_ENABLED.value:
+        return el.is_enabled(), True
+    if atype == AssertionType.ELEMENT_DISABLED.value:
+        return el.is_enabled(), False
+    if atype == AssertionType.ELEMENT_CHECKED.value:
+        return el.is_checked(), True
+    if atype == AssertionType.ELEMENT_UNCHECKED.value:
+        return el.is_checked(), False
+    if atype == AssertionType.ELEMENT_FOCUSED.value:
+        return bool(el.evaluate("node => node === document.activeElement")), True
+    if atype == AssertionType.INPUT_VALUE.value:
+        return (el.input_value() or "").strip(), val_str.strip()
+    if atype == AssertionType.SELECTED_OPTION.value:
+        # Either the option's value or its visible label: a case says "India"
+        # and the markup may carry `value="IN"`, and refusing one of the two
+        # would make the assertion depend on markup the evidence never saw.
+        value = (el.input_value() or "").strip()
+        if value == val_str.strip():
+            return value, val_str.strip()
+        label = (
+            el.evaluate("node => node.selectedOptions ? (node.selectedOptions[0] || {}).label : ''")
+            or ""
+        ).strip()
+        return (label or value), val_str.strip()
+    # `element_attached` is answered by resolving at all, so it never reaches
+    # here; anything else is a programming error rather than a test failure.
+    raise ClassifiedExecutionError(
+        f"Unsupported assertion type '{atype}'.",
+        FailureClassification.UNSUPPORTED_TEST,
+    )
+
+
 def _execute_assertion(
     page: Page,
     idx: int,
@@ -1029,6 +1085,77 @@ def _execute_assertion(
         if str(actual_attr) != val_str:
             raise ClassifiedExecutionError(
                 f"Assertion failed [attribute_equals]: {ast.attribute}='{actual_attr}' != '{val_str}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.TITLE_EQUALS.value:
+        curr_title = (page.title() or "").strip()
+        if curr_title != val_str.strip():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [title_equals]: expected '{val_str}', actual '{curr_title}'",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    # --- element state ------------------------------------------------------
+    #
+    # Each of these resolves the element the same way `element_visible` does
+    # and then reads one property of it. They exist because the alternative
+    # was expressing a state claim as the nearest assertion that *was*
+    # available: a case stating "the checkbox is checked" became
+    # `element_visible` on the checkbox, which holds whether or not it is
+    # checked. See `app/contracts/assertions.py` in the Phase 1 backend.
+    if atype in _STATE_ASSERTIONS:
+        if not ast.target or not ast.target.has_any_signal():
+            raise ClassifiedExecutionError(
+                f"Assertion failed [{atype}]: missing target locator.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        want_attached = atype != AssertionType.ELEMENT_DETACHED.value
+        if atype == AssertionType.ELEMENT_DETACHED.value:
+            try:
+                resolve_locator(page, ast.target, timeout_ms=1500, require_visible=False)
+            except ClassifiedExecutionError as exc:
+                if exc.classification == FailureClassification.LOCATOR_FAILURE:
+                    return res
+                raise
+            raise ClassifiedExecutionError(
+                "Assertion failed [element_detached]: the element is still in the DOM.",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        el, strat, _ = resolve_locator(
+            page, ast.target, timeout_ms=timeout_ms, require_visible=False
+        )
+        res["locator_strategy"] = strat
+        if atype == AssertionType.ELEMENT_ATTACHED.value and want_attached:
+            return res
+        actual, expected = _element_state(el, atype, val_str)
+        if actual != expected:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [{atype}]: expected {expected!r}, actual {actual!r}",
+                FailureClassification.ASSERTION_FAILURE,
+            )
+        return res
+
+    if atype == AssertionType.ELEMENT_COUNT.value:
+        if not ast.target or not ast.target.primary:
+            raise ClassifiedExecutionError(
+                "Assertion failed [element_count]: needs a primary selector to count.",
+                FailureClassification.TEST_CASE_ERROR,
+            )
+        try:
+            wanted = int(str(val_str).strip())
+        except ValueError:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [element_count]: '{val_str}' is not a whole number.",
+                FailureClassification.TEST_CASE_ERROR,
+            ) from None
+        actual_count = page.locator(ast.target.primary).count()
+        if actual_count != wanted:
+            raise ClassifiedExecutionError(
+                f"Assertion failed [element_count]: expected {wanted}, found {actual_count} "
+                f"matching '{ast.target.primary}'",
                 FailureClassification.ASSERTION_FAILURE,
             )
         return res

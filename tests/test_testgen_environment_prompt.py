@@ -286,7 +286,7 @@ def test_the_rule_is_present_even_without_a_contract(
     prompt = built(flow, segments)
 
     assert "A TEST ENVIRONMENT section, where given" in prompt.system
-    assert PROMPT_VERSION == 22
+    assert PROMPT_VERSION == 24
 
 
 # --- the contract does not disturb anything else ----------------------------------

@@ -14,6 +14,7 @@ from app.api.v1.flow import router as flow_router
 from app.api.v1.review import router as review_router
 from app.api.v1.tests import router as tests_router
 from app.api.v1.tests_review import router as tests_review_router
+from app.api.v1.walkthrough import router as walkthrough_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(budget_router)
@@ -23,5 +24,6 @@ api_router.include_router(flow_router)
 api_router.include_router(review_router)
 api_router.include_router(tests_router)
 api_router.include_router(tests_review_router)
+api_router.include_router(walkthrough_router)
 
 __all__ = ["api_router"]

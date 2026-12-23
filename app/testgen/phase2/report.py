@@ -30,6 +30,7 @@ from typing import Any
 from app.schemas.testing import QATestCase
 from app.testgen.phase2.artifact import Phase2Case
 from app.testgen.phase2.capabilities import RunnerProfile
+from app.testgen.phase2.gate import GateResult, ReadinessStatus, assess_gate
 from app.testgen.phase2.problems import REDACTED, SENSITIVE_VALUE, ConversionProblem
 from app.testgen.phase2.readiness import Assessment, Readiness
 
@@ -159,10 +160,32 @@ class CaseOutcome:
     case: Phase2Case | None = None
     problems: tuple[ConversionProblem, ...] = ()
     canonical: Mapping[str, Any] = field(default_factory=dict)
+    #: What an operator must do before this case can run, and why. Derived
+    #: from `assessment` and `problems` and adding nothing of its own, so the
+    #: two can never disagree - see `app.testgen.phase2.gate`.
+    gate: GateResult | None = None
+    #: Which authentication shape this case is, which signal decided it, and
+    #: what that signal was. Carried so a `NEEDS_AUTH` can be audited: the
+    #: previous classifier gave no account of itself beyond the word it had
+    #: matched, and a reviewer could not tell a declaration from a guess.
+    #: `None` for an outcome built before the decision existed.
+    authentication: Any = None
 
     @property
     def readiness(self) -> Readiness:
         return self.assessment.readiness
+
+    @property
+    def gate_status(self) -> ReadinessStatus:
+        """The operator-facing status, assessed on demand when it was not supplied.
+
+        Assessing here rather than requiring it at construction keeps every
+        existing caller - and every test that builds an outcome directly -
+        working, while making the status available wherever an outcome is.
+        """
+        if self.gate is not None:
+            return self.gate.status
+        return assess_gate(self.assessment, self.problems).status
 
     @property
     def export_tier(self) -> ExportTier | None:
@@ -178,6 +201,21 @@ class CaseOutcome:
     def exported_in(self, tier: ExportTier) -> bool:
         return self.case is not None and self.readiness in tier.readinesses
 
+    def dispatchable_in(self, tier: ExportTier) -> bool:
+        """Whether this case may be sent to a browser in `tier`.
+
+        **Export and dispatch are different questions.** An artifact a human
+        downloads may legitimately contain a case that is not ready to run -
+        that is how a reviewer sees what is missing. Dispatching one is how a
+        signed-out run reports a locator failure against a page it was never
+        going to reach.
+
+        So this is `exported_in` *and* a gate status that does not block. Every
+        execution path asks this rather than deciding for itself, which is what
+        makes the gate a condition rather than a label.
+        """
+        return self.exported_in(tier) and not self.gate_status.blocks_dispatch
+
     @property
     def unresolved(self) -> tuple[ConversionProblem, ...]:
         """The gaps that remain even where the case can still run."""
@@ -188,6 +226,11 @@ class CaseOutcome:
             "test_id": self.test_id,
             "status": self.status.value,
             "readiness": self.readiness.value,
+            "execution_readiness": (
+                self.gate.to_dict()
+                if self.gate is not None
+                else assess_gate(self.assessment, self.problems).to_dict()
+            ),
             "export_tier": self.export_tier.value if self.export_tier else None,
             "exported": self.exported_in(tier),
             "canonical": dict(self.canonical),
@@ -217,6 +260,14 @@ def _evidence_of(case: Phase2Case | None) -> dict[str, Any] | None:
         "url_origin": case.url_origin,
         "steps": [list(step.source_refs) for step in case.steps],
         "expected": [list(expectation.source_refs) for expectation in case.expected],
+        #: **How each selector was written**, which the segment ids do not say.
+        #: `role_name` and `dom_id` can rest on the same recording and are not
+        #: equally durable, and a reviewer deciding whether to trust a case
+        #: wants to know which it got. Empty where a part needs no target.
+        "locator_strategy": {
+            "steps": [step.strategy for step in case.steps],
+            "expected": [expectation.strategy for expectation in case.expected],
+        },
         #: **What kind of evidence each part rests on**, not just which
         #: segments carry it. `seg_004` says where to look; it does not say
         #: whether that segment is a recording of the application or a
@@ -272,6 +323,17 @@ class ConversionReport:
         counts = {status.value: 0 for status in ConversionStatus}
         for outcome in self.outcomes:
             counts[outcome.status.value] += 1
+        return counts
+
+    def gate_counts(self) -> dict[str, int]:
+        """How many cases sit in each execution-readiness status.
+
+        Every status is present even at zero, so a reader can tell "none need
+        authentication" from "authentication was never assessed".
+        """
+        counts = {status.value: 0 for status in ReadinessStatus}
+        for outcome in self.outcomes:
+            counts[outcome.gate_status.value] += 1
         return counts
 
     def readiness_counts(self) -> dict[str, int]:

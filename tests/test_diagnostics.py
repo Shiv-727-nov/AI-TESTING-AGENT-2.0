@@ -190,6 +190,63 @@ def test_a_bare_permission_refusal_does_not_claim_a_credential_problem() -> None
     assert "credential" not in result.summary.lower()
 
 
+def test_depleted_credits_are_not_reported_as_retryable() -> None:
+    """The 2026-12-21 failure: a billing refusal told the operator to retry.
+
+    A reconstruction was refused with **402 `RESOURCE_EXHAUSTED`** and
+    `Your prepayment credits are depleted`. `RESOURCE_EXHAUSTED` is in
+    `_RETRYABLE_STATUSES` — correctly, because it is also the rate-limit
+    status — so the retryable branch claimed `retryable: true` and advised
+    "wait and send the same request again; nothing about it needs to change".
+
+    Waiting does not restore a depleted balance. `app.llm.provider_auth` had
+    already classified the refusal as `billing_blocked`, which carries accurate
+    guidance in `_AUTH_GUIDANCE`, and that verdict was being discarded by a
+    status-code check further up. The cause now outranks the status.
+    """
+    result = diagnose(
+        llm_error_from(
+            code=402,
+            status="RESOURCE_EXHAUSTED",
+            body=body_saying(
+                "Your prepayment credits are depleted. Please go to AI Studio at "
+                "https://aistudio.google.com/projects to manage your project and billing.",
+                code=402,
+                status="RESOURCE_EXHAUSTED",
+            ),
+        )
+    )
+
+    assert result.evidence["rejection_cause"] == "billing_blocked"
+    assert result.evidence["auth_failure"] is False, "the credential is not implicated"
+    assert not result.retryable, "a depleted balance is not restored by waiting"
+    assert not result.repairable
+
+    guidance = " ".join(result.remediation).lower()
+    assert "wait and send the same request again" not in guidance
+    assert "billing" in guidance or "spending limit" in guidance
+
+
+def test_a_rate_limit_is_still_retryable() -> None:
+    """The fix must not make every `RESOURCE_EXHAUSTED` permanent.
+
+    The status genuinely does mean "slow down" when the cause is a rate limit,
+    and that case has to keep its retry.
+    """
+    result = diagnose(
+        llm_error_from(
+            code=429,
+            status="RESOURCE_EXHAUSTED",
+            body=body_saying(
+                "Quota exceeded: requests per minute.", code=429, status="RESOURCE_EXHAUSTED"
+            ),
+        )
+    )
+
+    assert result.retryable, "a rate limit is the retryable case this branch is for"
+    assert result.kind is FailureKind.RETRYABLE_PROVIDER
+
+
 def test_a_spend_cap_refusal_sends_the_operator_to_the_spending_limit() -> None:
     """The failure this work came from, as the operator sees it.
 

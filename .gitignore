@@ -35,6 +35,11 @@ storage/uploads/*
 # walkthrough captures are ignored below.
 storage/execution-evidence/
 
+# Authenticated browser sessions (`AUTH_STATE_DIR`). Playwright storage state
+# is cookies and local storage: it IS the signed-in session, so it is exactly
+# as sensitive as the password that produced it and must never be committed.
+storage/auth-state/
+
 # Walkthrough captures written by `python -m app.walkthrough.record`. They are
 # recordings of a real application, so they can contain page text and URLs from
 # whatever was walked through, and they belong to whoever recorded them.

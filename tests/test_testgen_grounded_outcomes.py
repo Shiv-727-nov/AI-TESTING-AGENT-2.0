@@ -414,7 +414,7 @@ def test_the_prompt_still_fits_its_size_budget() -> None:
     `tests/test_testgen_both_kinds.py` carries the full reckoning; this guard
     tracks the same number so neither can drift alone.
     """
-    assert len(SYSTEM_PROMPT) < 20_200
+    assert len(SYSTEM_PROMPT) < 21_800
 
 
 # --- 4. the warning reaches production ----------------------------------------

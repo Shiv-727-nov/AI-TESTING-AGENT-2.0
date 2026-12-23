@@ -47,9 +47,11 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.failures import as_http_error
+from app.config import get_settings
 from app.core.auth import acting_as
 from app.core.errors import AppError, NotFoundError
 from app.db import get_db
+from app.execution.configuration import resolve_settings
 from app.execution.records import latest_execution_statuses
 from app.execution.target import resolve_target
 from app.models import Document as DocumentRow
@@ -60,6 +62,7 @@ from app.schemas.source import SourceSegment as SourceSegmentSchema
 from app.testgen.approval_service import TestSuiteApprovalService
 from app.testgen.export import MEDIA_TYPE, build_workbook, export_filename
 from app.testgen.phase2 import ExportTier, convert_suite
+from app.testgen.phase2.export_contract import export_suite
 from app.testgen.quality import review_warnings
 from app.testgen.review_service import TestSuiteReviewService
 from app.testgen.schemas import (
@@ -322,7 +325,13 @@ def export_phase2_runner_input(
     # the artifact a reviewer downloads cannot name a different URL from the
     # one a run would use.
     target = resolve_target(db, project_id=project_id)
-    report = convert_suite(approved.test_suite, flow, segments, fallback_target=target.fallback)
+    report = convert_suite(
+        approved.test_suite,
+        flow,
+        segments,
+        fallback_target=target.fallback,
+        policy=resolve_settings(db, project_id=project_id, settings=get_settings()).authentication,
+    )
 
     if download:
         suffix = "-with-exploratory" if include_exploratory else ""
@@ -345,6 +354,75 @@ def export_phase2_runner_input(
         ),
         media_type="application/json",
     )
+
+
+@router.get(
+    "/projects/{project_id}/tests/execution-export",
+    summary="The approved suite in the execution-export shape",
+    responses={
+        200: {"description": "Every QA case with its locators, assertions and readiness."},
+        404: {"description": "No such project, or no approved test suite."},
+    },
+)
+def test_suite_execution_export(
+    project_id: UUID,
+    db: DbSession,
+    service: ApprovalService,
+    download: bool = False,
+) -> Response:
+    """Every case as one object, with every field an executor needs.
+
+    **Why this exists.** Three artifacts were each a different true shape, and
+    a reader who wanted "the test case" got whichever they downloaded: the
+    canonical suite is the *authoring* contract and carries prose actions and a
+    control's name, the runner payload carries only keys the runner reads, and
+    the conversion report splits both across four blocks. The JSON this screen
+    offered served the first, so every exported case appeared to have no URL,
+    no selector and no typed assertion - because by design it does not.
+
+    This is the fourth shape and the one an executor consumes. It is built from
+    the same `convert_suite` call the dispatch makes, with the same
+    authentication policy and the same resolved target, so an exported case and
+    the case a run would dispatch cannot differ.
+
+    **Every case is present, whatever its readiness.** A `NEEDS_LOCATOR` case
+    is exported with its steps and an empty selector on the step that has none,
+    plus `missing_execution_fields` naming it - a consumer must be able to see
+    *what* is missing, which it cannot do if unconverted cases are omitted or
+    shaped differently. `executable` is the gate's own verdict, so nothing here
+    invites a run the gate refuses.
+    """
+    try:
+        approved = service.approved_suite(db, project_id=project_id, require_live_flow=True)
+        flow = _require_pinned_flow(db, approved)
+        segments = _project_segments(db, project_id)
+    except AppError as exc:
+        raise as_http_error(exc, diagnose=False) from exc
+
+    target = resolve_target(db, project_id=project_id)
+    report = convert_suite(
+        approved.test_suite,
+        flow,
+        segments,
+        fallback_target=target.fallback,
+        policy=resolve_settings(db, project_id=project_id, settings=get_settings()).authentication,
+    )
+    payload = export_suite(
+        report,
+        developer_cases=approved.test_suite.developer,
+        project_id=str(project_id),
+        suite_version_no=approved.version_no,
+        flow_version_no=approved.flow_version_no,
+    )
+
+    if download:
+        filename = f"execution-tests-v{approved.version_no}.json"
+        return Response(
+            content=json.dumps(payload, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    return Response(content=json.dumps(payload, indent=2), media_type="application/json")
 
 
 @router.get(
@@ -416,6 +494,9 @@ def test_suite_report(
             flow,
             segments,
             fallback_target=resolve_target(db, project_id=project_id).fallback,
+            policy=resolve_settings(
+                db, project_id=project_id, settings=get_settings()
+            ).authentication,
         ),
         project_name=project_name,
         suite_version_no=approved.version_no,

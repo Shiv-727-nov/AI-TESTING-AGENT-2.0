@@ -61,6 +61,7 @@ from app.schemas.enums import SourceConfidence
 from app.schemas.flow import Flow
 from app.schemas.source import SourceRef, SourceSegment
 from app.testgen.environment import EnvironmentContract
+from app.testgen.targets import addressable_controls, render_addressable_controls
 
 #: Bumped whenever `SYSTEM_PROMPT` or the rendering format changes, so a stored
 #: test suite can be traced to the prompt that produced it (via
@@ -300,7 +301,7 @@ from app.testgen.environment import EnvironmentContract
 #: `environment_segment_ids` records which segments the section quoted, so a run
 #: that had no contract to send stays distinguishable from one that did at the
 #: same version.
-PROMPT_VERSION = 22
+PROMPT_VERSION = 24
 
 #: Largest number of segments allowed in one generation. The caller may
 #: override it; `app.testgen.service` wires this to `Settings.testgen_max_segments`
@@ -772,16 +773,20 @@ dialog is not proof of what it did. Make the stronger claim separately.
 segment `inferred` with an `inference_reason`. An honestly unverifiable \
 outcome is a usable case; a confident paraphrase is not.\
 28. **Three structured fields, filled only from evidence.**
-   * `target` on a step: the control it acts on, named as the APPROVED \
-FLOW labels it. Where the flow has no such element, describe the control \
-the scenario establishes - "the Name field in the order dialog" - and \
-nothing more. **Never a CSS selector, an XPath or an invented \
-identifier**: whether a target can be found is decided later by looking \
-for it, and a guess would be a selector nobody verified. Null for a step \
-that acts on nothing in particular.
+   * `target` on a step: the control it acts on. **Where an ADDRESSABLE \
+CONTROLS section is given, copy the name from it verbatim** - it is the \
+closed set of controls the evidence recorded, and a target outside it \
+resolves to nothing. With no such section, name the control as the APPROVED \
+FLOW labels it, or describe the one the scenario establishes - "the Name \
+field in the order dialog". **Never a CSS selector, an XPath or an invented \
+identifier**: `search-input` and `shorts_nav` are inventions, not names. \
+Null for a step that acts on nothing in particular.
    * `assertions`: the checkable parts of `expected_result`, one object \
 each, with `verification_method` saying how it is checked - UI text, URL, \
-element state, API response, stored data, or manual. Two claims in one \
+element state, API response, stored data, or manual. **An `element state` \
+assertion names the state**: checked, unchecked, enabled, disabled, focused, \
+its value, or visible. "The checkbox is correct" names none, and a state the \
+sentence does not name is one nothing can check. Two claims in one \
 outcome are two assertions. **Every case needs at least one, and a case \
 with none is rejected.** Never invent a check to fill it: if the evidence \
 cannot establish the outcome, the case is `exploratory` and says so in \
@@ -832,7 +837,24 @@ other category the source actually supports - and none that it does not. \
 A value in `test_data.values` may be any JSON type: a number, a boolean, \
 null, an array or a nested object, whichever the data really is. And if \
 the information does not let you estimate a likelihood, say so in the \
-risk rationale rather than picking one.\
+risk rationale rather than picking one.
+31. **Say when a case runs signed in, in `preconditions` and nowhere else.** \
+A case that only means anything for an authenticated user states it there as \
+its own entry, in those words: "The user is signed in" - never implied by the \
+screen, never merged into another precondition, and **never left to the title \
+or the objective, which are not read for this**. One that needs a session and \
+does not say so is run signed out, fails to find what it names, and is \
+reported as the application being broken. Name the role where the source \
+establishes one. A case that *performs* a sign-in needs no such precondition \
+and must not claim one: entering credentials is what it is testing. A case \
+that works signed out says nothing, which is the common answer.
+32. **Write the outcome about the screen the case ends on.** The expected \
+result is checked after every step has run, so a case whose steps navigate is \
+describing the destination, not the screen it started on. Name what the \
+*destination* shows - its heading, its URL, a control the ADDRESSABLE CONTROLS \
+section lists under that screen. A case that clicks a link and then asserts \
+that the link is still visible has asserted something the application is right \
+to contradict.\
 """
 
 
@@ -1094,6 +1116,8 @@ def _render_context(context: PromptContext) -> str:
 #: The heading the directive segments are rendered under, and the contract that
 #: goes with it. Named so a test can assert the section is absent rather than
 #: matching on prose that may be reworded.
+CONTROLS_HEADING = "ADDRESSABLE CONTROLS"
+
 DIRECTIVES_HEADING = "TEST-GENERATION DIRECTIVES"
 
 #: Evidence the suite is expected to exercise and currently does not. Rendered
@@ -1363,6 +1387,10 @@ def build_test_suite_prompt(
 
     ordered = order_segments(segments)
     ordered_directives = order_segments(directives)
+    # From the same `EvidenceIndex` the conversion resolves targets against, so
+    # the names offered here are exactly the names that can be resolved later.
+    # See `app.testgen.targets`.
+    controls = addressable_controls(ordered)
     # The flow's own rendering shows only what the flow cites, so the citable
     # set used there stays the evidence set. A directive is citable by a *case*,
     # which is `TestGenPrompt.segment_ids` below, not by the flow.
@@ -1375,7 +1403,17 @@ def build_test_suite_prompt(
         # Only the segments rendered below are citable, so a flow that still
         # cites a since-deleted one cannot put that ID in front of the model.
         f"APPROVED FLOW\n\n{render_approved_flow(flow, citable=citable)}\n\n"
-        f"SOURCE SEGMENTS ({len(ordered)})\n\n"
+        + (
+            # Immediately after the flow, because a case's `screen_id` comes
+            # from the flow and its `target` comes from here. Omitted entirely
+            # when the evidence records no control - a document-only project
+            # then builds a byte-identical prompt to the one it built before
+            # this section existed.
+            f"{CONTROLS_HEADING} ({len(controls)})\n\n{render_addressable_controls(controls)}\n\n"
+            if controls
+            else ""
+        )
+        + f"SOURCE SEGMENTS ({len(ordered)})\n\n"
         f"{render_segments(ordered)}\n\n"
         + (
             # Before the directives and after the evidence: it is read while

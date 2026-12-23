@@ -32,8 +32,10 @@ of the operator's environments to aim at.
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -85,3 +87,20 @@ class ExecutionConfig(TimestampMixin, Base):
 
     #: Who saved it last, for the same reason approvals carry a name.
     updated_by: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+
+    #: This project's authentication declaration, in the shape
+    #: `app.contracts.authentication.policy_from_mapping` reads: which profiles
+    #: exist, which routes each protects, and whether every case runs signed
+    #: in.
+    #:
+    #: **A declaration, never a credential.** A profile names the profile; the
+    #: secret is read from the environment at execution time. This column is
+    #: returned by the configuration endpoint and copied into run summaries, so
+    #: a password here would be a password in both.
+    #:
+    #: Defaulted to `{}` rather than nullable, so "declared nothing" and "has
+    #: no row" read the same - both are the empty policy, which is what every
+    #: project was before this column existed.
+    authentication: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=sa.text("'{}'::jsonb")
+    )

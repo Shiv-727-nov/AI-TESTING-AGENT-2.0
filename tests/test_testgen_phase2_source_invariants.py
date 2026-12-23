@@ -616,11 +616,28 @@ def test_an_operation_the_runner_lacks_is_never_degraded_to_a_neighbour() -> Non
 OUTCOMES: dict[Claim, str] = {
     Claim.TEXT_PRESENT: "The page shows 'Saved'",
     Claim.TEXT_ABSENT: "The text 'Saved' is not shown",
+    Claim.TEXT_EQUALS: "The 'Tracking number' reads exactly 'Saved'",
     Claim.TITLE_CONTAINS: "The page title contains 'Quote'",
+    Claim.TITLE_EQUALS: "The page title is exactly 'Quote'",
     Claim.ELEMENT_VISIBLE: "The 'Tracking number' is visible",
     Claim.ELEMENT_HIDDEN: "The 'Tracking number' is not visible",
+    Claim.ELEMENT_ATTACHED: "The 'Tracking number' is present in the DOM",
+    Claim.ELEMENT_DETACHED: "The 'Tracking number' is removed from the DOM",
+    # The state claims the vocabulary gained. Each phrasing is one a case
+    # really writes, and each is a claim the `local` engine cannot check - so
+    # these exercise the *reported gap* half of this test as well as the
+    # expressed half, which is the point of asserting the disjunction.
+    Claim.ELEMENT_CHECKED: "The 'Tracking number' is in a checked state",
+    Claim.ELEMENT_UNCHECKED: "The 'Tracking number' is not checked",
+    Claim.ELEMENT_ENABLED: "The 'Tracking number' is enabled",
+    Claim.ELEMENT_DISABLED: "The 'Tracking number' is disabled",
+    Claim.ELEMENT_FOCUSED: "The 'Tracking number' has keyboard focus",
+    Claim.ELEMENT_COUNT: "Exactly 3 'Tracking number' rows are listed",
+    Claim.INPUT_VALUE: "The 'Tracking number' holds the value 'TRK-1'",
+    Claim.SELECTED_OPTION: "The selected option is 'Express'",
     Claim.LOCATION_CONTAINS: f"The user is redirected to {HOST}/quote",
     Claim.LOCATION_EXCLUDES: f"The user is not redirected to {HOST}/manifest",
+    Claim.LOCATION_EQUALS: f"The URL is exactly {HOST}/quote",
     Claim.NO_DIALOG: "No alert is shown",
 }
 

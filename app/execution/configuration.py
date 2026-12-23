@@ -35,6 +35,7 @@ from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.contracts.authentication import AuthenticationPolicy, policy_from_mapping
 from app.core.errors import AppError
 from app.execution.contract import (
     RUNNER_ACTIONS,
@@ -168,6 +169,30 @@ class ExecutionSettings(ContractModel):
     max_concurrency: int | None = Field(default=None, ge=1, le=MAX_CONCURRENCY)
     environment_label: str | None = Field(default=None, max_length=120)
     updated_by: str | None = Field(default=None, max_length=120)
+    #: This project's authentication declaration. Validated on the way in, so a
+    #: policy naming a default profile it does not declare is refused at the
+    #: endpoint rather than producing a confusing `NEEDS_AUTH` later.
+    authentication: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("authentication")
+    @classmethod
+    def _policy_must_be_sound(cls, value: dict[str, Any]) -> dict[str, Any]:
+        """Refuse a declaration that contradicts itself.
+
+        **Before execution, by contract.** A policy that names an undeclared
+        default profile, or requires a session with no profile to supply one,
+        produces a `NEEDS_AUTH` nobody can satisfy - and the operator's mistake
+        would look exactly like a correct classification. `problems()` is the
+        same check the readiness screen reports, so the two cannot differ.
+        """
+        if not value:
+            return value
+        problems = policy_from_mapping(value).problems()
+        if problems:
+            raise ValueError(
+                "this authentication declaration is not usable: " + "; ".join(problems)
+            )
+        return value
 
     @field_validator("base_url_override", "environment_label", "updated_by", mode="before")
     @classmethod
@@ -230,6 +255,11 @@ class ResolvedExecutionSettings:
     environment_label: str | None
     #: True when the project has a saved row at all.
     configured: bool
+    #: This project's authentication policy, already built and already
+    #: attributed to this project. Carried on the resolved settings because
+    #: every consumer that converts a suite needs it and none of them should
+    #: read the column itself - one read, one policy, one project.
+    authentication: AuthenticationPolicy = field(default_factory=AuthenticationPolicy)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -239,6 +269,7 @@ class ResolvedExecutionSettings:
             "max_concurrency": self.max_concurrency,
             "environment_label": self.environment_label,
             "configured": self.configured,
+            "authentication": self.authentication.to_dict(),
         }
 
 
@@ -404,6 +435,9 @@ def load_settings(session: Session, *, project_id: uuid.UUID) -> ExecutionSettin
         max_concurrency=row.max_concurrency,
         environment_label=row.environment_label,
         updated_by=row.updated_by,
+        # Read as stored. A row written before the column existed reads `{}`
+        # through the server default, which is the empty policy.
+        authentication=dict(row.authentication or {}),
     )
 
 
@@ -427,6 +461,7 @@ def save_settings(
         "max_concurrency": settings.max_concurrency,
         "environment_label": settings.environment_label,
         "updated_by": settings.updated_by,
+        "authentication": dict(settings.authentication or {}),
     }
     statement = pg_insert(ExecutionConfigRow).values(**values)
     try:
@@ -473,6 +508,14 @@ def resolve_settings(
         ),
         environment_label=saved.environment_label if saved else None,
         configured=saved is not None,
+        # **Built once, here, attributed to this project.** Every consumer that
+        # converts a suite needs the policy and none of them reads the column:
+        # a policy carrying the wrong project's protected routes would produce
+        # a `NEEDS_AUTH` indistinguishable from a correct one, which is why
+        # `AuthenticationPolicy.for_project` refuses to answer about another.
+        authentication=policy_from_mapping(
+            saved.authentication if saved else None, project_id=str(project_id)
+        ),
     )
 
 

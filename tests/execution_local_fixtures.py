@@ -30,8 +30,8 @@ else.
 | QA-003 | click Cart, `text_contains "Your cart is full"`  | `FAILED` - the assertion does not hold |
 | QA-004 | nothing - an inspection naming neither an element nor a text | `BLOCKED` |
 | QA-005 | click Cart, `title_contains "Fixture Cart"` | `PASSED`         |
-| QA-006 | assert the Cart link is visible          | `PASSED` - exploratory tier |
-| QA-007 | assert the Clearance link is visible     | `FAILED` - exploratory tier, the page hides it |
+| QA-006 | assert the Cart link is visible          | `PASSED`                   |
+| QA-007 | assert the Clearance link is visible     | `FAILED` - the page hides it |
 | UT-001 | nothing - a developer case               | `UNSUPPORTED`, never run |
 | UT-002 | nothing - a developer case               | `UNSUPPORTED`, never run |
 

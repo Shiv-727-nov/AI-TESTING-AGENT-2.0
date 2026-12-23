@@ -24,6 +24,7 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.core.ids import parse_segment_id
+from app.evidence.modality import segment_metadata
 
 # One projection of the evidence, imported rather than restated: the checklist
 # and the guard that scores it must name the same controls and the same
@@ -283,7 +284,7 @@ def _attributes(segment: SourceSegment) -> list[str]:
             stamp = f"{stamp}-{_format_timestamp(segment.end_time)}"
         parts.append(stamp)
 
-    speaker = segment.metadata.get("speaker")
+    speaker = segment_metadata(segment).get("speaker")
     if isinstance(speaker, str) and speaker.strip():
         parts.append(f"speaker {speaker.strip()}")
 

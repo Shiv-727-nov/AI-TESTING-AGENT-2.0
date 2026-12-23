@@ -727,7 +727,7 @@ def test_the_prompt_states_the_contract_the_schema_enforces() -> None:
     from app.schemas.testing import QATestStep
     from app.testgen.prompt import PROMPT_VERSION, SYSTEM_PROMPT
 
-    assert PROMPT_VERSION == 22, "unchanged: no evidence justified a new version"
+    assert PROMPT_VERSION == 24, "unchanged: no evidence justified a new version"
     rule = " ".join(SYSTEM_PROMPT.split())
     assert "`test_data` is either null or a non-empty string" in rule
     assert '`""` is never valid' in rule

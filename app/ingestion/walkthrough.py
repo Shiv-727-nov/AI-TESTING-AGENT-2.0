@@ -193,6 +193,20 @@ class Control(ContractModel):
     """A form field, button or other interactive control on a screen.
 
     Carries no value — see this module's Privacy note.
+
+    **The locator facts, and why these three.** `role` and `name` make the
+    strongest locator there is, and a test generated from a capture should use
+    it wherever it exists. It does not always exist: a control whose accessible
+    name is empty, or is only its own type, cannot be addressed that way at
+    all, and before these fields such a control simply had no locator and the
+    step did not resolve. `test_id`, `placeholder` and `dom_id` are the
+    next-best grounds, in that order, and each is *static markup the
+    application's authors wrote* — never anything a user typed. The privacy
+    position is therefore unchanged: there is still no field here in which a
+    password could live.
+
+    All three are optional and default to `None`, so a capture recorded before
+    they existed parses unchanged and simply offers fewer strategies.
     """
 
     role: NonEmptyStr = Field(description="ARIA role, e.g. textbox, button, checkbox.")
@@ -201,11 +215,39 @@ class Control(ContractModel):
         default=None, description="HTML input type, e.g. email, password. Never a value."
     )
     required: StrictBool | None = None
+    #: Whether `name` is the control's **accessible** name, as a browser
+    #: computes it, or a fallback the recorder used so the control could still
+    #: be described. Only an accessible name can be located by role and name;
+    #: `None` means a capture recorded before the distinction existed, and is
+    #: read as "accessible" so those captures resolve exactly as they did.
+    accessible_name: StrictBool | None = None
+    test_id: NonEmptyStr | None = Field(
+        default=None,
+        description="data-testid / data-test-id / data-test, when the page sets one.",
+    )
+    placeholder: NonEmptyStr | None = Field(
+        default=None,
+        description="The placeholder attribute: static markup, never a typed value.",
+    )
+    dom_id: NonEmptyStr | None = Field(
+        default=None,
+        description="The element's id, when it looks stable rather than generated.",
+    )
 
 
 class Link(ContractModel):
+    """A link on a screen, and what a test could address it by.
+
+    `test_id` and `dom_id` are here for the same reason they are on `Control`:
+    a link whose accessible name is generic ("here", "more") cannot be targeted
+    by name, and before these were recorded such a link had no locator at all.
+    Both are static markup; neither can carry a typed value.
+    """
+
     name: NonEmptyStr
     href: str | None = None
+    test_id: NonEmptyStr | None = None
+    dom_id: NonEmptyStr | None = None
 
     _safe_href = field_validator("href")(_safe_optional_url_field)
 
@@ -411,8 +453,42 @@ def observation_metadata(observation: Observation) -> dict[str, Any]:
             # `input_type` and `required` are deliberately left out: they
             # describe the control's shape, which the rendered claim already
             # states, and nothing needs them to match a control to a claim.
+            # Addressable links, in their own key. **Not folded into
+            # `controls`**: `app.flow.completeness` reads that list to require
+            # a reconstructed element per observed control, and a screen's
+            # links are not controls in that sense.
+            "links": [
+                {
+                    "role": "link",
+                    "name": link.name,
+                    **({"test_id": link.test_id} if link.test_id else {}),
+                    **({"dom_id": link.dom_id} if link.dom_id else {}),
+                }
+                for link in observation.links
+            ],
             "controls": [
-                {"role": control.role, "name": control.name} for control in observation.controls
+                {
+                    "role": control.role,
+                    "name": control.name,
+                    # **Which control carries a secret, recorded.** It used to
+                    # be left out as a mere shape fact, and that held while
+                    # nothing read it. `app.testgen.phase2.authentication`
+                    # reads it to tell a case that *performs* a sign-in from
+                    # one that presupposes a session - the distinction a
+                    # keyword over the case's prose could not make, and whose
+                    # absence refused a working test for saying "sign in".
+                    **({"input_type": control.input_type} if control.input_type else {}),
+                    **({"accessible_name": False} if control.accessible_name is False else {}),
+                    # The locator grounds, where the page offered them. Omitted
+                    # rather than written as null, so a capture recorded before
+                    # they existed and one whose page sets none are identical
+                    # here -- neither offers the strategy, and nothing should
+                    # have to tell those apart.
+                    **({"test_id": control.test_id} if control.test_id else {}),
+                    **({"placeholder": control.placeholder} if control.placeholder else {}),
+                    **({"dom_id": control.dom_id} if control.dom_id else {}),
+                }
+                for control in observation.controls
             ],
         }
     if isinstance(observation, ActionObservation):

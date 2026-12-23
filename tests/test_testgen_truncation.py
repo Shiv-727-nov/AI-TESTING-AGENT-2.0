@@ -260,7 +260,7 @@ def test_the_repair_prompt_does_not_invite_a_bigger_suite(
 
 def test_the_prompt_version_records_the_change() -> None:
     """A stored suite must be traceable to the prompt that produced it."""
-    assert PROMPT_VERSION == 22
+    assert PROMPT_VERSION == 24
 
 
 # --- the ceilings are sized, and are used ------------------------------------------

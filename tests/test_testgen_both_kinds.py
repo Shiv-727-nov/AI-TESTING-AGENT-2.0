@@ -176,7 +176,7 @@ def test_the_stored_contract_stays_permissive(seeded: Seeded) -> None:
 
 def test_the_prompt_version_records_the_change() -> None:
     """22 adds rule 21's pointer to the TEST ENVIRONMENT section."""
-    assert PROMPT_VERSION == 22
+    assert PROMPT_VERSION == 24
 
 
 def test_the_prompt_declares_both_sections_mandatory() -> None:
@@ -347,8 +347,48 @@ def test_the_prompt_did_not_grow_substantially() -> None:
     sentence was tightened twice before the bound was moved at all, and it
     buys the one thing the rule was missing. Margin above the current size is
     ~140 characters.
+
+    v23 moved it to 20,800, for rule 28's `target` clause and a new rule 30.
+    The same shape again, and measured: rule 28 had forbidden an invented
+    identifier since v6 while never saying which names exist, and the stored
+    YouTube suite answered with 42 invented targets out of 73 - every one of
+    them a step no browser could perform. The clause now points at the
+    ADDRESSABLE CONTROLS section, which is built from the same evidence index
+    the conversion resolves against, so the closed set the model copies from
+    is the closed set the resolver can resolve. Rule 30 is the same kind of
+    gap: authentication was detected by reading a case's words, and a case
+    that needs a session can now say so instead. Both rules were tightened
+    (-302 characters) before the bound was moved at all. Margin above the
+    current size is ~121 characters.
+
+    v24 moved it to 21,800, for three clauses the *backend* now reads and
+    previously could not. Each pays for itself in a defect that reached a real
+    project, and the bound was moved because 20,800 had ~121 characters left -
+    there was nothing to tighten that would have bought three rules.
+
+    * Rule 28's `element state` clause asks the sentence to name the state.
+      The conversion now reads checked, unchecked, enabled, disabled and
+      focused as themselves and reports a capability gap for one no engine
+      checks. Before, every state question was answered `element_visible` - so
+      a case stating "the checkbox is in a checked state" was exported READY
+      carrying an assertion that holds whether or not the box is checked.
+    * Rule 31 now says `preconditions` **and nowhere else**, because that is
+      now literally true: the classifier reads that field and no other. The
+      previous one read a case's title, objective, outcome and step text, and
+      refused two of the smoke test's three cases for containing the words
+      "login" and "sign in" - cases whose entire purpose was to test the
+      sign-in form.
+    * Rule 32 is new and is the navigation boundary. A case's outcome is
+      evaluated after all its steps, against whatever screen they left the
+      browser on; the conversion now resolves it against that destination.
+      Before, an outcome was resolved against the screen the case *started*
+      on, so a case that clicked "Sign in" asserted that the link it had just
+      left was still visible - a failure against an application behaving
+      correctly.
+
+    Margin above the current size is ~190 characters.
     """
-    assert len(SYSTEM_PROMPT) < 20_200
+    assert len(SYSTEM_PROMPT) < 21_800
 
 
 # --- 6. the size caps are unchanged -----------------------------------------------

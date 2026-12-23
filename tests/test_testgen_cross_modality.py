@@ -690,7 +690,7 @@ def test_the_generator_is_told_that_a_recording_cannot_evidence_a_backend_rule()
     assert "cannot show a backend rule" in SYSTEM_PROMPT
     assert "narrow the assertion, or mark it `inferred`" in SYSTEM_PROMPT
     # Still inside the cost guard, and the earlier rules survive.
-    assert len(SYSTEM_PROMPT) < 20_200  # moved with v22; see test_testgen_both_kinds
+    assert len(SYSTEM_PROMPT) < 21_800  # moved with v24; see test_testgen_both_kinds
     for number in (24, 25, 26):
         assert f"\n{number}. " in SYSTEM_PROMPT
 

@@ -42,6 +42,7 @@ __all__ = [
     "Operation",
     "OperationReading",
     "OutcomeReading",
+    "VerificationMethod",
     "effective_verb",
     "leading_verb",
     "operation_suits_role",
@@ -50,6 +51,7 @@ __all__ = [
     "read_operation",
     "read_operation_in_context",
     "read_outcome",
+    "read_verification_method",
 ]
 
 
@@ -102,11 +104,31 @@ class Claim(StrEnum):
 
     TEXT_PRESENT = "text_present"
     TEXT_ABSENT = "text_absent"
+    TEXT_EQUALS = "text_equals"
     TITLE_CONTAINS = "title_contains"
+    TITLE_EQUALS = "title_equals"
     ELEMENT_VISIBLE = "element_visible"
     ELEMENT_HIDDEN = "element_hidden"
+    ELEMENT_ATTACHED = "element_attached"
+    ELEMENT_DETACHED = "element_detached"
+    #: **The claim whose absence caused a silent downgrade.** A case stating
+    #: "the checkbox is in a checked state" had no claim to become, so it was
+    #: read as a visibility claim and emitted as `element_visible` - an
+    #: assertion that holds whether or not the box is checked. A claim exists
+    #: here for every state the registry can check, so a state nothing can
+    #: check is reported as a capability gap instead of translated into a
+    #: weaker neighbour.
+    ELEMENT_CHECKED = "element_checked"
+    ELEMENT_UNCHECKED = "element_unchecked"
+    ELEMENT_ENABLED = "element_enabled"
+    ELEMENT_DISABLED = "element_disabled"
+    ELEMENT_FOCUSED = "element_focused"
+    ELEMENT_COUNT = "element_count"
+    INPUT_VALUE = "input_value"
+    SELECTED_OPTION = "selected_option"
     LOCATION_CONTAINS = "location_contains"
     LOCATION_EXCLUDES = "location_excludes"
+    LOCATION_EQUALS = "location_equals"
     NO_DIALOG = "no_dialog"
 
 
@@ -355,6 +377,53 @@ _VISIBILITY = re.compile(
     re.IGNORECASE,
 )
 
+#: States an element can be in that are **not** "on screen", strongest match
+#: first. Each names a distinct assertion in `app.contracts.assertions`, so a
+#: sentence matching one must not be read as a visibility claim.
+#:
+#: Order matters and negatives come first: "is not checked" contains "checked",
+#: and reading the positive would invert the case's meaning. Each pattern
+#: therefore carries its own negation rather than leaning on `_NEGATED`, which
+#: is a blunter rule written for prose.
+_ELEMENT_STATES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"\b(?:is |are |be |remains? )?(?:not|un)[ -]?check(?:ed|able)?\b"
+            r"|\bclear(?:ed)?\b(?=[^.]*\bcheck ?box\b)",
+            re.IGNORECASE,
+        ),
+        "unchecked",
+    ),
+    (
+        re.compile(
+            r"\b(?:check(?:ed|box is (?:now )?(?:selected|ticked))|ticked|"
+            r"selected state|checked state)\b",
+            re.IGNORECASE,
+        ),
+        "checked",
+    ),
+    (
+        re.compile(
+            r"\b(?:is |are |be |becomes? |remains? )?disabled\b|\bgreyed[ -]out\b", re.IGNORECASE
+        ),
+        "disabled",
+    ),
+    (
+        re.compile(
+            r"\b(?:is |are |be |becomes? |remains? )?enabled\b|\bclickable\b", re.IGNORECASE
+        ),
+        "enabled",
+    ),
+    (
+        re.compile(
+            r"\b(?:has|receives?|gains?|holds?) (?:keyboard )?focus\b|\bis focus(?:ed|sed)\b",
+            re.IGNORECASE,
+        ),
+        "focused",
+    ),
+)
+
+
 #: A claim that **no** dialog appeared. Its own pattern rather than the dialog
 #: nouns plus `_NEGATED`: a bare "no" is too blunt for the general negation
 #: rule, which would turn a claim about the text "No results" into its
@@ -383,6 +452,72 @@ _LOCATION = re.compile(
     r"back (?:to|on)|is (?:still )?on|displays? the)\b",
     re.IGNORECASE,
 )
+
+
+class VerificationMethod(StrEnum):
+    """What kind of check a canonical assertion *declares* it is.
+
+    `QAAssertion.verification_method` has always carried this, and until now
+    nothing read it: the conversion inferred the kind of claim from the
+    sentence alone and the declared field appeared only in the text of an
+    error message. That cost real cases. "The URL reflects the Shorts path
+    /shorts/eGs6beEw1BE" declares `URL` and contains a path, and the prose
+    reader rejected it because the sentence says "reflects" rather than
+    "navigates to" - one of 78 assertions in a single stored suite reported as
+    inexpressible while the suite itself said which assertion to use.
+
+    A declaration is a *weaker* signal than evidence, never a stronger one: it
+    says which claim the author meant, and the value still has to be grounded
+    in what was recorded. So this widens which sentences are read as location,
+    text or state claims; it never makes a claim the evidence cannot support.
+
+    The strings are what generators actually write, matched case- and
+    punctuation-insensitively. An unrecognised one is `UNSPECIFIED`, which
+    reproduces the previous behaviour exactly.
+    """
+
+    LOCATION = "location"
+    TEXT = "text"
+    TITLE = "title"
+    ELEMENT_STATE = "element_state"
+    #: The author marked this a human check. No automated claim is derived.
+    MANUAL = "manual"
+    UNSPECIFIED = ""
+
+
+#: Declared spellings -> the method they name. Keyed on a normalised form:
+#: lower-cased, with runs of non-letters collapsed to one space.
+_DECLARED_METHODS: Mapping[str, VerificationMethod] = {
+    "url": VerificationMethod.LOCATION,
+    "url check": VerificationMethod.LOCATION,
+    "location": VerificationMethod.LOCATION,
+    "navigation": VerificationMethod.LOCATION,
+    "page url": VerificationMethod.LOCATION,
+    "ui text": VerificationMethod.TEXT,
+    "text": VerificationMethod.TEXT,
+    "text content": VerificationMethod.TEXT,
+    "content": VerificationMethod.TEXT,
+    "message": VerificationMethod.TEXT,
+    "title": VerificationMethod.TITLE,
+    "page title": VerificationMethod.TITLE,
+    "element state": VerificationMethod.ELEMENT_STATE,
+    "element": VerificationMethod.ELEMENT_STATE,
+    "visibility": VerificationMethod.ELEMENT_STATE,
+    "ui state": VerificationMethod.ELEMENT_STATE,
+    "state": VerificationMethod.ELEMENT_STATE,
+    "manual": VerificationMethod.MANUAL,
+    "visual": VerificationMethod.MANUAL,
+    "human": VerificationMethod.MANUAL,
+}
+
+
+def read_verification_method(declared: str | None) -> VerificationMethod:
+    """The method a canonical assertion declares, or `UNSPECIFIED`."""
+    if not declared:
+        return VerificationMethod.UNSPECIFIED
+    normalised = re.sub(r"[^a-z]+", " ", declared.lower()).strip()
+    return _DECLARED_METHODS.get(normalised, VerificationMethod.UNSPECIFIED)
+
 
 #: One `Label: value` pair inside a step's test data.
 _FIELD_PAIR = re.compile(r"^\s*(?P<label>[^:,]{1,48}?)\s*:\s*(?P<value>.+?)\s*$")
@@ -670,22 +805,92 @@ class OutcomeReading:
     denies_dialog: bool
     claims_location: bool
     denies_navigation: bool
+    #: What the canonical assertion *said* it checks, where it said anything.
+    #: Read alongside the sentence rather than instead of it - see
+    #: `VerificationMethod`.
+    declared: VerificationMethod = VerificationMethod.UNSPECIFIED
+    #: The named state this sentence is about - `checked`, `enabled` and the
+    #: rest - or `None` when it names none and the reading is about whether
+    #: the element is on screen at all.
+    element_state: str | None = None
+
+    @property
+    def about_location(self) -> bool:
+        """Whether this reading is about where the user ended up.
+
+        True when the sentence says so **or** the assertion declared `URL`.
+        The declaration is what rescues a sentence phrased in words the
+        location pattern does not list.
+        """
+        return self.claims_location or self.declared is VerificationMethod.LOCATION
+
+    @property
+    def about_text(self) -> bool:
+        """Whether this reading is about text the application renders."""
+        return self.declared is VerificationMethod.TEXT
+
+    @property
+    def about_state(self) -> bool:
+        """Whether this reading is about an element's state at all.
+
+        Either because the sentence says so - on screen, or in one of the
+        named states - or because the assertion declared `element state`.
+        """
+        return (
+            self.about_visibility
+            or self.element_state is not None
+            or self.declared is VerificationMethod.ELEMENT_STATE
+        )
+
+    @property
+    def claims_title(self) -> bool:
+        return self.about_title or self.declared is VerificationMethod.TITLE
+
+    @property
+    def human_only(self) -> bool:
+        """The author marked this a human check, so no claim is derived.
+
+        Honoured rather than second-guessed: a case that says a person has to
+        look at something is a legitimate test, and inventing an automated
+        assertion for it would report a check nobody asked for as performed.
+        """
+        return self.declared is VerificationMethod.MANUAL
 
     def text_claim(self) -> Claim:
         """Which text claim a quoted literal makes here."""
-        if self.about_title:
+        if self.claims_title:
             return Claim.TITLE_CONTAINS
         return Claim.TEXT_ABSENT if self.negated else Claim.TEXT_PRESENT
 
     def visibility_claim(self) -> Claim:
+        """Which claim about an element's state this sentence makes.
+
+        **Not only visibility, despite the name.** A sentence naming a state
+        the platform can check - checked, enabled, disabled, focused - makes
+        *that* claim; only a sentence naming no such state falls back to
+        visibility. Before this, every state question was answered
+        `ELEMENT_VISIBLE`, which is an assertion that holds whether or not the
+        state the case is about ever occurred.
+
+        The name is kept because every call site means "the claim this
+        element-state reading makes", and that is what it has always returned.
+        """
+        if self.element_state is not None:
+            return _STATE_CLAIMS[self.element_state]
         return Claim.ELEMENT_HIDDEN if self.negated else Claim.ELEMENT_VISIBLE
 
     def location_claim(self) -> Claim:
         return Claim.LOCATION_EXCLUDES if self.denies_navigation else Claim.LOCATION_CONTAINS
 
 
-def read_outcome(text: str) -> OutcomeReading:
-    """Read an expected result. Pure: no evidence, no runner, no invention."""
+def read_outcome(text: str, *, declared: str | None = None) -> OutcomeReading:
+    """Read an expected result. Pure: no evidence, no runner, no invention.
+
+    `declared` is the canonical assertion's own `verification_method`, where
+    the outcome came from one. Omitting it reads the sentence alone, which is
+    what a prose `expected_result` has and what every caller did before this
+    argument existed.
+    """
     return OutcomeReading(
         text=text,
         quoted=quoted_literal(text),
@@ -695,7 +900,32 @@ def read_outcome(text: str) -> OutcomeReading:
         denies_dialog=bool(_NO_DIALOG.search(text)),
         claims_location=bool(_LOCATION.search(text)),
         denies_navigation=bool(_DENIES_NAVIGATION.search(text)),
+        declared=read_verification_method(declared),
+        element_state=_element_state(text),
     )
+
+
+#: Named state -> the claim it makes. Beside the patterns, so a state cannot be
+#: recognised and then have no claim to become.
+_STATE_CLAIMS: Mapping[str, Claim] = {
+    "checked": Claim.ELEMENT_CHECKED,
+    "unchecked": Claim.ELEMENT_UNCHECKED,
+    "enabled": Claim.ELEMENT_ENABLED,
+    "disabled": Claim.ELEMENT_DISABLED,
+    "focused": Claim.ELEMENT_FOCUSED,
+}
+
+
+def _element_state(text: str) -> str | None:
+    """The named state this sentence is about, or `None`.
+
+    First match wins and the order is negatives-first, because "is not checked"
+    contains "checked" and the positive reading would invert the claim.
+    """
+    for pattern, state in _ELEMENT_STATES:
+        if pattern.search(text):
+            return state
+    return None
 
 
 def read_field_pairs(test_data: str) -> Sequence[tuple[str, str]] | None:

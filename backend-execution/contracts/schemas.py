@@ -59,14 +59,34 @@ class UIActionType(StrEnum):
 
 
 class AssertionType(StrEnum):
+    """Every assertion this engine evaluates.
+
+    Kept in step with `app/contracts/assertions.py` in the Phase 1 backend,
+    which is the registry every stage reads: generation to know what it may
+    ask for, conversion to know what it may emit, readiness to classify what
+    it cannot. A type declared there for the `service` engine and absent here
+    would be a claim nothing honours, which is the defect class the registry
+    exists to close.
+    """
+
     URL_CONTAINS = "url_contains"
     URL_EQUALS = "url_equals"
     URL_NOT_CONTAINS = "url_not_contains"
     URL_MATCHES = "url_matches"
     TITLE_CONTAINS = "title_contains"
+    TITLE_EQUALS = "title_equals"
     ELEMENT_VISIBLE = "element_visible"
     ELEMENT_NOT_VISIBLE = "element_not_visible"
     ELEMENT_ENABLED = "element_enabled"
+    ELEMENT_DISABLED = "element_disabled"
+    ELEMENT_ATTACHED = "element_attached"
+    ELEMENT_DETACHED = "element_detached"
+    ELEMENT_CHECKED = "element_checked"
+    ELEMENT_UNCHECKED = "element_unchecked"
+    ELEMENT_FOCUSED = "element_focused"
+    ELEMENT_COUNT = "element_count"
+    INPUT_VALUE = "input_value"
+    SELECTED_OPTION = "selected_option"
     TEXT_CONTAINS = "text_contains"
     NOT_TEXT_CONTAINS = "not_text_contains"
     TEXT_EQUALS = "text_equals"

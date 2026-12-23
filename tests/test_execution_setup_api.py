@@ -216,7 +216,11 @@ def test_readiness_loads_for_a_project_with_an_approved_suite(
     assert body["suite_version_no"] == approved.suite_version_no
     assert body["flow_version_no"] == approved.flow_version_no
     assert body["counts"]["qa_total"] == 7
-    assert body["counts"]["eligible"] == 4
+    # Six of seven, since QA-006 and QA-007 both convert - one grounded on the
+    # capture, one on the approved flow's declaration. QA-004 is the only one
+    # ineligible: it names neither an element nor a text.
+    assert body["counts"]["eligible"] == 6
+    assert {case["test_id"] for case in body["cases"] if not case["eligible"]} == {"QA-004"}
     assert body["ready"] is True
     # Unsupported-case detection still works - the point of the screen.
     assert body["counts"]["developer_unsupported"] == 2

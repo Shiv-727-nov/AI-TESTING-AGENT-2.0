@@ -26,6 +26,8 @@ from enum import StrEnum
 from typing import Any
 from urllib.parse import urlsplit
 
+from app.contracts.assertions import LOCAL_ENGINE_NAME, aliases_of, executable_by
+
 __all__ = [
     "EXECUTE_FUNCTIONAL_PATH",
     "RUNNER_ACTIONS",
@@ -106,26 +108,21 @@ RUNNER_ACTIONS = (
     | RUNNER_SCROLL_ACTIONS
 )
 
-#: Every assertion type the runner evaluates, synonyms included.
+#: Every assertion type the *vendored local* runner evaluates, synonyms
+#: included.
+#:
+#: **Derived from `app.contracts.assertions`, not re-listed.** It used to be a
+#: literal set, and a literal set is how a vocabulary acquires a hole: the
+#: registry, this set and the conversion profile were three lists of the same
+#: fact, so a claim the registry knew about and this set did not was quietly
+#: expressed as its nearest neighbour. One declaration, read in every stage,
+#: is what makes that impossible rather than merely unlikely.
+#:
+#: The local engine is a strict subset of the service engine - see
+#: `app.execution.parity` - so this is the narrower of the two vocabularies and
+#: the one a `local` run may emit.
 RUNNER_EXPECTED_TYPES = frozenset(
-    {
-        "url_contains",
-        "url_not_contains",
-        "url_matches",
-        "url_match",
-        "title_contains",
-        "page_title_contains",
-        "element_visible",
-        "visible",
-        "assert_visible",
-        "element_not_visible",
-        "not_visible",
-        "text_contains",
-        "contains_text",
-        "not_text_contains",
-        "not_contains_text",
-        "no_dialog",
-    }
+    alias for name in executable_by(LOCAL_ENGINE_NAME) for alias in aliases_of(name)
 )
 
 

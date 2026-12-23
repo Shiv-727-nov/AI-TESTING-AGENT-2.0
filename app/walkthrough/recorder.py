@@ -448,6 +448,28 @@ _SCREEN_SCRIPT = (
   };
   const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
 
+  // The conventional test-id attributes, in the order a tool should prefer
+  // them. A page that sets one is telling automation exactly what to target.
+  const testIdOf = (el) => {
+    for (const attribute of ['data-testid', 'data-test-id', 'data-test']) {
+      const value = clean(el.getAttribute(attribute));
+      if (value) return value;
+    }
+    return null;
+  };
+
+  // An id is only worth recording when it will still be there next time.
+  // Component frameworks mint ids like `:r3:`, `mui-4821` and 32-character
+  // hex, and a locator built on one of those matches nothing on the next
+  // render -- which is worse than having no locator, because it looks like a
+  // grounded one. Anything that reads as generated is dropped.
+  const GENERATED_ID = /^(:[\\w-]*:|[0-9]+$|.*[-_:][0-9a-f]{6,}$|[0-9a-f]{16,}$|.*[-_][0-9]{4,}$)/i;
+  const stableIdOf = (el) => {
+    const id = clean(el.getAttribute('id'));
+    if (!id || id.length > 64) return null;
+    return GENERATED_ID.test(id) ? null : id;
+  };
+
   const headings = Array.from(document.querySelectorAll('h1, h2, h3, [role=heading]'))
     .filter(visible)
     .map((el) => clean(el.textContent))
@@ -472,13 +494,22 @@ _SCREEN_SCRIPT = (
     // A control described here under a name the computation would not produce
     // is a control no test can address, however faithfully it was read.
     let name = accessibleName(el);
+    // Whether the name below is the one a browser would compute. The fallback
+    // keeps an unlabelled control describable; it is NOT addressable by role
+    // and name, and saying so is what stops a locator being written that
+    // cannot match.
+    const named = !!name;
     if (!name) name = clean(el.getAttribute('name'));
     if (!name) continue;
     controls.push({
       role: role,
       name: name,
+      accessible_name: named,
       input_type: tag === 'input' ? (type || 'text') : null,
       required: el.required === true ? true : null,
+      test_id: testIdOf(el),
+      placeholder: clean(el.getAttribute('placeholder')) || null,
+      dom_id: stableIdOf(el),
     });
     if (controls.length >= 80) break;
   }
@@ -488,7 +519,12 @@ _SCREEN_SCRIPT = (
     if (!visible(el)) continue;
     const name = accessibleName(el);
     if (!name) continue;
-    links.push({ name: name, href: el.getAttribute('href') });
+    links.push({
+      name: name,
+      href: el.getAttribute('href'),
+      test_id: testIdOf(el),
+      dom_id: stableIdOf(el),
+    });
     if (links.length >= 60) break;
   }
 
@@ -1070,6 +1106,14 @@ def _control(raw: Any) -> Control | None:
         name=name,
         input_type=_text(raw.get("input_type")),
         required=True if required is True else None,
+        accessible_name=False if raw.get("accessible_name") is False else None,
+        # The locator grounds the in-page script reads. Carried through here or
+        # they reach the browser and stop: the script computed them, this
+        # builder decides what survives, and a field it does not name is
+        # silently dropped however faithfully it was observed.
+        test_id=_text(raw.get("test_id")),
+        placeholder=_text(raw.get("placeholder")),
+        dom_id=_text(raw.get("dom_id")),
     )
 
 
@@ -1080,4 +1124,9 @@ def _link(raw: Any) -> Link | None:
     if not name:
         return None
     href = raw.get("href")
-    return Link(name=name, href=href if isinstance(href, str) else None)
+    return Link(
+        name=name,
+        href=href if isinstance(href, str) else None,
+        test_id=_text(raw.get("test_id")),
+        dom_id=_text(raw.get("dom_id")),
+    )

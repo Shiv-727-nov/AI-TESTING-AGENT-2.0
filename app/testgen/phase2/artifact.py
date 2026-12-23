@@ -36,6 +36,16 @@ class Phase2Step:
     #: but a reviewer asking "was this control ever seen to exist?" does.
     #: `INFERRED` by default: a step built without saying is not an observation.
     modality: EvidenceModality = EvidenceModality.INFERRED
+    #: Which ground the selector was written from - `role_name`, `test_id`,
+    #: `placeholder`, `dom_id` or `css`. Reported, never emitted: the runner
+    #: takes a selector, and a reviewer asking how brittle it is takes this.
+    strategy: str = ""
+    #: The flow screen this step is performed on, which for a case that
+    #: navigates is not the screen the case starts on. Reported, never
+    #: emitted - it is what lets a reader ask which screen a selector was
+    #: resolved against, and the conversion already tracks it to resolve the
+    #: step in the first place.
+    screen_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         step: dict[str, Any] = {"action": self.action}
@@ -65,6 +75,13 @@ class Phase2Expectation:
     #: appears only in a specification is `document_specified`: it may well be
     #: the right assertion, and it is not evidence the page renders the string.
     modality: EvidenceModality = EvidenceModality.INFERRED
+    #: Which ground this assertion's selector was written from, where it has
+    #: one. Reported, never emitted.
+    strategy: str = ""
+    #: The screen this assertion is evaluated on - the destination of the
+    #: case's last navigation, because the runner evaluates `expected` after
+    #: every step has run. Reported, never emitted.
+    screen_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"type": self.type, "value": self.value}

@@ -416,25 +416,56 @@ def test_readiness_reports_the_same_eligibility_the_service_applies(
 
     assert readiness.suite_version_no == seed.suite_version_no
     assert readiness.flow_version_no == seed.flow_version_no
+    # QA-006 joined this set when the conversion learned to read an assertion
+    # that quotes nothing: it declares `element state`, and the capture recorded
+    # a link named "Cart", so the claim became `element_visible` against that
+    # link. QA-007 joined it when the same reading learned to fall back to the
+    # approved flow's own declaration: its "Clearance" link was never recorded,
+    # so the locator is marked `inferred` rather than observed - and it is a
+    # declaration, not an invention. Nothing is eligible on a name the evidence
+    # never carried in any form, which QA-004 below is the control for.
     assert {case["test_id"] for case in readiness.eligible} == {
         "QA-001",
         "QA-002",
         "QA-003",
         "QA-005",
+        "QA-006",
+        "QA-007",
     }
 
     body = readiness.to_dict()
-    # Seven QA cases: four eligible in this tier, and three withheld - QA-004,
-    # plus the two inspection cases whose stated outcome no assertion can
-    # express, which are exploratory.
+    # Seven QA cases: six eligible in this tier, and one withheld - QA-004,
+    # which names neither an element nor a text and which the conversion
+    # therefore declines.
     assert body["counts"]["qa_total"] == 7
-    assert body["counts"]["eligible"] == 4
-    assert body["counts"]["withheld"] == 3
+    assert body["counts"]["eligible"] == 6
+    assert body["counts"]["withheld"] == 1
     assert body["counts"]["developer_unsupported"] == 2
     assert body["ready"] is True
 
     eligible = {case["test_id"] for case in body["cases"] if case["eligible"]}
-    assert eligible == {"QA-001", "QA-002", "QA-003", "QA-005"}
+    assert eligible == {"QA-001", "QA-002", "QA-003", "QA-005", "QA-006", "QA-007"}
+    withheld = {case["test_id"] for case in body["cases"] if not case["eligible"]}
+    assert withheld == {"QA-004"}
+
+    # And the one grounded on a declaration asserts something real: an
+    # `element_visible` on the link the flow declares, not a bare navigation
+    # that any page which loads would satisfy. The payload here is the
+    # *runner's* shape and carries no modality by design - that the locator is
+    # `inferred` rather than observed is pinned in
+    # `tests/test_testgen_addressable_controls.py`, against the conversion
+    # artifact that actually carries it.
+    declared = next(case for case in body["cases"] if case["test_id"] == "QA-007")
+    assert declared["runner_case"]["expected"], declared
+    assert [entry["type"] for entry in declared["runner_case"]["expected"]] == ["element_visible"]
+    assert all(entry["selector"] for entry in declared["runner_case"]["expected"]), declared
+
+    # And the promoted case is only eligible because it asserts something real:
+    # an `element_visible` on a locator read off the recording, not a bare
+    # navigation that would pass on any page that loads.
+    promoted = next(case for case in body["cases"] if case["test_id"] == "QA-006")
+    assert promoted["runner_case"]["expected"], promoted
+    assert promoted["execution_readiness"]["status"] == "READY"
 
     withheld = next(case for case in body["cases"] if not case["eligible"])
     assert withheld["test_id"] == "QA-004"
@@ -676,7 +707,10 @@ def test_the_developer_report_never_infers_a_verdict_from_the_qa_suite(
 
     report = read_developer_report(api_db, project_id=seed.project_id, settings=_settings())
 
-    assert report["counts"]["qa_passed"] == 4
+    # Four passes plus QA-006 and QA-007, which both convert now - see the
+    # eligibility assertion in
+    # `test_readiness_reports_the_same_eligibility_the_service_applies`.
+    assert report["counts"]["qa_passed"] == 6
     assert report["counts"]["developer_total"] == 2
     assert report["counts"]["developer_executed"] == 0
     assert all(case["status"] == UNSUPPORTED_STATUS for case in report["developer_cases"])
@@ -702,6 +736,63 @@ def test_the_developer_report_separates_defects_from_automation_problems(
     assert [record["test_id"] for record in report["qa_defects"]] == ["QA-001"]
     assert {record["test_id"] for record in report["qa_not_defects"]} == {"QA-002", "QA-003"}
     assert report["empty_reason"] is None
+
+
+def test_an_inspection_whose_element_is_hidden_is_reported_as_a_defect(
+    api_db: Session, seed: Any, transport: FakeTransport
+) -> None:
+    """QA-007's shape, through the report an operator reads.
+
+    The case reaches the runner as an `assert` step on
+    `role=link[name="Clearance"]` *and* as an `element_visible` claim on that
+    same selector. When the step fails because the element is not visible, the
+    expected result is what just failed - so this is the application
+    disagreeing with the test, not a check tripping on the way to one.
+    `app.execution.diagnosis._settles` is what tells the two apart, and before
+    it this run reported INCONCLUSIVE and listed no defect at all.
+    """
+    selector = 'role=link[name="Clearance"]'
+    not_visible = f"the element {selector!r} is not visible"
+    transport.answers = {
+        "QA-007": {
+            "test_id": "QA-007",
+            "name": "QA-007",
+            "status": "failed",
+            "runner_contract_version": 2,
+            "error": not_visible,
+            "failure": {
+                "kind": "assertion_failed",
+                "code": "assertion_failed",
+                "detail": not_visible,
+                "step": 2,
+                "action": "assert",
+                "selector": selector,
+            },
+            "steps": [
+                {"step": 1, "action": "goto", "status": "passed"},
+                {
+                    "step": 2,
+                    "action": "assert",
+                    "status": "failed",
+                    "error": not_visible,
+                    "kind": "assertion_failed",
+                    "code": "assertion_failed",
+                    "selector": selector,
+                },
+            ],
+        }
+    }
+    ExecutionService(ExecutionClient(transport=transport, max_concurrency=1)).execute_approved(
+        api_db, project_id=seed.project_id
+    )
+
+    report = read_developer_report(api_db, project_id=seed.project_id, settings=_settings())
+
+    assert [record["test_id"] for record in report["qa_defects"]] == ["QA-007"]
+    assert "QA-007" not in {record["test_id"] for record in report["qa_not_defects"]}
+    defect = report["qa_defects"][0]
+    assert defect["failure_classification"] == "PRODUCT_DEFECT", defect
+    assert "not visible" in defect["detail"].lower(), defect
 
 
 def test_the_developer_report_tells_no_run_from_a_failing_run(

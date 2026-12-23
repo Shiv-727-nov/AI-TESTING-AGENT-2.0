@@ -166,7 +166,17 @@ def read_readiness(
     )
 
     target = resolve_target(session, project_id=project_id)
-    report = convert_suite(approved.test_suite, flow, segments, fallback_target=target.fallback)
+    report = convert_suite(
+        approved.test_suite,
+        flow,
+        segments,
+        fallback_target=target.fallback,
+        # This project's own declaration, already attributed to it by
+        # `resolve_settings`. The readiness screen and the dispatch read the
+        # same policy from the same place, so a `NEEDS_AUTH` on the screen is
+        # the one the run would produce.
+        policy=resolved.authentication,
+    )
     cases = tuple(_case_view(outcome, tier, resolved) for outcome in report.outcomes)
     developer = tuple(_developer_view(approved.test_suite))
 
@@ -202,7 +212,12 @@ def _case_view(
     """
     from app.execution.configuration import apply_base_url
 
-    eligible = outcome.case is not None and outcome.exported_in(tier)
+    # **The same predicate the dispatch applies**, not the export's. The screen
+    # says what a run would execute; answering with `exported_in` promised a
+    # case the run then refused, because the gate's status was consulted by
+    # neither. One question, asked in one place: see
+    # `CaseOutcome.dispatchable_in`.
+    eligible = outcome.case is not None and outcome.dispatchable_in(tier)
     payload = (
         apply_base_url(outcome.case.to_dict(), resolved.base_url_override)
         if outcome.case is not None
@@ -215,6 +230,16 @@ def _case_view(
         "audience": "qa",
         "conversion_status": outcome.status.value,
         "readiness": outcome.readiness.value,
+        # **What the operator actually asks: what do I have to do?** One status
+        # and its reasons, so a screen can group a suite into six piles and
+        # each pile names a job. `readiness` above stays exactly as it was and
+        # still drives the export tier; this is derived from the same criteria
+        # and problems, so the two cannot disagree.
+        "execution_readiness": (
+            outcome.gate.to_dict()
+            if outcome.gate is not None
+            else {"status": outcome.gate_status.value, "reasons": [], "kinds": []}
+        ),
         "export_tier": outcome.export_tier.value if outcome.export_tier else None,
         "eligible": eligible,
         "supported": outcome.case is not None,
