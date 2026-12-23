@@ -17,6 +17,7 @@ import {
   Files,
   Beaker,
   Wallet,
+  Globe,
 } from 'lucide-react';
 
 type NavItem =
@@ -27,6 +28,10 @@ const navItems: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/projects/new', label: 'New Project', icon: FolderPlus },
   { divider: true, label: 'Pipeline' },
+  // Walkthrough capture is an *input*, so it sits at the top of the pipeline
+  // beside the documents it can be used alongside — not under Execution, which
+  // is Phase 2 and a different capability entirely.
+  { to: '/walkthrough', label: 'Website Walkthrough', icon: Globe },
   // Source segments and the budget are free reads that the pipeline's two
   // paid steps are decided on; both had endpoints and no screen.
   { to: '/sources', label: 'Source Segments', icon: Files },

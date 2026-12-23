@@ -814,6 +814,105 @@ export interface ProjectSegmentsOut {
 }
 
 // ================================================================
+// Website walkthrough capture — Phase 1 ingestion
+// (from app/walkthrough/session.py and app/api/v1/walkthrough.py)
+//
+// Deliberately NOT Phase 2 execution: a walkthrough records what an
+// operator was shown, as source evidence. Nothing here is a verdict and
+// no test case is involved.
+// ================================================================
+
+/**
+ * Where a walkthrough is. `finished` and `failed` are both terminal and
+ * deliberately distinct: a finished session has evidence to review and
+ * save, a failed one has none, and a screen that conflated them would
+ * offer "save this walkthrough" for a recording that produced nothing.
+ */
+export type WalkthroughState =
+  | 'starting' | 'recording' | 'paused' | 'finishing'
+  | 'finished' | 'failed' | 'aborted';
+
+export interface WalkthroughCounts {
+  observations: number;
+  screens: number;
+  actions: number;
+  navigations: number;
+}
+
+/** One live session, as every lifecycle endpoint reports it. */
+export interface WalkthroughSessionOut {
+  session_id: string;
+  project_id: string;
+  start_url: string;
+  state: WalkthroughState;
+  active: boolean;
+  error: string | null;
+  headless: boolean;
+  current_url: string | null;
+  elapsed_seconds: number;
+  max_duration_seconds: number;
+  idle_timeout_seconds: number;
+  counts: WalkthroughCounts;
+  screenshots: string[];
+  has_capture: boolean;
+  document_id: string | null;
+  saved: boolean;
+}
+
+export interface WalkthroughSessionListOut {
+  project_id: string;
+  sessions: WalkthroughSessionOut[];
+  active_session_id: string | null;
+  /** The project's own application URL, offered so it need not be retyped. */
+  suggested_url: string | null;
+  limit: number;
+}
+
+/**
+ * One observation, with the exact claim that will become a segment.
+ *
+ * `claim` is rendered by template in the backend, never by a model, so what
+ * this screen shows is byte-identical to what is stored — which is why the
+ * review is worth anything.
+ */
+export interface WalkthroughObservation {
+  index: number;
+  kind: 'screen' | 'action' | 'navigation';
+  claim: string;
+  metadata: Record<string, unknown>;
+  screen_key: string | null;
+  url: string | null;
+  from_screen_key: string | null;
+  to_screen_key: string | null;
+  trigger_index: number | null;
+}
+
+export interface WalkthroughEvidenceOut {
+  session_id: string;
+  project_id: string;
+  start_url: string;
+  state: WalkthroughState;
+  capture_version: number;
+  counts: Record<string, number>;
+  screens: string[];
+  observations: WalkthroughObservation[];
+  screenshots: string[];
+  document_id: string | null;
+}
+
+/** What saving a walkthrough produced — an ordinary source document. */
+export interface SaveWalkthroughOut {
+  session_id: string;
+  document_id: string;
+  filename: string;
+  source_type: string;
+  adapter: string;
+  segment_count: number;
+  segment_ids: string[];
+  already_saved: boolean;
+}
+
+// ================================================================
 // Phase 2 Execution — config, readiness, runs & developer report
 // (from app/execution/*.py and app/api/v1/execution.py)
 // ================================================================
@@ -1126,4 +1225,136 @@ export interface Project {
   segment_count: number;
   screen_count: number;
   test_count: number;
+}
+
+
+/* ================================================================
+   The execution export — `GET /tests/execution-export`.
+
+   One object per case carrying every field an executor needs, which
+   the three older shapes each carried a different part of: the
+   canonical suite is the authoring contract (prose actions, a
+   control's name), the runner payload carries only keys the runner
+   reads, and the conversion report splits both across four blocks.
+
+   Mirrors `app/testgen/phase2/export_contract.py`. A field the
+   evidence does not support is `null` or empty and
+   `execution_readiness` says why — nothing here is defaulted.
+   ================================================================ */
+
+/** Where one part of a case got its locator, and how durable it is. */
+export interface ExecutionExportStep {
+  action: string;
+  /** A Playwright selector, or null where the action needs no element. */
+  selector: string | null;
+  value: string | null;
+  /** The screen this step is performed on, which a case that navigates changes. */
+  screen_id: string | null;
+  modality: string;
+  locator_strategy: string | null;
+  source_refs: string[];
+}
+
+export interface ExecutionExportExpectation {
+  type: string;
+  value: string | null;
+  selector: string | null;
+  screen_id: string | null;
+  /** From the assertion registry, so an export cannot describe a type
+   *  differently from the engine that evaluates it. */
+  value_kind: string | null;
+  requires_selector: boolean | null;
+  modality: string;
+  locator_strategy: string | null;
+  source_refs: string[];
+}
+
+export interface ExecutionExportAuthentication {
+  required: boolean;
+  satisfied: boolean;
+  /** The project's own profile. Null for a project that declares none —
+   *  never a provider assumed on its behalf. */
+  profile: string | null;
+  /** Which of the seven authentication shapes this case is. */
+  scenario: string | null;
+  /** Project configuration, a protected route, the case's own precondition,
+   *  or nothing. Never the case's prose. */
+  decided_by: string | null;
+  evidence: string[];
+  detail: string;
+}
+
+export interface ExecutionExportCase {
+  id: string;
+  name: string;
+  url: string | null;
+  url_origin: string | null;
+  screen_id: string | null;
+  preconditions: string[];
+  authentication: ExecutionExportAuthentication;
+  test_data: {
+    case: unknown;
+    values: { step: number; action: string; value: string | null }[];
+  };
+  steps: ExecutionExportStep[];
+  expected: ExecutionExportExpectation[];
+  source_refs: string[];
+  execution_readiness: {
+    /** One of the six statuses the gate assigns. */
+    status:
+      | 'READY'
+      | 'NEEDS_DATA'
+      | 'NEEDS_AUTH'
+      | 'NEEDS_LOCATOR'
+      | 'NEEDS_REVIEW'
+      | 'UNSUPPORTED';
+    reasons: string[];
+    kinds: string[];
+  };
+  /** The gate's verdict in one boolean, so a consumer need not know which
+   *  of six statuses are runnable. */
+  executable: boolean;
+  runner: string;
+  engine: string;
+  metadata: Record<string, unknown>;
+  /** Mandatory execution fields this case does not have. Empty when READY. */
+  missing_execution_fields: string[];
+}
+
+export interface ExecutionExportDeveloperCase {
+  id: string;
+  name: string;
+  audience: 'developer';
+  component: string | null;
+  function_under_test: string | null;
+  file_path_hint: string | null;
+  framework: string | null;
+  setup: string[];
+  assertions: string[];
+  mocks_needed: string[];
+  source_refs: string[];
+  grounding: string | null;
+  /** Never true: a unit case names a function, and the UI engine drives a
+   *  browser. */
+  executable: false;
+  execution_readiness: { status: string; reasons: string[]; kinds: string[] };
+  established_fields: string[];
+  missing_execution_fields: string[];
+}
+
+export interface ExecutionExport {
+  export_schema_version: number;
+  project_id: string;
+  suite_version_no: number | null;
+  flow_version_no: number | null;
+  runner: string;
+  engine: string;
+  counts: {
+    qa_total: number;
+    executable: number;
+    developer_total: number;
+    readiness: Record<string, number>;
+  };
+  qa: ExecutionExportCase[];
+  developer: ExecutionExportDeveloperCase[];
 }

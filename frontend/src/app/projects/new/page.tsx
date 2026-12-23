@@ -20,8 +20,18 @@
    - **Double submit was possible.** The submit button was disabled, but
      a second Enter key in a text input re-entered the handler before the
      first state update landed; a ref guard closes that.
-   - The two unimplemented affordances (Playwright recording, paste a
-     URL) are marked as such instead of alerting.
+   - **Playwright recording is live.** The button was `disabled` with no
+     handler and said so in its own copy: "There is no HTTP endpoint that
+     starts it". One existed by then -
+     `POST /api/v1/projects/{id}/walkthrough/sessions` - and this page had
+     not been revisited. It now creates the website and project and hands
+     off to that project's walkthrough screen, which is the one place a
+     recording is driven from.
+   - **A walkthrough-first project needed no file.** `validate()` demanded
+     an upload on every path, which refused exactly the project a
+     walkthrough creates: the recording is the source. Files are required
+     only where they are the source.
+   - Pasting a URL as a document source is still unimplemented and marked.
 
    Nothing here contacts an LLM for a document. **Audio is the
    exception**: `/demo/ingest/file` transcribes audio, which is a paid
@@ -47,6 +57,10 @@ import {
   getWebsites,
   ingestFile,
 } from "../../../api/services/projectService";
+import {
+  prepareWalkthroughProject,
+  validateWalkthroughIntake,
+} from "../../../api/services/walkthroughStart";
 import { extractErrorMessage } from "../../../api/client";
 import ApiErrorPanel from "../../../components/feedback/ApiErrorPanel";
 import type { IngestionOut, WebsiteOut } from "../../../types";
@@ -121,6 +135,8 @@ export default function ProjectIntakePage() {
    */
   const [asTranscript, setAsTranscript] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** Creating the project before handing off to the recording screen. */
+  const [startingWalkthrough, setStartingWalkthrough] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<unknown>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -160,8 +176,14 @@ export default function ProjectIntakePage() {
     loadWebsites();
   }, [loadWebsites]);
 
-  const validate = (): boolean => {
-    const errs: Record<string, string> = {};
+  /**
+   * The project context both paths need: a name, and an application.
+   *
+   * Shared so the walkthrough path cannot drift from the upload path about
+   * what a project needs to exist - they create the same two rows through
+   * the same two calls.
+   */
+  const validateContext = (errs: Record<string, string>): void => {
     if (!formData.name.trim()) errs.name = "Project name is required";
     if (formData.isNewWebsite) {
       if (!formData.newWebsite.trim())
@@ -169,11 +191,93 @@ export default function ProjectIntakePage() {
     } else if (!formData.websiteId) {
       errs.website = "Pick an existing website, or create one";
     }
-    // This page is the only place a source can be ingested: a project created
-    // without one could never be reconstructed.
+  };
+
+  const validate = (): boolean => {
+    const errs: Record<string, string> = {};
+    validateContext(errs);
+    // A project needs *a* source, and on this path the source is a file.
+    // A walkthrough-first project is validated by `validateWalkthrough`
+    // instead: its recording is the source, and demanding an upload here
+    // refused the very project the walkthrough exists to create.
     if (uploads.length === 0) errs.files = "Add at least one file to ingest";
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  /** The intake this screen holds, in the shape the shared module reads. */
+  const walkthroughIntake = () => ({
+    projectName: formData.name,
+    targetUrl: formData.targetUrl,
+    websiteId: formData.isNewWebsite ? null : formData.websiteId,
+    newWebsiteName: formData.isNewWebsite ? formData.newWebsite : null,
+  });
+
+  /**
+   * The website and the project, created once however many times this runs.
+   *
+   * Both entry points call it, and both reuse `createdWebsiteId` /
+   * `createdProjectId`, so a retry after a failure - or an operator who
+   * starts a walkthrough and then submits the upload form - gets the same
+   * project rather than a duplicate.
+   */
+  const ensureProject = async (): Promise<string> => {
+    let websiteId = formData.isNewWebsite
+      ? createdWebsiteId.current
+      : formData.websiteId;
+    if (!websiteId) {
+      websiteId = (
+        await createWebsite({
+          name: formData.newWebsite.trim(),
+          base_url: formData.targetUrl.trim() || "https://example.com",
+        })
+      ).id;
+      createdWebsiteId.current = websiteId;
+    }
+    if (!createdProjectId.current) {
+      createdProjectId.current = (
+        await createProjectInWebsite({
+          website_id: websiteId,
+          name: formData.name.trim(),
+        })
+      ).id;
+    }
+    return createdProjectId.current;
+  };
+
+  /**
+   * Create the project and open its walkthrough screen, recording.
+   *
+   * The sequence lives in `api/services/walkthroughStart`, which is what the
+   * frontend tests exercise - this handler is the part that cannot be tested
+   * without a DOM renderer, so it holds as little as possible. The browser
+   * itself is launched by the backend session manager from the walkthrough
+   * screen, which is the one place a recording begins.
+   */
+  const handleStartWalkthrough = async () => {
+    if (inFlight.current) return;
+    const problems = validateWalkthroughIntake(walkthroughIntake());
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) return;
+    inFlight.current = true;
+    setStartingWalkthrough(true);
+    setSubmitError(null);
+    try {
+      const prepared = await prepareWalkthroughProject(walkthroughIntake(), {
+        websiteId: createdWebsiteId.current,
+        projectId: createdProjectId.current,
+      });
+      createdWebsiteId.current = prepared.websiteId;
+      createdProjectId.current = prepared.projectId;
+      router.push(prepared.route);
+    } catch (err) {
+      setSubmitError(err);
+      setStartingWalkthrough(false);
+      inFlight.current = false;
+    }
+    // On success the route change unmounts this page, so the flags are left
+    // set: clearing them would re-enable a button on a page that is going
+    // away, and a second click would create a second project.
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -186,32 +290,11 @@ export default function ProjectIntakePage() {
     setSubmitError(null);
 
     try {
-      // 1. The application context: an existing one, or a new one.
-      let websiteId = formData.isNewWebsite
-        ? createdWebsiteId.current
-        : formData.websiteId;
-      if (!websiteId) {
-        websiteId = (
-          await createWebsite({
-            name: formData.newWebsite.trim(),
-            base_url: formData.targetUrl.trim() || "https://example.com",
-          })
-        ).id;
-        createdWebsiteId.current = websiteId;
-      }
-
-      // 2. The testing scope inside it - once, however many retries.
-      let projectIdValue = createdProjectId.current;
-      if (!projectIdValue) {
-        projectIdValue = (
-          await createProjectInWebsite({
-            website_id: websiteId,
-            name: formData.name.trim(),
-          })
-        ).id;
-        createdProjectId.current = projectIdValue;
-      }
-      const project = { id: projectIdValue };
+      // 1 and 2. The application context and the testing scope inside it,
+      //    created once however many retries - and shared with the
+      //    walkthrough path, so the two cannot disagree about what a
+      //    project needs or create two of them.
+      const project = { id: await ensureProject() };
 
       // 3. Ingest each file, keeping what each one produced. A failure on
       //    one file does not discard the successes before it: the project
@@ -416,34 +499,52 @@ export default function ProjectIntakePage() {
                     </span>
                   </div>
                   <p className="text-text-secondary text-[13px] max-w-2xl pl-5">
-                    The recorder is a backend command —{" "}
-                    <code>python -m app.walkthrough.record</code> — and writes a{" "}
-                    <code>*.walkthrough.json</code> capture. There is no HTTP
-                    endpoint that starts it, so it cannot be launched from here.
-                    Run it, then upload the capture below: the ingestion route
-                    accepts it directly.
+                    Opens the target in a real Chromium window and records
+                    what you do: every screen, its controls, each
+                    interaction and each navigation. Nothing is stored until
+                    you finish and review the capture, and the recording
+                    becomes this project&apos;s source evidence — no terminal,
+                    no upload.
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="btn btn-secondary font-semibold"
-                  disabled
+                  className="btn btn-primary font-semibold whitespace-nowrap"
+                  onClick={handleStartWalkthrough}
+                  disabled={startingWalkthrough || submitting}
                 >
-                  Run it from the CLI
+                  {startingWalkthrough ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Creating project…
+                    </span>
+                  ) : (
+                    "Start Playwright Walkthrough"
+                  )}
                 </button>
               </div>
 
-              <div className="flex items-center gap-4 pl-5">
-                <span className="font-medium text-[13px]">Target URL</span>
-                <input
-                  className="input flex-1 max-w-md"
-                  type="url"
-                  placeholder="https://staging.yourapp.com"
-                  value={formData.targetUrl}
-                  onChange={(e) =>
-                    setFormData((d) => ({ ...d, targetUrl: e.target.value }))
-                  }
-                />
+              <div className="flex flex-col gap-2 pl-5">
+                <div className="flex items-center gap-4">
+                  <span className="font-medium text-[13px]">Target URL</span>
+                  <input
+                    className="input flex-1 max-w-md"
+                    type="url"
+                    placeholder="https://staging.yourapp.com"
+                    value={formData.targetUrl}
+                    onChange={(e) =>
+                      setFormData((d) => ({ ...d, targetUrl: e.target.value }))
+                    }
+                  />
+                </div>
+                {errors.targetUrl && (
+                  <p className="form-error">{errors.targetUrl}</p>
+                )}
+                <p className="text-text-secondary text-[12px]">
+                  The project is created first, then its walkthrough screen
+                  opens and starts recording. A target a server-side browser
+                  must not be sent to is refused before any browser launches.
+                </p>
               </div>
             </div>
           </div>

@@ -23,6 +23,7 @@
 
 import { ApiError, apiGet, apiGetBlob, apiPost, apiUrl } from '../client';
 import type {
+  ExecutionExport,
   ApprovedTestSuiteDetail,
   FlowEvidenceMap,
   GenerateTestsRequest,
@@ -179,6 +180,27 @@ export async function approveTestSuite(
 }
 
 // --- export -------------------------------------------------------------------
+
+/**
+ * The approved suite in the **execution-export** shape.
+ *
+ * One object per case carrying every field an executor needs: `id`, `name`,
+ * `url`, `screen_id`, `preconditions`, `authentication`, `test_data`,
+ * `steps` (each with a Playwright `selector`, a `value`, its screen and its
+ * evidence), `expected` as typed assertions, `source_refs` and
+ * `execution_readiness`.
+ *
+ * **Not the same artifact as `/tests/approved`.** That one is the authoring
+ * contract a reviewer signs off - prose actions, a control's name, a prose
+ * expected result - and is deliberately not executable. Downloading it and
+ * finding no selectors is the defect this exists to fix.
+ *
+ * Built from the same conversion the dispatch makes, so an exported case and
+ * the case a run would send cannot differ.
+ */
+export async function getExecutionExport(projectId: string): Promise<ExecutionExport> {
+  return apiGet<ExecutionExport>(`/projects/${projectId}/tests/execution-export`);
+}
 
 /** The download URL for the approved suite's workbook. */
 export function testSuiteExportUrl(projectId: string): string {

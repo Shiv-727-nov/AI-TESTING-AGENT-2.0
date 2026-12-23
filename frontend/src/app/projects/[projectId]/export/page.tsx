@@ -28,6 +28,7 @@ import { BarChart2, Check, Copy, Plug } from 'lucide-react';
 import {
   downloadTestSuiteExport,
   getApprovedTestSuite,
+  getExecutionExport,
   testSuiteExportUrl,
   type ApprovedTestSuiteDetail,
 } from '../../../../api/services/testService';
@@ -44,6 +45,7 @@ export default function ExportPage() {
   const [approvedSuite, setApprovedSuite] = useState<ApprovedTestSuiteDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingExecution, setDownloadingExecution] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [copied, setCopied] = useState(false);
 
@@ -85,12 +87,54 @@ export default function ExportPage() {
   };
 
   /**
-   * The JSON download, built from what this page already holds.
+   * The executable download: every case with its locators and assertions.
+   *
+   * **The default, because it is what "the test cases" means.** The other
+   * download below serialises `GET /tests/approved`, which is the authoring
+   * contract a reviewer signs off — prose actions, a control's name, a prose
+   * expected result — and is deliberately not executable. Exporting that and
+   * finding no selectors in it is the defect this button exists to fix.
+   */
+  const handleExecutionDownload = async () => {
+    if (!projectId || downloadingExecution) return;
+    setDownloadingExecution(true);
+    setError(null);
+    try {
+      const payload = await getExecutionExport(projectId);
+      save(
+        payload,
+        `execution-tests-v${approvedSuite?.version_no ?? 1}.json`,
+      );
+    } catch (err) {
+      setError(err);
+    } finally {
+      setDownloadingExecution(false);
+    }
+  };
+
+  /** Write a JSON payload to a file the browser downloads. */
+  const save = (payload: unknown, filename: string) => {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  /**
+   * The approval record download, built from what this page already holds.
    *
    * Deliberately not a second endpoint: `GET /tests/approved` is the
    * source, and serialising its response is honest about what the file
    * contains — the approved suite, its approval record, and the flow
-   * version the suite is pinned to.
+   * version the suite is pinned to. It is the *authoring* artifact, which
+   * is why the executable download above exists beside it.
    */
   const handleJsonDownload = () => {
     if (!approvedSuite) return;
@@ -115,17 +159,7 @@ export default function ExportPage() {
       },
       test_suite: approvedSuite.test_suite,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `test-suite-v${approvedSuite.version_no}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    save(payload, `test-suite-v${approvedSuite.version_no}.json`);
   };
 
   const handleCopyEndpoint = async () => {
@@ -221,10 +255,24 @@ export default function ExportPage() {
             </div>
             <h3 className="export-card-title">Structured JSON</h3>
             <p className="export-card-desc">
-              The approved suite as the API returns it, with its approval record and
-              the flow version it is pinned to.
+              <strong>Executable .json</strong> is every case as an executor
+              consumes it: a target URL, each step with a Playwright selector
+              and the screen it runs on, typed assertions, the authentication
+              it needs and its execution-readiness status.{' '}
+              <strong>Approval .json</strong> is the authoring contract a
+              reviewer signed off — prose actions and control names — with its
+              approval record and the flow version it is pinned to. Both are
+              true; only the first can be run.
             </p>
             <div className="export-btn-group">
+              <button
+                className="btn btn-primary"
+                onClick={handleExecutionDownload}
+                disabled={!approvedSuite || downloadingExecution}
+                title="Every case with its locators, typed assertions and readiness"
+              >
+                {downloadingExecution ? 'Building…' : 'Download executable .json'}
+              </button>
               <button
                 className="btn btn-secondary"
                 onClick={handleCopyEndpoint}
@@ -238,8 +286,9 @@ export default function ExportPage() {
                 className="btn btn-secondary"
                 onClick={handleJsonDownload}
                 disabled={!approvedSuite}
+                title="The authoring contract and its approval record — not executable"
               >
-                Download .json
+                Download approval .json
               </button>
             </div>
           </div>

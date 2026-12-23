@@ -221,6 +221,17 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
+/**
+ * A DELETE with no body.
+ *
+ * Added for aborting a walkthrough, which is the first endpoint in this app
+ * whose verb is DELETE: it closes a browser and discards what it observed, so
+ * "remove this thing" is the honest method rather than a POST named abort.
+ */
+export async function apiDelete<T>(path: string): Promise<T> {
+  return request<T>(`${API_BASE}${path}`, { method: 'DELETE' });
+}
+
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   return request<T>(`${API_BASE}${path}`, {
     method: 'PUT',
