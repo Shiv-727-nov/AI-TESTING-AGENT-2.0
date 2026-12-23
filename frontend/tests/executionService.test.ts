@@ -131,6 +131,78 @@ test('toOriginOrNull extracts http(s) origin without path/query/fragment', () =>
   assert.equal(executionService.toOriginOrNull('not a url'), null);
 });
 
+test('startExecutionRun posts to /runs and requires a run_id', async () => {
+  respond = () => ({
+    status: 202,
+    body: { run_id: 'run_local_1', status: 'queued', status_url: '/runs/run_local_1' },
+  });
+  const accepted = await executionService.startExecutionRun({
+    app_url: 'http://127.0.0.1:8765',
+    tests: [],
+    discovery_enabled: false,
+    security_config: { scan_mode: 'passive_http_audit', allow_active_scan: false },
+  });
+  assert.equal(recorded[0].method, 'POST');
+  assert.equal(recorded[0].url, '/runs');
+  const posted = recorded[0].body as { discovery_enabled?: boolean };
+  assert.equal(posted.discovery_enabled, false);
+  assert.equal(accepted.run_id, 'run_local_1');
+  assert.equal(accepted.report_url, '/runs/run_local_1/report');
+
+  recorded = [];
+  respond = () => ({ status: 200, body: { status: 'queued' } });
+  await assert.rejects(
+    executionService.startExecutionRun({ app_url: 'http://127.0.0.1:9' }),
+    /run_id/,
+  );
+});
+
+test('getExecutionRun and getExecutionReport poll the live run endpoints', async () => {
+  respond = (url) => {
+    if (url.endsWith('/report')) {
+      return { status: 200, body: { run_id: 'run_local_1', details: { playwright: [] } } };
+    }
+    return { status: 200, body: { run_id: 'run_local_1', status: 'running', stage: 'playwright' } };
+  };
+  const status = await executionService.getExecutionRun('run_local_1');
+  assert.equal(recorded[0].url, '/runs/run_local_1');
+  assert.equal(status.stage, 'playwright');
+  const report = await executionService.getExecutionReport('run_local_1');
+  assert.equal(recorded[1].url, '/runs/run_local_1/report');
+  assert.equal(report.run_id, 'run_local_1');
+});
+
+test('interpretExecutionReport does not invent passed cases when Playwright results are absent', () => {
+  const missing = executionService.interpretExecutionReport({
+    summary: { total_tests_passed: 4, total_tests_failed: 0 },
+  });
+  assert.equal(missing.hasPlaywright, false);
+  assert.equal(missing.playwright.length, 0);
+  assert.equal(missing.passed, 0);
+
+  const real = executionService.interpretExecutionReport({
+    details: {
+      playwright: [
+        { test_id: 'TC01', name: 'home', status: 'failed', error: 'timeout', steps: [], screenshots: [] },
+      ],
+      k6: { status: 'passed', engine_mode: 'k6_cli' },
+      zap: { status: 'passed', engine_mode: 'passive_http_audit', findings: [{ id: 'hsts' }] },
+    },
+  });
+  assert.equal(real.hasPlaywright, true);
+  assert.equal(real.passed, 0);
+  assert.equal(real.failed, 1);
+  assert.equal(real.playwright[0].status, 'failed');
+  assert.equal(real.k6?.engine_mode, 'k6_cli');
+  assert.equal(real.security?.engine_mode, 'passive_http_audit');
+  assert.equal(real.security?.findings, 1);
+});
+
+test('isTerminalRunStatus recognises worker terminal states', () => {
+  assert.equal(executionService.isTerminalRunStatus('completed'), true);
+  assert.equal(executionService.isTerminalRunStatus('running'), false);
+});
+
 test('isUuid validates UUID strings accurately', () => {
   assert.equal(executionService.isUuid(PROJECT), true);
   assert.equal(executionService.isUuid('proj-001'), false);

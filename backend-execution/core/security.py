@@ -13,6 +13,7 @@ from core.settings import get_settings
 logger = get_logger("security")
 
 _LOOPBACK_NAMES = {"localhost", "localhost.localdomain", "127.0.0.1", "::1"}
+_NAT64_WELL_KNOWN_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
 _METADATA_HOSTNAMES = {
     "metadata.google.internal",
     "metadata",
@@ -64,21 +65,34 @@ def is_safe_report_filename(filename: str) -> bool:
     return bool(_SAFE_FILENAME_RE.fullmatch(filename or "")) and ".." not in filename
 
 
+def _unwrap_embedded_ipv4(ip_obj: ipaddress._BaseAddress) -> ipaddress._BaseAddress:
+    """Unwrap IPv4-mapped IPv6 and RFC 6052 NAT64 (64:ff9b::/96) addresses so SSRF
+    checks inspect the real destination IPv4 address instead of rejecting public
+    websites synthesized by DNS64/NAT64 networks."""
+    if isinstance(ip_obj, ipaddress.IPv6Address):
+        if ip_obj.ipv4_mapped is not None:
+            return ip_obj.ipv4_mapped
+        if ip_obj in _NAT64_WELL_KNOWN_PREFIX:
+            return ipaddress.IPv4Address(int(ip_obj) & 0xFFFFFFFF)
+    return ip_obj
+
+
 def _is_loopback_ip(ip_obj: ipaddress._BaseAddress) -> bool:
-    return bool(ip_obj.is_loopback)
+    return bool(_unwrap_embedded_ipv4(ip_obj).is_loopback)
 
 
 def _is_blocked_non_loopback_ip(ip_obj: ipaddress._BaseAddress, allow_private: bool = False) -> Optional[str]:
-    if ip_obj.is_link_local or str(ip_obj).startswith("169.254."):
-        return f"Link-local / cloud metadata IP {ip_obj} is prohibited."
-    if ip_obj.is_multicast:
-        return f"Multicast IP {ip_obj} is prohibited."
-    if ip_obj.is_unspecified:
-        return f"Unspecified IP {ip_obj} is prohibited."
-    if ip_obj.is_reserved:
-        return f"Reserved IP {ip_obj} is prohibited."
-    if not allow_private and ip_obj.is_private and not ip_obj.is_loopback:
-        return f"Private network IP {ip_obj} is prohibited."
+    eff_ip = _unwrap_embedded_ipv4(ip_obj)
+    if eff_ip.is_link_local or str(eff_ip).startswith("169.254."):
+        return f"Link-local / cloud metadata IP {eff_ip} is prohibited."
+    if eff_ip.is_multicast:
+        return f"Multicast IP {eff_ip} is prohibited."
+    if eff_ip.is_unspecified:
+        return f"Unspecified IP {eff_ip} is prohibited."
+    if eff_ip.is_reserved:
+        return f"Reserved IP {eff_ip} is prohibited."
+    if not allow_private and eff_ip.is_private and not eff_ip.is_loopback:
+        return f"Private network IP {eff_ip} is prohibited."
     return None
 
 

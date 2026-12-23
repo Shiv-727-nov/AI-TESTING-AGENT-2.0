@@ -10,6 +10,16 @@ import {
   X,
   Globe,
 } from 'lucide-react';
+import { extractErrorMessage } from '../../../../api/client';
+import {
+  cancelExecutionRun,
+  getExecutionReport,
+  getExecutionRun,
+  interpretExecutionReport,
+  isTerminalRunStatus,
+  startExecutionRun,
+  type EngineEvidence,
+} from '../../../../api/services/executionService';
 
 interface StepItem {
   step: number | string;
@@ -38,6 +48,22 @@ interface ApiTestOutcome {
   response_time_ms?: number;
   response_body_snippet?: string;
   error?: string;
+}
+
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    if (!signal) return;
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 function normalizeEvidencePath(rawUrl: string): string {
@@ -70,6 +96,10 @@ export default function ExecutionPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'passed' | 'failed'>('all');
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [engines, setEngines] = useState<{ k6: EngineEvidence | null; security: EngineEvidence | null }>({
+    k6: null,
+    security: null,
+  });
   const [apiResults, setApiResults] = useState<{
     total_run: number;
     passed: number;
@@ -110,38 +140,13 @@ export default function ExecutionPage() {
 
     const targetUrlsStr = typeof config.targetUrls === 'string' ? config.targetUrls : '';
     const appUrl =
-      (typeof config.appUrl === 'string' && config.appUrl) ||
+      (typeof config.appUrl === 'string' && config.appUrl.trim()) ||
       targetUrlsStr.split(/[\n,]+/)[0]?.trim() ||
-      'https://staging.yourapp.com';
+      '';
 
-    const rawTests = Array.isArray(config.testCases) ? config.testCases : [];
-    const userTests =
-      rawTests.length > 0
-        ? rawTests
-        : [
-            {
-              test_id: 'TC01',
-              name: `Automated E2E Verification for ${appUrl}`,
-              type: 'positive',
-              steps: [
-                { action: 'navigate', input: appUrl },
-                {
-                  action: 'wait',
-                  input: { selector: "main, [role='main'], header, nav, #root, #__next" },
-                },
-                {
-                  action: 'assert',
-                  input: { selector: "main, [role='main'], header, nav, #root, #__next" },
-                },
-              ],
-              expected: [
-                {
-                  type: 'element_visible',
-                  selector: "main, [role='main'], header, nav, #root, #__next",
-                },
-              ],
-            },
-          ];
+    const functionalEnabled =
+      typeof config.functionalEnabled === 'boolean' ? config.functionalEnabled : true;
+    const userTests = Array.isArray(config.testCases) ? config.testCases : [];
 
     const initialTotal = userTests.length;
 
@@ -164,8 +169,10 @@ export default function ExecutionPage() {
       };
     });
 
+    let settled = false;
+
     queueMicrotask(() => {
-      if (!isMounted) return;
+      if (!isMounted || settled) return;
       setStats({
         passed: 0,
         failed: 0,
@@ -175,90 +182,74 @@ export default function ExecutionPage() {
       setTestResults(pendingTests);
     });
 
+    function failPending(message: string) {
+      settled = true;
+      if (!isMounted) return;
+      setTestResults(
+        pendingTests.map((test) => ({
+          ...test,
+          status: 'failed',
+          error: message,
+          steps: test.steps.map((step) => ({ ...step, status: 'failed', error: message })),
+        })),
+      );
+      setStats({
+        passed: 0,
+        failed: pendingTests.length,
+        remaining: 0,
+        total: pendingTests.length,
+      });
+      setErrorMessage(message);
+      setExecutionPhase('Execution failed');
+      setIsRunning(false);
+      setIsCompleted(true);
+    }
+
     function applyReportData(
       data: Record<string, unknown>,
+      runStatus: string,
       urls?: { json?: string; html?: string; pdf?: string },
     ) {
+      settled = true;
       if (!isMounted) return;
-      const details = (data.details && typeof data.details === 'object'
-        ? data.details
-        : {}) as Record<string, unknown>;
-      const pwRuns = (Array.isArray(details.playwright)
-        ? details.playwright
-        : Array.isArray(data.playwright)
-          ? data.playwright
-          : []) as Record<string, unknown>[];
-      const summary = (data.summary && typeof data.summary === 'object'
-        ? data.summary
-        : {}) as Record<string, unknown>;
+      const interpreted = interpretExecutionReport(data);
+      setEngines({ k6: interpreted.k6, security: interpreted.security });
 
-      let passCount = 0;
-      let failCount = 0;
-      const parsedRuns: TestRunResult[] = [];
-
-      if (pwRuns.length > 0) {
-        pwRuns.forEach((run) => {
-          const isPass = run.status === 'passed';
-          if (isPass) passCount++;
-          else failCount++;
-
-          parsedRuns.push({
-            test_id: String(run.test_id || ''),
-            name: String(run.name || run.test_id || ''),
-            status: isPass ? 'passed' : 'failed',
-            error: typeof run.error === 'string' ? run.error : undefined,
-            steps: Array.isArray(run.steps) ? (run.steps as StepItem[]) : [],
-            screenshots: Array.isArray(run.screenshots) ? (run.screenshots as string[]) : [],
-            video_url: typeof run.video_url === 'string' ? run.video_url : undefined,
-          });
-        });
-      } else {
-        passCount =
-          typeof summary.total_tests_passed === 'number'
-            ? summary.total_tests_passed
-            : initialTotal;
-        failCount =
-          typeof summary.total_tests_failed === 'number' ? summary.total_tests_failed : 0;
-        pendingTests.forEach((pt) => {
-          parsedRuns.push({
-            ...pt,
-            status: 'passed',
-            steps: pt.steps.map((s) => ({ ...s, status: 'passed' })),
-          });
-        });
-      }
-
-      const apiData = (details.api && typeof details.api === 'object'
-        ? details.api
-        : data.api && typeof data.api === 'object'
-          ? data.api
-          : null) as Record<string, unknown> | null;
-      if (apiData && Array.isArray(apiData.results) && apiData.results.length > 0) {
-        const list = apiData.results as ApiTestOutcome[];
+      if (interpreted.api) {
         setApiResults({
-          total_run:
-            typeof apiData.total_run === 'number' ? apiData.total_run : list.length,
-          passed:
-            typeof apiData.passed === 'number'
-              ? apiData.passed
-              : list.filter((a) => a.status === 'passed').length,
-          failed:
-            typeof apiData.failed === 'number'
-              ? apiData.failed
-              : list.filter((a) => a.status === 'failed').length,
-          results: list,
+          total_run: interpreted.api.total_run,
+          passed: interpreted.api.passed,
+          failed: interpreted.api.failed,
+          results: interpreted.api.results as ApiTestOutcome[],
         });
       }
 
-      setTestResults(parsedRuns);
-      setStats({
-        passed: passCount,
-        failed: failCount,
-        remaining: 0,
-        total: parsedRuns.length || initialTotal,
-      });
+      const parsedRuns: TestRunResult[] = interpreted.playwright.map((run) => ({
+        test_id: run.test_id,
+        name: run.name,
+        status: run.status,
+        error: run.error,
+        steps: run.steps,
+        screenshots: run.screenshots,
+        video_url: run.video_url,
+      }));
 
-      if (typeof window !== 'undefined') {
+      const functionalMissing = functionalEnabled && parsedRuns.length === 0;
+      if (functionalMissing) {
+        const message =
+          'The execution service finished without Playwright results. Nothing was marked passed.';
+        failPending(message);
+      } else {
+        setTestResults(parsedRuns);
+        setStats({
+          passed: interpreted.passed,
+          failed: interpreted.failed,
+          remaining: 0,
+          total: parsedRuns.length,
+        });
+      }
+
+      if (typeof window !== 'undefined' && interpreted.hasPlaywright) {
         const fullReport = {
           report_data: data,
           report_urls: urls || {
@@ -266,223 +257,197 @@ export default function ExecutionPage() {
             html: data.html_report,
             pdf: data.pdf_report,
           },
+          source: 'backend-execution',
         };
         localStorage.setItem(`execution_report_${projectId}`, JSON.stringify(fullReport));
         localStorage.setItem('latest_execution_report', JSON.stringify(fullReport));
       }
 
-      setExecutionPhase('Execution Completed Successfully!');
+      const engineNote = [
+        interpreted.k6 ? `k6 ${interpreted.k6.engine_mode}/${interpreted.k6.status}` : null,
+        interpreted.security
+          ? `security ${interpreted.security.engine_mode}/${interpreted.security.status}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join('; ');
+
+      if (runStatus === 'completed' && !functionalMissing) {
+        setExecutionPhase(
+          engineNote ? `Execution completed (${engineNote})` : 'Execution completed',
+        );
+      } else if (!functionalMissing) {
+        setErrorMessage((current) => current || `Execution ended with status '${runStatus}'.`);
+        setExecutionPhase(
+          engineNote
+            ? `Execution ended (${runStatus}; ${engineNote})`
+            : `Execution ended (${runStatus})`,
+        );
+      }
       setIsRunning(false);
       setIsCompleted(true);
     }
 
-    async function fetchRunReport(runId: string): Promise<boolean> {
-      const reportRes = await fetch(`/runs/${encodeURIComponent(runId)}/report`, {
-        signal: abortControllerRef.current?.signal,
-      }).catch(() => null);
-      if (reportRes && reportRes.ok) {
-        const rep = (await reportRes.json()) as Record<string, unknown>;
-        const urls = {
-          json: `/evidence/runs/${runId}/report.json`,
-          html: `/evidence/runs/${runId}/report.html`,
-          pdf: `/evidence/runs/${runId}/report.pdf`,
-        };
-        applyReportData(rep, urls);
-        return true;
-      }
-
-      const latestRes = await fetch('/report/latest', {
-        signal: abortControllerRef.current?.signal,
-      }).catch(() => null);
-      if (latestRes && latestRes.ok) {
-        const latestData = (await latestRes.json()) as Record<string, unknown>;
-        if (latestData.data && typeof latestData.data === 'object') {
-          applyReportData(latestData.data as Record<string, unknown>, {
-            json: typeof latestData.json_url === 'string' ? latestData.json_url : undefined,
-            html: typeof latestData.html_url === 'string' ? latestData.html_url : undefined,
-            pdf: typeof latestData.pdf_url === 'string' ? latestData.pdf_url : undefined,
+    async function loadReport(runId: string, runStatus: string, errorSummary?: string): Promise<boolean> {
+      const signal = abortControllerRef.current?.signal;
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        try {
+          const report = await getExecutionReport(runId, signal);
+          applyReportData(report, runStatus, {
+            json: `/evidence/runs/${runId}/report.json`,
+            html: `/evidence/runs/${runId}/report.html`,
+            pdf: `/evidence/runs/${runId}/report.pdf`,
           });
+          if (errorSummary && runStatus !== 'completed' && isMounted) {
+            setErrorMessage(errorSummary);
+          }
           return true;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return false;
+          const status = typeof err === 'object' && err && 'status' in err ? Number(err.status) : 0;
+          if (status !== 409 || attempt === 7) {
+            if (isMounted) {
+              setErrorMessage(
+                errorSummary ||
+                  extractErrorMessage(err) ||
+                  `Run ${runId} ended (${runStatus}) and the report could not be loaded.`,
+              );
+            }
+            return false;
+          }
+          await delay(1000, signal);
         }
       }
       return false;
     }
 
-    function startPollingRun(runId: string) {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-      pollingRef.current = setInterval(async () => {
+    async function pollRun(runId: string) {
+      const signal = abortControllerRef.current?.signal;
+      let consecutiveFailures = 0;
+      while (isMounted && signal && !signal.aborted) {
         try {
-          const pollRes = await fetch(`/runs/${encodeURIComponent(runId)}`, {
-            signal: abortControllerRef.current?.signal,
-          });
-          if (!pollRes.ok) return;
-          const summary = (await pollRes.json()) as Record<string, unknown>;
-          const runStatus = String(summary.status || '');
-          const stage = String(summary.stage || '');
-
-          if (isMounted && stage) {
-            setExecutionPhase(`Running stage: ${stage} (Run ${runId})...`);
+          const summary = await getExecutionRun(runId, signal);
+          consecutiveFailures = 0;
+          if (isMounted && summary.stage) {
+            setExecutionPhase(`Running stage: ${summary.stage} (run ${runId})`);
           }
-
-          if (['completed', 'partial', 'failed', 'cancelled', 'interrupted'].includes(runStatus)) {
-            if (pollingRef.current) clearInterval(pollingRef.current);
-            const loaded = await fetchRunReport(runId);
+          if (isTerminalRunStatus(summary.status)) {
+            const loaded = await loadReport(runId, summary.status, summary.error_summary);
             if (!loaded && isMounted) {
-              setErrorMessage(
-                typeof summary.error_summary === 'string' && summary.error_summary
-                  ? summary.error_summary
-                  : `Execution run ${runId} ended with status '${runStatus}'.`,
+              failPending(
+                summary.error_summary ||
+                  `Execution run ${runId} ended with status '${summary.status}' and no report was returned.`,
               );
-              setExecutionPhase(`Execution ended (${runStatus})`);
-              setIsRunning(false);
-              setIsCompleted(true);
             }
+            return;
           }
-        } catch {
-          // keep polling silently
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 5) {
+            failPending(
+              `Lost contact with backend-execution while polling GET /runs/${runId}. ${extractErrorMessage(err)}`,
+            );
+            return;
+          }
         }
-      }, 2000);
+        try {
+          await delay(2000, signal);
+        } catch {
+          return;
+        }
+      }
     }
 
-    const phaseTimer1 = setTimeout(() => {
-      if (isMounted)
-        setExecutionPhase(
-          'Executing Playwright Chromium E2E Tests & Capturing Screenshots...',
-        );
-    }, 2500);
-    const phaseTimer2 = setTimeout(() => {
-      if (isMounted)
-        setExecutionPhase(
-          'Executing REST API Endpoint Test Suite & Validating HTTP Responses...',
-        );
-    }, 7000);
-    const phaseTimer3 = setTimeout(() => {
-      if (isMounted) setExecutionPhase('Executing k6 Virtual Users API Stress Test...');
-    }, 12000);
-    const phaseTimer4 = setTimeout(() => {
-      if (isMounted) setExecutionPhase('Running OWASP ZAP Security Baseline Inspection...');
-    }, 17000);
-
     async function execute() {
+      if (!appUrl) {
+        failPending(
+          'No target URL was saved from execution setup. Paste a URL and click Execute again.',
+        );
+        return;
+      }
+      if (functionalEnabled && userTests.length === 0) {
+        failPending(
+          'No functional test cases were saved. Add cases in execution setup before running.',
+        );
+        return;
+      }
       try {
+        const apiEnabled = typeof config.apiEnabled === 'boolean' ? config.apiEnabled : true;
         const storedApiTests = Array.isArray(config.api_tests)
           ? config.api_tests
           : Array.isArray(config.apiTests)
             ? config.apiTests
-            : null;
-        const userApiTests =
-          storedApiTests && storedApiTests.length > 0
-            ? storedApiTests
-            : [
-                {
-                  test_id: 'API_ROOT_01',
-                  name: 'Root Service Verification (GET /)',
-                  method: 'GET',
-                  url: appUrl,
-                  expected_status: 200,
-                  max_latency_ms: 6000.0,
-                  assertions: [{ type: 'status_code', value: 200 }],
-                },
-              ];
+            : [];
+        const userApiTests = apiEnabled
+          ? storedApiTests.filter((item) => {
+              if (!item || typeof item !== 'object') return false;
+              const url = (item as { url?: unknown }).url;
+              return typeof url === 'string' && url.trim().length > 0;
+            })
+          : [];
 
         const payload = {
           app_url: appUrl,
           tests: userTests,
           api_tests: userApiTests,
-          vus: parseInt(String(config.virtualUsers || '10'), 10),
+          vus: parseInt(String(config.virtualUsers || '2'), 10) || 2,
           duration: String(config.duration || '5s'),
-          functional_enabled:
-            typeof config.functionalEnabled === 'boolean' ? config.functionalEnabled : true,
-          api_enabled: typeof config.apiEnabled === 'boolean' ? config.apiEnabled : true,
+          functional_enabled: functionalEnabled,
+          api_enabled: apiEnabled,
           load_enabled: typeof config.loadEnabled === 'boolean' ? config.loadEnabled : true,
           security_enabled:
             typeof config.securityEnabled === 'boolean' ? config.securityEnabled : true,
+          discovery_enabled:
+            typeof config.discoveryEnabled === 'boolean' ? config.discoveryEnabled : false,
+          hitl_enabled: false,
           browser:
             typeof config.browser === 'string' ? config.browser.toLowerCase() : 'chromium',
           take_screenshots:
             typeof config.takeScreenshots === 'boolean' ? config.takeScreenshots : true,
+          security_config: {
+            scan_mode:
+              typeof config.securityScanMode === 'string' && config.securityScanMode.trim()
+                ? config.securityScanMode.trim()
+                : 'zap_baseline',
+            allow_active_scan:
+              typeof config.allowActiveScan === 'boolean' ? config.allowActiveScan : false,
+            fail_on_risk:
+              typeof config.failOnRisk === 'string' && config.failOnRisk.trim()
+                ? config.failOnRisk.trim()
+                : 'none',
+          },
+          ...(config.safety && typeof config.safety === 'object'
+            ? { safety: config.safety }
+            : (() => {
+                try {
+                  const host = new URL(
+                    appUrl.includes('://') ? appUrl : `https://${appUrl}`,
+                  ).hostname;
+                  return host ? { safety: { allowed_hosts: [host] } } : {};
+                } catch {
+                  return {};
+                }
+              })()),
         };
 
-        const res = await fetch('/execute-tests', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: abortControllerRef.current?.signal,
-        });
-
-        if (!res.ok) {
-          throw new Error(`Execution returned status ${res.status}`);
-        }
-
-        const data = (await res.json()) as Record<string, unknown>;
-
-        // v1 synchronous shape (returns report_data/details directly)
-        if (data.report_data || data.data || data.details) {
-          const reportContent = (data.report_data || data.data || data) as Record<string, unknown>;
-          applyReportData(
-            reportContent,
-            data.report_urls as { json?: string; html?: string; pdf?: string } | undefined,
+        setExecutionPhase('Queueing run on backend-execution POST /runs...');
+        const accepted = await startExecutionRun(
+          payload,
+          abortControllerRef.current?.signal,
+        );
+        activeRunIdRef.current = accepted.run_id;
+        if (isMounted) {
+          setExecutionPhase(
+            `Run queued (${accepted.run_id}, ${accepted.status}). Polling GET /runs/${accepted.run_id}`,
           );
-          return;
         }
-
-        // v2 asynchronous shape (HTTP 202 Accepted -> { run_id, status: "queued", ... })
-        if (typeof data.run_id === 'string' && data.run_id) {
-          activeRunIdRef.current = data.run_id;
-          if (isMounted) {
-            setExecutionPhase(`Run queued (${data.run_id}). Waiting for worker execution...`);
-          }
-          startPollingRun(data.run_id);
-          return;
-        }
-
-        throw new Error('Unexpected response from /execute-tests.');
+        await pollRun(accepted.run_id);
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'AbortError') return;
-        console.warn('POST /execute-tests warning:', err);
-
-        try {
-          const latestRes = await fetch('/report/latest');
-          if (latestRes.ok) {
-            const latestData = (await latestRes.json()) as Record<string, unknown>;
-            if (latestData.data && typeof latestData.data === 'object') {
-              applyReportData(latestData.data as Record<string, unknown>, {
-                json: typeof latestData.json_url === 'string' ? latestData.json_url : undefined,
-                html: typeof latestData.html_url === 'string' ? latestData.html_url : undefined,
-                pdf: typeof latestData.pdf_url === 'string' ? latestData.pdf_url : undefined,
-              });
-              return;
-            }
-          }
-        } catch {}
-
-        const local =
-          localStorage.getItem(`execution_report_${projectId}`) ||
-          localStorage.getItem('latest_execution_report');
-        if (local) {
-          try {
-            const parsed = JSON.parse(local) as Record<string, unknown>;
-            applyReportData((parsed.report_data || parsed.data || parsed) as Record<string, unknown>);
-            return;
-          } catch {}
-        }
-
-        if (isMounted) {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : 'Execution service could not be reached via /execute-tests.',
-          );
-          setIsRunning(false);
-          setIsCompleted(true);
-          setExecutionPhase('Execution Failed');
-          setStats((prev) => ({ ...prev, remaining: 0 }));
-        }
-      } finally {
-        clearTimeout(phaseTimer1);
-        clearTimeout(phaseTimer2);
-        clearTimeout(phaseTimer3);
-        clearTimeout(phaseTimer4);
+        failPending(
+          `Could not start a run on backend-execution (POST /runs). ${extractErrorMessage(err)}`,
+        );
       }
     }
 
@@ -492,10 +457,6 @@ export default function ExecutionPage() {
       isMounted = false;
       if (pollingRef.current) clearInterval(pollingRef.current);
       abortControllerRef.current?.abort();
-      clearTimeout(phaseTimer1);
-      clearTimeout(phaseTimer2);
-      clearTimeout(phaseTimer3);
-      clearTimeout(phaseTimer4);
     };
   }, [projectId]);
 
@@ -503,9 +464,10 @@ export default function ExecutionPage() {
     if (pollingRef.current) clearInterval(pollingRef.current);
     abortControllerRef.current?.abort();
     if (activeRunIdRef.current) {
-      void fetch(`/runs/${encodeURIComponent(activeRunIdRef.current)}/cancel`, {
-        method: 'POST',
-      }).catch(() => {});
+      const runId = activeRunIdRef.current;
+      void cancelExecutionRun(runId).catch((err: unknown) => {
+        setErrorMessage(`Stop was requested, but POST /runs/${runId}/cancel failed. ${extractErrorMessage(err)}`);
+      });
     }
     setIsRunning(false);
     setIsCompleted(true);
@@ -521,9 +483,7 @@ export default function ExecutionPage() {
   const progressPercent =
     stats.total > 0
       ? Math.min(100, Math.round(((stats.passed + stats.failed) / stats.total) * 100))
-      : isCompleted
-        ? 100
-        : 40;
+      : 0;
 
   return (
     <div className="flex-1 overflow-y-auto p-8 font-sans">
@@ -532,7 +492,13 @@ export default function ExecutionPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
-              {isRunning ? 'Executing real test suite...' : 'Execution completed'}
+              {isRunning
+                ? 'Executing real test suite...'
+                : stats.failed > 0
+                  ? 'Execution finished with failures'
+                  : stats.passed > 0
+                    ? 'Execution passed'
+                    : 'Execution finished'}
             </h1>
             <p className="text-sm text-cyan-700 font-medium mt-1 flex items-center gap-2">
               {isRunning && <Loader2 size={15} className="animate-spin text-cyan-600" />}
@@ -557,7 +523,13 @@ export default function ExecutionPage() {
           <div className="flex h-3 w-full mb-2 border border-gray-300 bg-white rounded-sm overflow-hidden p-[2px]">
             <div
               className={`h-full rounded-sm transition-all duration-500 ${
-                isCompleted ? 'bg-emerald-600' : 'bg-gray-900'
+                !isCompleted
+                  ? 'bg-gray-900'
+                  : stats.failed > 0
+                    ? 'bg-red-600'
+                    : stats.passed > 0
+                      ? 'bg-emerald-600'
+                      : 'bg-gray-400'
               }`}
               style={{ width: `${progressPercent}%` }}
             ></div>
@@ -837,6 +809,36 @@ export default function ExecutionPage() {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {(engines.k6 || engines.security) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {engines.k6 && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs">
+                <div className="font-semibold text-gray-900">k6 load test</div>
+                <div className="mt-1 font-mono text-gray-700">
+                  {engines.k6.engine_mode} · {engines.k6.status}
+                </div>
+                {engines.k6.error && (
+                  <div className="mt-2 font-mono text-red-700">{engines.k6.error}</div>
+                )}
+              </div>
+            )}
+            {engines.security && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4 text-xs">
+                <div className="font-semibold text-gray-900">Passive HTTP security audit</div>
+                <div className="mt-1 font-mono text-gray-700">
+                  {engines.security.engine_mode} · {engines.security.status}
+                  {typeof engines.security.findings === 'number'
+                    ? ` · ${engines.security.findings} findings`
+                    : ''}
+                </div>
+                {engines.security.error && (
+                  <div className="mt-2 font-mono text-red-700">{engines.security.error}</div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

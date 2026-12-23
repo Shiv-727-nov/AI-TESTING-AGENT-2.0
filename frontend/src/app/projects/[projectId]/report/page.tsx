@@ -151,21 +151,35 @@ export default function ReportPage() {
   const totalTests = Number(summary.total_tests_run ?? 0);
   const passedTests = Number(summary.total_tests_passed ?? 0);
   const failedTests = Number(summary.total_tests_failed ?? 0);
-  const passRate =
-    summary.accuracy_percentage !== undefined
-      ? `${summary.accuracy_percentage}%`
-      : totalTests > 0
-        ? `${Math.round((passedTests / totalTests) * 100)}%`
-        : '100%';
+  const passRateNumber =
+    totalTests > 0 ? Math.round((passedTests / totalTests) * 100) : null;
+  const passRate = passRateNumber === null ? '—' : `${passRateNumber}%`;
   const executionTime = summary.total_execution_time_seconds
     ? `${summary.total_execution_time_seconds}s`
     : 'Live';
 
   const summaryStats = [
-    { label: 'Total tests', value: String(totalTests) },
-    { label: 'Passed', value: String(passedTests) },
-    { label: 'Failed', value: String(failedTests) },
-    { label: 'Pass rate', value: passRate, highlight: true },
+    { label: 'Total tests', value: String(totalTests), tone: 'text-gray-900' },
+    {
+      label: 'Passed',
+      value: String(passedTests),
+      tone: passedTests > 0 ? 'text-emerald-700' : 'text-gray-900',
+    },
+    {
+      label: 'Failed',
+      value: String(failedTests),
+      tone: failedTests > 0 ? 'text-red-700' : 'text-gray-900',
+    },
+    {
+      label: 'Pass rate',
+      value: passRate,
+      tone:
+        passRateNumber === null
+          ? 'text-gray-900'
+          : failedTests > 0
+            ? 'text-red-700'
+            : 'text-emerald-700',
+    },
   ];
 
   const pwTests = (Array.isArray(details.playwright)
@@ -200,11 +214,30 @@ export default function ReportPage() {
   const k6Details = (details.k6 as Record<string, unknown> | undefined) || {};
   const k6Metrics = (k6Details.metrics as Record<string, unknown> | undefined) || {};
   const k6Duration = (k6Metrics.http_req_duration as Record<string, unknown> | undefined) || {};
-  const k6Avg = summary.k6_avg_response_time
-    ? `${summary.k6_avg_response_time}ms`
-    : typeof k6Duration.avg === 'number'
-      ? `${Math.round(k6Duration.avg)}ms`
-      : 'Passed';
+  const k6Status = String(summary.k6_status || k6Details.status || 'not_run');
+  const k6Mode = String(summary.k6_engine_mode || k6Details.engine_mode || '');
+  const k6AvgNumber =
+    typeof summary.k6_avg_response_time === 'number'
+      ? summary.k6_avg_response_time
+      : typeof k6Duration.avg === 'number'
+        ? k6Duration.avg
+        : null;
+  const k6Avg = k6AvgNumber === null ? '—' : `${Math.round(k6AvgNumber)} ms`;
+  const k6Reqs =
+    typeof k6Details.total_requests === 'number' ? k6Details.total_requests : null;
+  const k6P95 =
+    typeof summary.k6_p95_response_time === 'number'
+      ? summary.k6_p95_response_time
+      : typeof k6Details.p95_response_time === 'number'
+        ? k6Details.p95_response_time
+        : null;
+  const k6Targets = Array.isArray(k6Details.targets_tested) ? k6Details.targets_tested.length : 0;
+  const k6Tone =
+    k6Status === 'passed'
+      ? 'text-emerald-700'
+      : k6Status === 'failed' || k6Status === 'error'
+        ? 'text-red-700'
+        : 'text-gray-900';
 
   const zapDetails = (details.zap as Record<string, unknown> | undefined) || {};
   const zapList: ZapFinding[] = Array.isArray(zapDetails.findings)
@@ -214,23 +247,54 @@ export default function ReportPage() {
     typeof summary.zap_findings_count === 'number'
       ? summary.zap_findings_count
       : zapList.length;
+  const zapStatus = String(summary.zap_status || zapDetails.status || 'not_run');
+  const zapMode = String(summary.zap_engine_mode || zapDetails.engine_mode || '');
+  const zapError = typeof zapDetails.error === 'string' ? zapDetails.error : '';
+  const zapFinished = zapStatus === 'completed' || zapStatus === 'passed';
+  const zapActiveExecuted = zapDetails.active_scan_executed === true;
+  const mediumFindings = zapList.filter((z) => z.risk_level?.toLowerCase() === 'medium').length;
+  const lowFindings = zapList.filter((z) => z.risk_level?.toLowerCase() === 'low').length;
+  const highFindings = zapList.filter((z) => z.risk_level?.toLowerCase() === 'high').length;
+  const zapTone =
+    zapStatus === 'failed' || zapStatus === 'error' || zapStatus === 'rejected' || highFindings > 0
+      ? 'text-red-700'
+      : mediumFindings > 0
+        ? 'text-amber-700'
+        : zapFinished
+          ? 'text-emerald-700'
+          : 'text-gray-900';
 
   const categoryStats = [
-    { label: 'Functional UI', value: `${pwPassed} / ${pwTotal} pass` },
+    {
+      label: 'Functional UI',
+      value: `${pwPassed} / ${pwTotal} pass`,
+      tone: pwTotal === 0 ? 'text-gray-900' : pwPassed === pwTotal ? 'text-emerald-700' : 'text-red-700',
+    },
     {
       label: 'REST API Testing',
       value: `${apiPassed} / ${apiTotal} pass`,
       sub: `${apiTotal} endpoints checked`,
+      tone: apiTotal === 0 ? 'text-gray-900' : apiPassed === apiTotal ? 'text-emerald-700' : 'text-red-700',
     },
     {
       label: 'Load test (k6)',
-      value: `Avg: ${k6Avg}`,
-      sub: `Status: ${String(summary.k6_status || 'Complete')}`,
+      value: k6Avg,
+      sub: `Status: ${k6Status}${k6Mode ? ` · ${k6Mode}` : ''}${
+        k6Reqs !== null ? ` · ${k6Reqs} reqs` : ''
+      }${k6P95 !== null ? ` · p95 ${k6P95} ms` : ''}${
+        k6Targets > 0 ? ` · ${k6Targets} ${k6Targets === 1 ? 'page' : 'pages'}` : ''
+      }`,
+      tone: k6Tone,
     },
     {
       label: 'Security scan (ZAP)',
       value: `${zapCount} findings`,
-      sub: `${zapList.filter((z) => z.risk_level?.toLowerCase() === 'medium').length} medium, ${zapList.filter((z) => z.risk_level?.toLowerCase() === 'low').length} low`,
+      sub: `Status: ${zapStatus}${zapMode ? ` · ${zapMode}` : ''}${
+        zapFinished ? (zapActiveExecuted ? ' · active scan executed' : ' · passive only') : ''
+      }${
+        zapList.length > 0 ? ` · ${highFindings} high, ${mediumFindings} medium, ${lowFindings} low` : ''
+      }`,
+      tone: zapTone,
     },
   ];
 
@@ -288,26 +352,20 @@ export default function ReportPage() {
             className="card p-5 bg-white border border-gray-200 rounded-xl shadow-sm"
           >
             <span className="block text-xs text-gray-500 font-medium mb-1">{s.label}</span>
-            <span
-              className={`text-3xl font-bold ${
-                s.highlight ? 'text-emerald-600' : 'text-gray-900'
-              }`}
-            >
-              {s.value}
-            </span>
+            <span className={`text-3xl font-bold ${s.tone}`}>{s.value}</span>
           </div>
         ))}
       </div>
 
       {/* Category breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {categoryStats.map((c) => (
           <div
             key={c.label}
             className="card p-5 bg-white border border-gray-200 rounded-xl shadow-sm"
           >
             <span className="block text-xs text-gray-500 font-medium mb-1">{c.label}</span>
-            <span className="text-xl font-bold text-gray-900">{c.value}</span>
+            <span className={`text-xl font-bold ${c.tone || 'text-gray-900'}`}>{c.value}</span>
             {c.sub && <span className="block text-xs text-gray-400 mt-1">{c.sub}</span>}
           </div>
         ))}
@@ -593,8 +651,10 @@ export default function ReportPage() {
               ))}
               {zapList.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="p-6 text-center text-gray-400 italic">
-                    No security vulnerabilities detected during baseline scan.
+                  <td colSpan={3} className="p-6 text-center text-gray-500 italic">
+                    {zapFinished
+                      ? 'Scan completed. No findings were reported.'
+                      : zapError || `Security scan did not complete (${zapStatus}).`}
                   </td>
                 </tr>
               )}

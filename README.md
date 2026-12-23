@@ -11,8 +11,10 @@ reconstruction, M4 human review of flows, M5 test generation with its own human
 review and approval, Excel export, and execution of the approved suite against
 the Playwright runner (in-process, or over HTTP against `backend-execution/`).
 
-**See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the pipeline, module
-boundaries, traceability contract and version-promotion rule.
+**Quick Links:**
+- **[AI_SETUP_GUIDE.md](AI_SETUP_GUIDE.md)** — Complete setup & run guide for **humans and AI agents** (Playwright, k6, OWASP ZAP, Frontend).
+- **[docs/TEST_CASES_50_REPORT.md](docs/TEST_CASES_50_REPORT.md)** — Real-time execution report of **50 test cases** (+ API, k6 CLI, ZAP baseline).
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Pipeline, module boundaries, traceability contract and version-promotion rule.
 
 ---
 

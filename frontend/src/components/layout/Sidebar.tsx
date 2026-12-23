@@ -72,11 +72,14 @@ export default function Sidebar() {
           if (!('to' in item)) return null;
           const Icon = item.icon;
           
-          // Project-specific routes need a project. Without one there is
-          // nowhere to go, so the entry is rendered as disabled text rather
-          // than as a link to `#` that a keyboard user could still activate.
+          // Project-specific routes need a project, except Phase 2 execution routes
+          // which are unlocked for standalone Phase 2 testing using a local scope ID.
+          const isExecutionRoute =
+            item.to === '/execution-setup' ||
+            item.to === '/execution' ||
+            item.to === '/report';
           const isProjectRoute = item.to !== '/dashboard' && item.to !== '/projects/new';
-          if (isProjectRoute && !activeProjectId) {
+          if (isProjectRoute && !activeProjectId && !isExecutionRoute) {
             return (
               <span
                 key={i}
@@ -90,7 +93,8 @@ export default function Sidebar() {
             );
           }
 
-          const toPath = isProjectRoute ? `/projects/${activeProjectId}${item.to}` : item.to;
+          const effectiveProjectId = activeProjectId ?? 'phase2-local';
+          const toPath = isProjectRoute ? `/projects/${effectiveProjectId}${item.to}` : item.to;
           const isActive = isProjectRoute
             ? pathname.startsWith(toPath)
             : item.to === '/dashboard'

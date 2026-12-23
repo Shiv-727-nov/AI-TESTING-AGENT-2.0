@@ -1,0 +1,1472 @@
+[
+  {
+    "test_id": "DQ01",
+    "name": "DemoQA page loads: DEMOQA",
+    "url": "https://demoqa.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".banner-image"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".banner-image"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ02",
+    "name": "DemoQA page loads: Elements",
+    "url": "https://demoqa.com/elements",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/elements"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ03",
+    "name": "DemoQA page loads: Text Box",
+    "url": "https://demoqa.com/text-box",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/text-box"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#userName"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#userName"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ04",
+    "name": "DemoQA page loads: Check Box",
+    "url": "https://demoqa.com/checkbox",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/checkbox"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".rct-node"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".rct-node"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ05",
+    "name": "DemoQA page loads: Radio Button",
+    "url": "https://demoqa.com/radio-button",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/radio-button"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ06",
+    "name": "DemoQA page loads: Web Tables",
+    "url": "https://demoqa.com/webtables",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/webtables"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".rt-table"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".rt-table"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ07",
+    "name": "DemoQA page loads: Buttons",
+    "url": "https://demoqa.com/buttons",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/buttons"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#doubleClickBtn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#doubleClickBtn"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ08",
+    "name": "DemoQA page loads: Links",
+    "url": "https://demoqa.com/links",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/links"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#simpleLink"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#simpleLink"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ09",
+    "name": "DemoQA page loads: Broken Links",
+    "url": "https://demoqa.com/broken",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/broken"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ10",
+    "name": "DemoQA page loads: Upload",
+    "url": "https://demoqa.com/upload-download",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/upload-download"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#downloadButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#downloadButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ11",
+    "name": "DemoQA page loads: Dynamic Properties",
+    "url": "https://demoqa.com/dynamic-properties",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/dynamic-properties"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#enableAfter"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#enableAfter"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ12",
+    "name": "DemoQA page loads: Forms",
+    "url": "https://demoqa.com/forms",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/forms"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ13",
+    "name": "DemoQA page loads: Practice Form",
+    "url": "https://demoqa.com/automation-practice-form",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/automation-practice-form"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstName"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstName"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ14",
+    "name": "DemoQA page loads: Alerts",
+    "url": "https://demoqa.com/alertsWindows",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/alertsWindows"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ15",
+    "name": "DemoQA page loads: Browser Windows",
+    "url": "https://demoqa.com/browser-windows",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/browser-windows"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#tabButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#tabButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ16",
+    "name": "DemoQA page loads: Alerts",
+    "url": "https://demoqa.com/alerts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/alerts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#alertButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#alertButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ17",
+    "name": "DemoQA page loads: Frames",
+    "url": "https://demoqa.com/frames",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/frames"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#frame1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#frame1"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ18",
+    "name": "DemoQA page loads: Nested Frames",
+    "url": "https://demoqa.com/nestedframes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/nestedframes"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#frame1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#frame1"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ19",
+    "name": "DemoQA page loads: Modal Dialogs",
+    "url": "https://demoqa.com/modal-dialogs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/modal-dialogs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#showSmallModal"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#showSmallModal"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ20",
+    "name": "DemoQA page loads: Widgets",
+    "url": "https://demoqa.com/widgets",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/widgets"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ21",
+    "name": "DemoQA page loads: Accordian",
+    "url": "https://demoqa.com/accordian",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/accordian"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#section1Heading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#section1Heading"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ22",
+    "name": "DemoQA page loads: Auto Complete",
+    "url": "https://demoqa.com/auto-complete",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/auto-complete"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#autoCompleteMultipleInput"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#autoCompleteMultipleInput"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ23",
+    "name": "DemoQA page loads: Date Picker",
+    "url": "https://demoqa.com/date-picker",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/date-picker"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#datePickerMonthYearInput"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#datePickerMonthYearInput"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ24",
+    "name": "DemoQA page loads: Slider",
+    "url": "https://demoqa.com/slider",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/slider"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".range-slider"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".range-slider"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ25",
+    "name": "DemoQA page loads: Progress Bar",
+    "url": "https://demoqa.com/progress-bar",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/progress-bar"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#startStopButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#startStopButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ26",
+    "name": "DemoQA page loads: Tabs",
+    "url": "https://demoqa.com/tabs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/tabs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#demo-tab-what"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#demo-tab-what"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ27",
+    "name": "DemoQA page loads: Tool Tips",
+    "url": "https://demoqa.com/tool-tips",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/tool-tips"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#toolTipButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#toolTipButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ28",
+    "name": "DemoQA page loads: Menu",
+    "url": "https://demoqa.com/menu",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/menu"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#nav"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#nav"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ29",
+    "name": "DemoQA page loads: Select Menu",
+    "url": "https://demoqa.com/select-menu",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/select-menu"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#oldSelectMenu"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#oldSelectMenu"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ30",
+    "name": "DemoQA page loads: Interactions",
+    "url": "https://demoqa.com/interaction",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/interaction"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ31",
+    "name": "DemoQA page loads: Sortable",
+    "url": "https://demoqa.com/sortable",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/sortable"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".vertical-list-container"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".vertical-list-container"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ32",
+    "name": "DemoQA page loads: Selectable",
+    "url": "https://demoqa.com/selectable",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/selectable"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#verticalListContainer"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#verticalListContainer"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ33",
+    "name": "DemoQA page loads: Resizable",
+    "url": "https://demoqa.com/resizable",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/resizable"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#resizableBoxWithRestriction"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#resizableBoxWithRestriction"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ34",
+    "name": "DemoQA page loads: Droppable",
+    "url": "https://demoqa.com/droppable",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/droppable"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#draggable"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#draggable"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ35",
+    "name": "DemoQA page loads: Dragabble",
+    "url": "https://demoqa.com/dragabble",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/dragabble"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#dragBox"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#dragBox"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ36",
+    "name": "DemoQA page loads: Book Store",
+    "url": "https://demoqa.com/books",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/books"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#searchBox"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#searchBox"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ37",
+    "name": "DemoQA page loads: Login",
+    "url": "https://demoqa.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#userName"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#userName"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ38",
+    "name": "DemoQA page loads: Register",
+    "url": "https://demoqa.com/register",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/register"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstname"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstname"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ39",
+    "name": "DemoQA page loads: Profile",
+    "url": "https://demoqa.com/profile",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/profile"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".main-header"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".main-header"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ40",
+    "name": "Text Box submit echoes name and email",
+    "url": "https://demoqa.com/text-box",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/text-box"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#userName",
+          "value": "Alex QA"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#userEmail",
+          "value": "alex@example.com"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#currentAddress",
+          "value": "123 Main St"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#output"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#output",
+        "value": "Alex QA"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ41",
+    "name": "Book Store search filters Git Pocket Guide",
+    "url": "https://demoqa.com/books",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/books"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#searchBox",
+          "value": "Git"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "Git Pocket Guide"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ42",
+    "name": "Login page has password input",
+    "url": "https://demoqa.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#password"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#password"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ43",
+    "name": "Register page has user name input",
+    "url": "https://demoqa.com/register",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/register"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#userName"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#userName"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ44",
+    "name": "Practice form last name input visible",
+    "url": "https://demoqa.com/automation-practice-form",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/automation-practice-form"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#lastName"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#lastName"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ45",
+    "name": "Practice form email input visible",
+    "url": "https://demoqa.com/automation-practice-form",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/automation-practice-form"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#userEmail"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#userEmail"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ46",
+    "name": "Right click button visible",
+    "url": "https://demoqa.com/buttons",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/buttons"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#rightClickBtn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#rightClickBtn"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ47",
+    "name": "Click me button visible",
+    "url": "https://demoqa.com/buttons",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/buttons"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".btn-primary"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".btn-primary"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ48",
+    "name": "Timer alert button visible",
+    "url": "https://demoqa.com/alerts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/alerts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#timerAlertButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#timerAlertButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ49",
+    "name": "Confirm alert button visible",
+    "url": "https://demoqa.com/alerts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/alerts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#confirmButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#confirmButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ50",
+    "name": "Prompt alert button visible",
+    "url": "https://demoqa.com/alerts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/alerts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#promtButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#promtButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ51",
+    "name": "New window button visible",
+    "url": "https://demoqa.com/browser-windows",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/browser-windows"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#windowButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#windowButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ52",
+    "name": "New window message button visible",
+    "url": "https://demoqa.com/browser-windows",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/browser-windows"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#messageWindowButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#messageWindowButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ53",
+    "name": "Large modal button visible",
+    "url": "https://demoqa.com/modal-dialogs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/modal-dialogs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#showLargeModal"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#showLargeModal"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ54",
+    "name": "Section 2 heading visible",
+    "url": "https://demoqa.com/accordian",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/accordian"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#section2Heading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#section2Heading"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ55",
+    "name": "Section 3 heading visible",
+    "url": "https://demoqa.com/accordian",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/accordian"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#section3Heading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#section3Heading"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ56",
+    "name": "Origin tab visible",
+    "url": "https://demoqa.com/tabs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/tabs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#demo-tab-origin"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#demo-tab-origin"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ57",
+    "name": "Use tab visible",
+    "url": "https://demoqa.com/tabs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/tabs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#demo-tab-use"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#demo-tab-use"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ58",
+    "name": "Add record button visible",
+    "url": "https://demoqa.com/webtables",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/webtables"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#addNewRecordButton"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#addNewRecordButton"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ59",
+    "name": "Search box visible",
+    "url": "https://demoqa.com/webtables",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/webtables"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#searchBox"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#searchBox"
+      }
+    ]
+  },
+  {
+    "test_id": "DQ60",
+    "name": "Upload file input visible",
+    "url": "https://demoqa.com/upload-download",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://demoqa.com/upload-download"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#uploadFile"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#uploadFile"
+      }
+    ]
+  }
+]

@@ -1,0 +1,2886 @@
+[
+  {
+    "test_id": "SD01",
+    "name": "Login page renders logo",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".login_logo"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".login_logo",
+        "value": "Swag Labs"
+      }
+    ]
+  },
+  {
+    "test_id": "SD02",
+    "name": "Login username input visible",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#user-name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#user-name"
+      }
+    ]
+  },
+  {
+    "test_id": "SD03",
+    "name": "Login password input visible",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#password"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#password"
+      }
+    ]
+  },
+  {
+    "test_id": "SD04",
+    "name": "Login button visible",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#login-button"
+      }
+    ]
+  },
+  {
+    "test_id": "SD05",
+    "name": "Empty username shows error",
+    "url": "https://www.saucedemo.com/",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": ""
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": ""
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "Username is required"
+      }
+    ]
+  },
+  {
+    "test_id": "SD06",
+    "name": "Empty password shows error",
+    "url": "https://www.saucedemo.com/",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": ""
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "Password is required"
+      }
+    ]
+  },
+  {
+    "test_id": "SD07",
+    "name": "Wrong password rejected",
+    "url": "https://www.saucedemo.com/",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "wrong_pass"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "do not match"
+      }
+    ]
+  },
+  {
+    "test_id": "SD08",
+    "name": "Unknown user rejected",
+    "url": "https://www.saucedemo.com/",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "ghost_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "do not match"
+      }
+    ]
+  },
+  {
+    "test_id": "SD09",
+    "name": "Locked out user blocked",
+    "url": "https://www.saucedemo.com/",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "locked_out_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "locked out"
+      }
+    ]
+  },
+  {
+    "test_id": "SD10",
+    "name": "Standard user logs in to inventory",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".inventory_list"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".title",
+        "value": "Products"
+      }
+    ]
+  },
+  {
+    "test_id": "SD11",
+    "name": "Inventory shows Sauce Labs Backpack",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "Sauce Labs Backpack"
+      }
+    ]
+  },
+  {
+    "test_id": "SD12",
+    "name": "Add Sauce Labs Backpack to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD13",
+    "name": "Remove Sauce Labs Backpack from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-sauce-labs-backpack"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-sauce-labs-backpack"
+      }
+    ]
+  },
+  {
+    "test_id": "SD14",
+    "name": "Inventory shows Sauce Labs Bike Light",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "Sauce Labs Bike Light"
+      }
+    ]
+  },
+  {
+    "test_id": "SD15",
+    "name": "Add Sauce Labs Bike Light to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-bike-light"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD16",
+    "name": "Remove Sauce Labs Bike Light from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-bike-light"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-sauce-labs-bike-light"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-sauce-labs-bike-light"
+      }
+    ]
+  },
+  {
+    "test_id": "SD17",
+    "name": "Inventory shows Sauce Labs Bolt T-Shirt",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "Sauce Labs Bolt T-Shirt"
+      }
+    ]
+  },
+  {
+    "test_id": "SD18",
+    "name": "Add Sauce Labs Bolt T-Shirt to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-bolt-t-shirt"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD19",
+    "name": "Remove Sauce Labs Bolt T-Shirt from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-bolt-t-shirt"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-sauce-labs-bolt-t-shirt"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-sauce-labs-bolt-t-shirt"
+      }
+    ]
+  },
+  {
+    "test_id": "SD20",
+    "name": "Inventory shows Sauce Labs Fleece Jacket",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "Sauce Labs Fleece Jacket"
+      }
+    ]
+  },
+  {
+    "test_id": "SD21",
+    "name": "Add Sauce Labs Fleece Jacket to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-fleece-jacket"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD22",
+    "name": "Remove Sauce Labs Fleece Jacket from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-fleece-jacket"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-sauce-labs-fleece-jacket"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-sauce-labs-fleece-jacket"
+      }
+    ]
+  },
+  {
+    "test_id": "SD23",
+    "name": "Inventory shows Sauce Labs Onesie",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "Sauce Labs Onesie"
+      }
+    ]
+  },
+  {
+    "test_id": "SD24",
+    "name": "Add Sauce Labs Onesie to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-onesie"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD25",
+    "name": "Remove Sauce Labs Onesie from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-onesie"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-sauce-labs-onesie"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-sauce-labs-onesie"
+      }
+    ]
+  },
+  {
+    "test_id": "SD26",
+    "name": "Inventory shows T-Shirt (Red)",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_list",
+        "value": "T-Shirt (Red)"
+      }
+    ]
+  },
+  {
+    "test_id": "SD27",
+    "name": "Add T-Shirt (Red) to cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-test.allthethings()-t-shirt-(red)"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".shopping_cart_badge"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "test_id": "SD28",
+    "name": "Remove T-Shirt (Red) from cart",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-test.allthethings()-t-shirt-(red)"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#remove-test.allthethings()-t-shirt-(red)"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#add-to-cart-test.allthethings()-t-shirt-(red)"
+      }
+    ]
+  },
+  {
+    "test_id": "SD29",
+    "name": "Cart page opens empty",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".title",
+        "value": "Your Cart"
+      }
+    ]
+  },
+  {
+    "test_id": "SD30",
+    "name": "Cart continue shopping returns to inventory",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue-shopping"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".title",
+        "value": "Products"
+      }
+    ]
+  },
+  {
+    "test_id": "SD31",
+    "name": "Checkout button navigates to step one",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".title",
+        "value": "Checkout: Your Information"
+      }
+    ]
+  },
+  {
+    "test_id": "SD32",
+    "name": "Checkout requires first name",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "First Name is required"
+      }
+    ]
+  },
+  {
+    "test_id": "SD33",
+    "name": "Checkout requires last name",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#first-name",
+          "value": "Ada"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "Last Name is required"
+      }
+    ]
+  },
+  {
+    "test_id": "SD34",
+    "name": "Checkout requires postal code",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#first-name",
+          "value": "Ada"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#last-name",
+          "value": "Lovelace"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "[data-test='error']",
+        "value": "Postal Code is required"
+      }
+    ]
+  },
+  {
+    "test_id": "SD35",
+    "name": "Checkout overview loads",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#first-name",
+          "value": "Ada"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#last-name",
+          "value": "Lovelace"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#postal-code",
+          "value": "12345"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".title",
+        "value": "Checkout: Overview"
+      }
+    ]
+  },
+  {
+    "test_id": "SD36",
+    "name": "Checkout complete order succeeds",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#first-name",
+          "value": "Ada"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#last-name",
+          "value": "Lovelace"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#postal-code",
+          "value": "12345"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#continue"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#finish"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".complete-header",
+        "value": "Thank you for your order!"
+      }
+    ]
+  },
+  {
+    "test_id": "SD37",
+    "name": "Hamburger menu opens",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#react-burger-menu-btn"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#logout_sidebar_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#logout_sidebar_link"
+      }
+    ]
+  },
+  {
+    "test_id": "SD38",
+    "name": "Logout returns to login page",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#react-burger-menu-btn"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#logout_sidebar_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#login-button"
+      }
+    ]
+  },
+  {
+    "test_id": "SD39",
+    "name": "Sort dropdown visible",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_sort_container"
+      }
+    ]
+  },
+  {
+    "test_id": "SD40",
+    "name": "Footer copyright visible",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".footer_copy",
+        "value": "Sauce Labs"
+      }
+    ]
+  },
+  {
+    "test_id": "SD41",
+    "name": "Backpack detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_4_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "Sauce Labs Backpack"
+      }
+    ]
+  },
+  {
+    "test_id": "SD42",
+    "name": "Bike Light detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_0_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "Sauce Labs Bike Light"
+      }
+    ]
+  },
+  {
+    "test_id": "SD43",
+    "name": "Bolt T-Shirt detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_1_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "Sauce Labs Bolt T-Shirt"
+      }
+    ]
+  },
+  {
+    "test_id": "SD44",
+    "name": "Fleece Jacket detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_5_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "Sauce Labs Fleece Jacket"
+      }
+    ]
+  },
+  {
+    "test_id": "SD45",
+    "name": "Onesie detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_2_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "Sauce Labs Onesie"
+      }
+    ]
+  },
+  {
+    "test_id": "SD46",
+    "name": "Red T-Shirt detail link opens item",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#item_3_title_link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".inventory_details_name"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".inventory_details_name",
+        "value": "T-Shirt (Red)"
+      }
+    ]
+  },
+  {
+    "test_id": "SD47",
+    "name": "Two items update cart badge to 2",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-bike-light"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".shopping_cart_badge",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "test_id": "SD48",
+    "name": "Multi-item cart verify #48",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD49",
+    "name": "Multi-item cart verify #49",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD50",
+    "name": "Multi-item cart verify #50",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD51",
+    "name": "Multi-item cart verify #51",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD52",
+    "name": "Multi-item cart verify #52",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD53",
+    "name": "Multi-item cart verify #53",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD54",
+    "name": "Multi-item cart verify #54",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD55",
+    "name": "Multi-item cart verify #55",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD56",
+    "name": "Multi-item cart verify #56",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD57",
+    "name": "Multi-item cart verify #57",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD58",
+    "name": "Multi-item cart verify #58",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD59",
+    "name": "Multi-item cart verify #59",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  },
+  {
+    "test_id": "SD60",
+    "name": "Multi-item cart verify #60",
+    "url": "https://www.saucedemo.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.saucedemo.com/"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#user-name",
+          "value": "standard_user"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "secret_sauce"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-button"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-to-cart-sauce-labs-backpack"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": ".shopping_cart_link"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".cart_item"
+      }
+    ]
+  }
+]

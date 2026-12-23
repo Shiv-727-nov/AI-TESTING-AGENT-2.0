@@ -160,15 +160,21 @@ export function setAuthHooks(hooks?: Partial<AuthHooks>): AuthHooks {
 async function send(
   url: string,
   init?: RequestInit,
-  options: { redirectOn401?: boolean } = {},
+  options: { redirectOn401?: boolean; authenticate?: boolean } = {},
 ): Promise<Response> {
+  const authedInit =
+    options.authenticate === false ? init : withAuthHeader(init, authHooks.getToken());
   let response: Response;
   try {
-    response = await fetch(url, withAuthHeader(init, authHooks.getToken()));
+    response = await fetch(url, authedInit);
   } catch (cause) {
     throw new NetworkError(cause);
   }
-  if (isUnauthenticated(response.status) && options.redirectOn401 !== false) {
+  if (
+    options.authenticate !== false &&
+    isUnauthenticated(response.status) &&
+    options.redirectOn401 !== false
+  ) {
     authHooks.onUnauthenticated();
   }
   return response;
@@ -269,6 +275,40 @@ export async function loadSession(): Promise<MeResponse> {
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
+}
+
+/**
+ * Calls proxied by `next.config.mjs` straight to `backend-execution`
+ * (`POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/report`).
+ *
+ * These do not use the app session token. `backend-execution` has its own
+ * bearer (`AUTH_REQUIRED` / `API_TOKENS`). Attaching the app JWT and treating
+ * a 401 as "go to sign-in" hid a dead execution service behind a redirect,
+ * after which the execution page replayed a cached report.
+ */
+export async function executionGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return handleResponse<T>(
+    await send(path, { signal }, { authenticate: false, redirectOn401: false }),
+  );
+}
+
+export async function executionPost<T>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  return handleResponse<T>(
+    await send(
+      path,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+      },
+      { authenticate: false, redirectOn401: false },
+    ),
+  );
 }
 
 // --- the demo router, under /demo ---------------------------------------------

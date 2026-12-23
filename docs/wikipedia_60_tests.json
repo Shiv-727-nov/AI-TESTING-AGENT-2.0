@@ -1,0 +1,1742 @@
+[
+  {
+    "test_id": "WP01",
+    "name": "Wikipedia page loads: Wikipedia",
+    "url": "https://en.wikipedia.org/wiki/Main_Page",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Main_Page"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#mp-welcome"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#mp-welcome"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#mp-welcome",
+        "value": "Wikipedia"
+      }
+    ]
+  },
+  {
+    "test_id": "WP02",
+    "name": "Wikipedia page loads: Artificial intelligence",
+    "url": "https://en.wikipedia.org/wiki/Artificial_intelligence",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Artificial_intelligence"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Artificial intelligence"
+      }
+    ]
+  },
+  {
+    "test_id": "WP03",
+    "name": "Wikipedia page loads: Machine learning",
+    "url": "https://en.wikipedia.org/wiki/Machine_learning",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Machine_learning"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Machine learning"
+      }
+    ]
+  },
+  {
+    "test_id": "WP04",
+    "name": "Wikipedia page loads: Python",
+    "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Python_(programming_language)"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Python"
+      }
+    ]
+  },
+  {
+    "test_id": "WP05",
+    "name": "Wikipedia page loads: JavaScript",
+    "url": "https://en.wikipedia.org/wiki/JavaScript",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/JavaScript"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "JavaScript"
+      }
+    ]
+  },
+  {
+    "test_id": "WP06",
+    "name": "Wikipedia page loads: TypeScript",
+    "url": "https://en.wikipedia.org/wiki/TypeScript",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/TypeScript"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "TypeScript"
+      }
+    ]
+  },
+  {
+    "test_id": "WP07",
+    "name": "Wikipedia page loads: Playwright",
+    "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Playwright_(software)"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Playwright"
+      }
+    ]
+  },
+  {
+    "test_id": "WP08",
+    "name": "Wikipedia page loads: Software testing",
+    "url": "https://en.wikipedia.org/wiki/Software_testing",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Software_testing"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Software testing"
+      }
+    ]
+  },
+  {
+    "test_id": "WP09",
+    "name": "Wikipedia page loads: Load testing",
+    "url": "https://en.wikipedia.org/wiki/Load_testing",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Load_testing"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Load testing"
+      }
+    ]
+  },
+  {
+    "test_id": "WP10",
+    "name": "Wikipedia page loads: OWASP",
+    "url": "https://en.wikipedia.org/wiki/OWASP",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/OWASP"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "OWASP"
+      }
+    ]
+  },
+  {
+    "test_id": "WP11",
+    "name": "Wikipedia page loads: Computer science",
+    "url": "https://en.wikipedia.org/wiki/Computer_science",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Computer_science"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Computer science"
+      }
+    ]
+  },
+  {
+    "test_id": "WP12",
+    "name": "Wikipedia page loads: World Wide Web",
+    "url": "https://en.wikipedia.org/wiki/World_Wide_Web",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/World_Wide_Web"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "World Wide Web"
+      }
+    ]
+  },
+  {
+    "test_id": "WP13",
+    "name": "Wikipedia page loads: Hypertext Transfer Protocol",
+    "url": "https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Hypertext Transfer Protocol"
+      }
+    ]
+  },
+  {
+    "test_id": "WP14",
+    "name": "Wikipedia page loads: Transport Layer Security",
+    "url": "https://en.wikipedia.org/wiki/Transport_Layer_Security",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Transport Layer Security"
+      }
+    ]
+  },
+  {
+    "test_id": "WP15",
+    "name": "Wikipedia page loads: IPv6",
+    "url": "https://en.wikipedia.org/wiki/IPv6",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/IPv6"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "IPv6"
+      }
+    ]
+  },
+  {
+    "test_id": "WP16",
+    "name": "Wikipedia page loads: NAT64",
+    "url": "https://en.wikipedia.org/wiki/NAT64",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/NAT64"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "NAT64"
+      }
+    ]
+  },
+  {
+    "test_id": "WP17",
+    "name": "Wikipedia page loads: Domain Name System",
+    "url": "https://en.wikipedia.org/wiki/Domain_Name_System",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Domain_Name_System"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Domain Name System"
+      }
+    ]
+  },
+  {
+    "test_id": "WP18",
+    "name": "Wikipedia page loads: REST",
+    "url": "https://en.wikipedia.org/wiki/REST",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/REST"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "REST"
+      }
+    ]
+  },
+  {
+    "test_id": "WP19",
+    "name": "Wikipedia page loads: GraphQL",
+    "url": "https://en.wikipedia.org/wiki/GraphQL",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/GraphQL"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "GraphQL"
+      }
+    ]
+  },
+  {
+    "test_id": "WP20",
+    "name": "Wikipedia page loads: PostgreSQL",
+    "url": "https://en.wikipedia.org/wiki/PostgreSQL",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/PostgreSQL"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "PostgreSQL"
+      }
+    ]
+  },
+  {
+    "test_id": "WP21",
+    "name": "Wikipedia page loads: SQLite",
+    "url": "https://en.wikipedia.org/wiki/SQLite",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/SQLite"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "SQLite"
+      }
+    ]
+  },
+  {
+    "test_id": "WP22",
+    "name": "Wikipedia page loads: Redis",
+    "url": "https://en.wikipedia.org/wiki/Redis",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Redis"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Redis"
+      }
+    ]
+  },
+  {
+    "test_id": "WP23",
+    "name": "Wikipedia page loads: Docker",
+    "url": "https://en.wikipedia.org/wiki/Docker_(software)",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Docker_(software)"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Docker"
+      }
+    ]
+  },
+  {
+    "test_id": "WP24",
+    "name": "Wikipedia page loads: Kubernetes",
+    "url": "https://en.wikipedia.org/wiki/Kubernetes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Kubernetes"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Kubernetes"
+      }
+    ]
+  },
+  {
+    "test_id": "WP25",
+    "name": "Wikipedia page loads: Linux",
+    "url": "https://en.wikipedia.org/wiki/Linux",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Linux"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Linux"
+      }
+    ]
+  },
+  {
+    "test_id": "WP26",
+    "name": "Wikipedia page loads: Git",
+    "url": "https://en.wikipedia.org/wiki/Git",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Git"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Git"
+      }
+    ]
+  },
+  {
+    "test_id": "WP27",
+    "name": "Wikipedia page loads: GitHub",
+    "url": "https://en.wikipedia.org/wiki/GitHub",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/GitHub"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "GitHub"
+      }
+    ]
+  },
+  {
+    "test_id": "WP28",
+    "name": "Wikipedia page loads: CI/CD",
+    "url": "https://en.wikipedia.org/wiki/CI/CD",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/CI/CD"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "CI/CD"
+      }
+    ]
+  },
+  {
+    "test_id": "WP29",
+    "name": "Wikipedia page loads: DevOps",
+    "url": "https://en.wikipedia.org/wiki/DevOps",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/DevOps"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "DevOps"
+      }
+    ]
+  },
+  {
+    "test_id": "WP30",
+    "name": "Wikipedia page loads: Cloud computing",
+    "url": "https://en.wikipedia.org/wiki/Cloud_computing",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Cloud_computing"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Cloud computing"
+      }
+    ]
+  },
+  {
+    "test_id": "WP31",
+    "name": "Wikipedia page loads: Web browser",
+    "url": "https://en.wikipedia.org/wiki/Web_browser",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Web_browser"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Web browser"
+      }
+    ]
+  },
+  {
+    "test_id": "WP32",
+    "name": "Wikipedia page loads: Chromium",
+    "url": "https://en.wikipedia.org/wiki/Chromium_(web_browser)",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Chromium_(web_browser)"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Chromium"
+      }
+    ]
+  },
+  {
+    "test_id": "WP33",
+    "name": "Wikipedia page loads: Firefox",
+    "url": "https://en.wikipedia.org/wiki/Firefox",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Firefox"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Firefox"
+      }
+    ]
+  },
+  {
+    "test_id": "WP34",
+    "name": "Wikipedia page loads: WebKit",
+    "url": "https://en.wikipedia.org/wiki/WebKit",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/WebKit"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "WebKit"
+      }
+    ]
+  },
+  {
+    "test_id": "WP35",
+    "name": "Wikipedia page loads: React",
+    "url": "https://en.wikipedia.org/wiki/React_(software)",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/React_(software)"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "React"
+      }
+    ]
+  },
+  {
+    "test_id": "WP36",
+    "name": "Wikipedia page loads: Next.js",
+    "url": "https://en.wikipedia.org/wiki/Next.js",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Next.js"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Next.js"
+      }
+    ]
+  },
+  {
+    "test_id": "WP37",
+    "name": "Wikipedia page loads: Node.js",
+    "url": "https://en.wikipedia.org/wiki/Node.js",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Node.js"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Node.js"
+      }
+    ]
+  },
+  {
+    "test_id": "WP38",
+    "name": "Wikipedia page loads: FastAPI",
+    "url": "https://en.wikipedia.org/wiki/FastAPI",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/FastAPI"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "FastAPI"
+      }
+    ]
+  },
+  {
+    "test_id": "WP39",
+    "name": "Wikipedia page loads: HTML",
+    "url": "https://en.wikipedia.org/wiki/HTML",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/HTML"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "HTML"
+      }
+    ]
+  },
+  {
+    "test_id": "WP40",
+    "name": "Wikipedia page loads: CSS",
+    "url": "https://en.wikipedia.org/wiki/CSS",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/CSS"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "CSS"
+      }
+    ]
+  },
+  {
+    "test_id": "WP41",
+    "name": "Wikipedia page loads: JSON",
+    "url": "https://en.wikipedia.org/wiki/JSON",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/JSON"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "JSON"
+      }
+    ]
+  },
+  {
+    "test_id": "WP42",
+    "name": "Wikipedia page loads: XML",
+    "url": "https://en.wikipedia.org/wiki/XML",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/XML"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "XML"
+      }
+    ]
+  },
+  {
+    "test_id": "WP43",
+    "name": "Wikipedia page loads: OAuth",
+    "url": "https://en.wikipedia.org/wiki/OAuth",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/OAuth"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "OAuth"
+      }
+    ]
+  },
+  {
+    "test_id": "WP44",
+    "name": "Wikipedia page loads: Cross-site scripting",
+    "url": "https://en.wikipedia.org/wiki/Cross-site_scripting",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Cross-site_scripting"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Cross-site scripting"
+      }
+    ]
+  },
+  {
+    "test_id": "WP45",
+    "name": "Wikipedia page loads: SQL injection",
+    "url": "https://en.wikipedia.org/wiki/SQL_injection",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/SQL_injection"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "SQL injection"
+      }
+    ]
+  },
+  {
+    "test_id": "WP46",
+    "name": "Wikipedia page loads: Cross-site request forgery",
+    "url": "https://en.wikipedia.org/wiki/Cross-site_request_forgery",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Cross-site_request_forgery"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Cross-site request forgery"
+      }
+    ]
+  },
+  {
+    "test_id": "WP47",
+    "name": "Wikipedia page loads: Clickjacking",
+    "url": "https://en.wikipedia.org/wiki/Clickjacking",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Clickjacking"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Clickjacking"
+      }
+    ]
+  },
+  {
+    "test_id": "WP48",
+    "name": "Wikipedia page loads: Content Security Policy",
+    "url": "https://en.wikipedia.org/wiki/Content_Security_Policy",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Content_Security_Policy"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Content Security Policy"
+      }
+    ]
+  },
+  {
+    "test_id": "WP49",
+    "name": "Wikipedia page loads: HTTP Strict Transport Security",
+    "url": "https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "HTTP Strict Transport Security"
+      }
+    ]
+  },
+  {
+    "test_id": "WP50",
+    "name": "Wikipedia page loads: Encryption",
+    "url": "https://en.wikipedia.org/wiki/Encryption",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Encryption"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Encryption"
+      }
+    ]
+  },
+  {
+    "test_id": "WP51",
+    "name": "Wikipedia page loads: Public-key cryptography",
+    "url": "https://en.wikipedia.org/wiki/Public-key_cryptography",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Public-key_cryptography"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Public-key cryptography"
+      }
+    ]
+  },
+  {
+    "test_id": "WP52",
+    "name": "Wikipedia page loads: Hash function",
+    "url": "https://en.wikipedia.org/wiki/Hash_function",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Hash_function"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Hash function"
+      }
+    ]
+  },
+  {
+    "test_id": "WP53",
+    "name": "Wikipedia page loads: SHA-2",
+    "url": "https://en.wikipedia.org/wiki/SHA-2",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/SHA-2"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "SHA-2"
+      }
+    ]
+  },
+  {
+    "test_id": "WP54",
+    "name": "Wikipedia page loads: Data structure",
+    "url": "https://en.wikipedia.org/wiki/Data_structure",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Data_structure"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Data structure"
+      }
+    ]
+  },
+  {
+    "test_id": "WP55",
+    "name": "Wikipedia page loads: Algorithm",
+    "url": "https://en.wikipedia.org/wiki/Algorithm",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Algorithm"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Algorithm"
+      }
+    ]
+  },
+  {
+    "test_id": "WP56",
+    "name": "Wikipedia page loads: Big O notation",
+    "url": "https://en.wikipedia.org/wiki/Big_O_notation",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Big_O_notation"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Big O notation"
+      }
+    ]
+  },
+  {
+    "test_id": "WP57",
+    "name": "Wikipedia page loads: Database",
+    "url": "https://en.wikipedia.org/wiki/Database",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Database"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Database"
+      }
+    ]
+  },
+  {
+    "test_id": "WP58",
+    "name": "Wikipedia page loads: Microservices",
+    "url": "https://en.wikipedia.org/wiki/Microservices",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Microservices"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Microservices"
+      }
+    ]
+  },
+  {
+    "test_id": "WP59",
+    "name": "Wikipedia page loads: API",
+    "url": "https://en.wikipedia.org/wiki/API",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/API"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "API"
+      }
+    ]
+  },
+  {
+    "test_id": "WP60",
+    "name": "Wikipedia page loads: Software engineering",
+    "url": "https://en.wikipedia.org/wiki/Software_engineering",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://en.wikipedia.org/wiki/Software_engineering"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#firstHeading"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#firstHeading"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#firstHeading",
+        "value": "Software engineering"
+      }
+    ]
+  }
+]

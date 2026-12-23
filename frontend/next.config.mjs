@@ -5,7 +5,7 @@ const BACKEND_URL = (process.env.BACKEND_URL || 'http://127.0.0.1:8001').replace
 const EXECUTION_URL = (
   process.env.EXECUTION_URL ||
   process.env.EXECUTION_BASE_URL ||
-  'http://127.0.0.1:8010'
+  'http://127.0.0.1:8000'
 ).replace(/\/+$/, '');
 
 /** @type {import('next').NextConfig} */
@@ -42,6 +42,10 @@ const nextConfig = {
       {
         source: '/parse-text',
         destination: `${EXECUTION_URL}/parse-text`,
+      },
+      {
+        source: '/runs',
+        destination: `${EXECUTION_URL}/runs`,
       },
       {
         source: '/runs/:path*',

@@ -131,15 +131,7 @@ export default function ExecutionSetupPage() {
     secBaseline: true,
   });
 
-  const [apiTests, setApiTests] = useState<ApiTestConfig[]>([
-    {
-      test_id: 'API_01',
-      name: 'Root Service Health (GET /)',
-      method: 'GET',
-      url: '',
-      expected_status: 200,
-    },
-  ]);
+  const [apiTests, setApiTests] = useState<ApiTestConfig[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -294,7 +286,7 @@ export default function ExecutionSetupPage() {
         test_id: `API_0${prev.length + 1}`,
         name: `Service Endpoint ${prev.length + 1}`,
         method: 'GET',
-        url: config.appUrl ? `${config.appUrl}/api/v1` : '',
+        url: '',
         expected_status: 200,
       },
     ]);
@@ -569,50 +561,28 @@ export default function ExecutionSetupPage() {
     }
 
     if (inputUrls.length > 0) {
-      const multiPageTests: ParsedTestCase[] = inputUrls.map((url: string, idx: number) => ({
-        test_id: `T_PAGE_${idx + 1}`,
-        name: `Target Page ${idx + 1}: ${url}`,
-        type: 'positive',
-        url,
-        steps: [
-          { action: 'navigate', input: url },
-          {
-            action: 'wait',
-            input: { selector: "main, [role='main'], header, nav, #root, #__next" },
-          },
-          {
-            action: 'assert',
-            input: { selector: "main, [role='main'], header, nav, #root, #__next" },
-          },
-        ],
-        expected: [
-          {
-            type: 'element_visible',
-            selector: "main, [role='main'], header, nav, #root, #__next",
-          },
-        ],
-      }));
-
-      if (inputUrls.length > 1) {
-        multiPageTests.unshift({
-          test_id: 'T_MULTI_PAGE_E2E',
-          name: `Multi-Page End-to-End Traversal (${inputUrls.length} User Pages)`,
+      const multiPageTests: ParsedTestCase[] = inputUrls.map((url: string, idx: number) => {
+        let path = '/';
+        try {
+          path = new URL(url).pathname || '/';
+        } catch {
+          path = url;
+        }
+        return {
+          test_id: `T_PAGE_${idx + 1}`,
+          name: `Open ${url}`,
           type: 'positive',
-          steps: inputUrls.flatMap((u) => [
-            { action: 'navigate', input: u },
-            {
-              action: 'wait',
-              input: { selector: "main, [role='main'], header, nav, #root, #__next" },
-            },
-          ]),
-          expected: [
-            {
-              type: 'element_visible',
-              selector: "main, [role='main'], header, nav, #root, #__next",
-            },
+          url,
+          steps: [
+            { action: 'navigate', input: url },
+            { action: 'wait', input: { selector: 'body' } },
           ],
-        });
-      }
+          expected: [
+            { type: 'element_visible', selector: 'body' },
+            { type: 'url_contains', value: path },
+          ],
+        };
+      });
 
       setTestCases(multiPageTests);
       setRawJsonText(JSON.stringify(multiPageTests, null, 2));
@@ -627,10 +597,12 @@ export default function ExecutionSetupPage() {
     setErrorMsg(null);
     try {
       const resolvedApiTests = config.apiEnabled
-        ? apiTests.map((a) => ({
-            ...a,
-            url: a.url || config.appUrl || 'https://staging.yourapp.com',
-          }))
+        ? apiTests
+            .map((a) => ({
+              ...a,
+              url: (a.url || '').trim(),
+            }))
+            .filter((a) => a.url.length > 0)
         : [];
       const activePayload = {
         ...config,
@@ -1151,7 +1123,7 @@ export default function ExecutionSetupPage() {
                         className="w-16 bg-white border border-gray-300 text-emerald-700 font-mono font-bold text-xs rounded-lg px-2 py-1.5 focus:outline-none"
                       />
                     </div>
-                    {apiTests.length > 1 && (
+                    {apiTests.length > 0 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveApiEndpoint(idx)}

@@ -277,10 +277,27 @@ def execute_run_pipeline(
             repository.update_run_stage(eff_run_id, status="cancelled", stage="cancelled", finished=True)
             return {"run_id": eff_run_id, "status": "cancelled"}
 
-        # 5. Hybrid k6 Load Testing (executes ALL performance_tests specs + discovered pages)
+        # 5. Hybrid k6 Load Testing (executes ALL performance_tests specs + discovered & suite pages)
         k6_result: Dict[str, Any] = {"status": "skipped", "engine_mode": "disabled"}
         k6_runs_list: List[Dict[str, Any]] = []
         discovered_urls = [p["url"] for p in (discovery_result.get("discovered_pages") or []) if p.get("url")]
+
+        # Collect unique same-origin URLs from the submitted UI test suite so k6 and ZAP
+        # cover real representative pages even when discovery/crawling is disabled.
+        suite_seed_urls: List[str] = []
+        seen_seed: set[str] = set(discovered_urls)
+        for _spec in adapted.ui_tests:
+            for _st in _spec.steps:
+                if _st.action == "navigate" and isinstance(_st.value, str) and _st.value.startswith(("http://", "https://")):
+                    _host = (urlparse(_st.value).hostname or "").lower()
+                    if _host == base_host and _st.value not in seen_seed:
+                        seen_seed.add(_st.value)
+                        suite_seed_urls.append(_st.value)
+                        if len(suite_seed_urls) >= 15:
+                            break
+            if len(suite_seed_urls) >= 15:
+                break
+        all_seed_urls = list(dict.fromkeys([*discovered_urls, *suite_seed_urls]))
 
         if payload.get("load_enabled", True):
             perf_specs = list(adapted.performance_tests)
@@ -299,7 +316,7 @@ def execute_run_pipeline(
             for ps in perf_specs:
                 ps.safety = safety
                 ps.verify_tls = tls_verify
-                res = run_load_test_spec(ps, extra_urls=discovered_urls[:10], run_id=eff_run_id, evidence_store=store)
+                res = run_load_test_spec(ps, extra_urls=all_seed_urls[:10], run_id=eff_run_id, evidence_store=store)
                 k6_runs_list.append(res)
             k6_result = k6_runs_list[0] if k6_runs_list else k6_result
             engine_executions.append({
@@ -345,7 +362,7 @@ def execute_run_pipeline(
                 ]
             for ss in sec_specs:
                 ss.safety = safety
-                zap_result = run_security_scan_spec(ss, seed_urls=discovered_urls, allow_active_scan=allow_active)
+                zap_result = run_security_scan_spec(ss, seed_urls=all_seed_urls, allow_active_scan=allow_active)
                 sec_findings_all.extend(zap_result.get("findings") or [])
             zap_result["findings"] = sec_findings_all
             engine_executions.append({

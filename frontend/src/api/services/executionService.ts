@@ -20,7 +20,7 @@
    persisted by this endpoint and remain scoped to the client handoff.
    ================================================================ */
 
-import { ApiError, apiGet, apiPut } from '../client';
+import { ApiError, apiGet, apiPut, executionGet, executionPost } from '../client';
 import type {
   ExecutionConfigResponse,
   ExecutionSettings,
@@ -81,4 +81,221 @@ export async function saveExecutionConfig(
     `/projects/${projectId}/execution/config`,
     settings,
   );
+}
+
+/** Statuses `GET /runs/{run_id}` uses once the worker has stopped. */
+const TERMINAL_RUN_STATUSES = new Set([
+  'completed',
+  'partial',
+  'failed',
+  'cancelled',
+  'interrupted',
+]);
+
+export function isTerminalRunStatus(status: string): boolean {
+  return TERMINAL_RUN_STATUSES.has(status);
+}
+
+export interface ExecutionRunAccepted {
+  run_id: string;
+  status: string;
+  stage?: string;
+  status_url: string;
+  report_url: string;
+}
+
+export interface ExecutionRunStatus {
+  run_id?: string;
+  status: string;
+  stage?: string;
+  error_summary?: string;
+}
+
+export interface PlaywrightEvidenceRow {
+  test_id: string;
+  name: string;
+  status: 'passed' | 'failed';
+  error?: string;
+  steps: Array<{ step: number | string; action: string; status: string; error?: string }>;
+  screenshots: string[];
+  video_url?: string;
+}
+
+export interface EngineEvidence {
+  status: string;
+  engine_mode: string;
+  error?: string;
+  findings?: number;
+}
+
+export interface InterpretedExecutionReport {
+  /** True only when the report actually contained a `details.playwright` array. */
+  hasPlaywright: boolean;
+  playwright: PlaywrightEvidenceRow[];
+  passed: number;
+  failed: number;
+  api: {
+    total_run: number;
+    passed: number;
+    failed: number;
+    results: Array<Record<string, unknown>>;
+  } | null;
+  k6: EngineEvidence | null;
+  security: EngineEvidence | null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function engineEvidence(value: unknown, findingsKey?: string): EngineEvidence | null {
+  const row = asRecord(value);
+  if (!row) return null;
+  const findingsRaw = findingsKey ? row[findingsKey] : undefined;
+  const findings = Array.isArray(findingsRaw) ? findingsRaw.length : undefined;
+  const error = typeof row.error === 'string' && row.error ? row.error : undefined;
+  return {
+    status: typeof row.status === 'string' ? row.status : 'unknown',
+    engine_mode: typeof row.engine_mode === 'string' ? row.engine_mode : 'unknown',
+    error,
+    findings,
+  };
+}
+
+/**
+ * Read a `GET /runs/{run_id}/report` body.
+ *
+ * A missing Playwright list is not a pass. Callers must surface that as an
+ * error instead of marking the queued cases `passed`.
+ */
+export function interpretExecutionReport(report: unknown): InterpretedExecutionReport {
+  const data = asRecord(report) ?? {};
+  const details = asRecord(data.details);
+  const rawList = details && Array.isArray(details.playwright)
+    ? details.playwright
+    : Array.isArray(data.playwright)
+      ? data.playwright
+      : null;
+
+  const playwright: PlaywrightEvidenceRow[] = [];
+  if (rawList) {
+    for (const item of rawList) {
+      const run = asRecord(item);
+      if (!run) continue;
+      const steps = Array.isArray(run.steps)
+        ? run.steps.map((step, index) => {
+            const stepObj = asRecord(step);
+            return {
+              step: stepObj && (typeof stepObj.step === 'number' || typeof stepObj.step === 'string')
+                ? stepObj.step
+                : index + 1,
+              action: stepObj
+                ? String(stepObj.action || 'step')
+                : typeof step === 'string'
+                  ? step
+                  : 'step',
+              status: stepObj && typeof stepObj.status === 'string' ? stepObj.status : 'failed',
+              error: stepObj && typeof stepObj.error === 'string' ? stepObj.error : undefined,
+            };
+          })
+        : [];
+      playwright.push({
+        test_id: String(run.test_id || ''),
+        name: String(run.name || run.test_id || ''),
+        status: run.status === 'passed' ? 'passed' : 'failed',
+        error: typeof run.error === 'string' ? run.error : undefined,
+        steps,
+        screenshots: Array.isArray(run.screenshots)
+          ? run.screenshots.filter((shot): shot is string => typeof shot === 'string')
+          : [],
+        video_url: typeof run.video_url === 'string' ? run.video_url : undefined,
+      });
+    }
+  }
+
+  const apiRaw = asRecord(details?.api) ?? asRecord(data.api);
+  const apiResults = apiRaw && Array.isArray(apiRaw.results)
+    ? apiRaw.results.filter((row): row is Record<string, unknown> => !!asRecord(row))
+    : [];
+  const api = apiRaw && apiResults.length > 0
+    ? {
+        total_run: typeof apiRaw.total_run === 'number' ? apiRaw.total_run : apiResults.length,
+        passed:
+          typeof apiRaw.passed === 'number'
+            ? apiRaw.passed
+            : apiResults.filter((row) => row.status === 'passed').length,
+        failed:
+          typeof apiRaw.failed === 'number'
+            ? apiRaw.failed
+            : apiResults.filter((row) => row.status === 'failed').length,
+        results: apiResults,
+      }
+    : null;
+
+  return {
+    hasPlaywright: rawList !== null,
+    playwright,
+    passed: playwright.filter((row) => row.status === 'passed').length,
+    failed: playwright.filter((row) => row.status !== 'passed').length,
+    api,
+    k6: engineEvidence(details?.k6 ?? data.k6),
+    security: engineEvidence(details?.zap ?? data.zap, 'findings'),
+  };
+}
+
+/**
+ * Queue Playwright + k6 + the passive HTTP security audit on `backend-execution`.
+ * The Next rewrite sends this to `EXECUTION_URL` (`http://127.0.0.1:8000` by default).
+ */
+export async function startExecutionRun(
+  payload: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<ExecutionRunAccepted> {
+  const data = await executionPost<Record<string, unknown>>('/runs', payload, signal);
+  const runId = typeof data.run_id === 'string' ? data.run_id.trim() : '';
+  if (!runId) {
+    throw new Error(
+      'POST /runs did not return a run_id. The execution service did not accept the run.',
+    );
+  }
+  return {
+    run_id: runId,
+    status: typeof data.status === 'string' ? data.status : 'queued',
+    stage: typeof data.stage === 'string' ? data.stage : undefined,
+    status_url: typeof data.status_url === 'string' ? data.status_url : `/runs/${runId}`,
+    report_url:
+      typeof data.report_url === 'string' ? data.report_url : `/runs/${runId}/report`,
+  };
+}
+
+export async function getExecutionRun(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<ExecutionRunStatus> {
+  const data = await executionGet<Record<string, unknown>>(
+    `/runs/${encodeURIComponent(runId)}`,
+    signal,
+  );
+  return {
+    run_id: typeof data.run_id === 'string' ? data.run_id : runId,
+    status: typeof data.status === 'string' ? data.status : '',
+    stage: typeof data.stage === 'string' ? data.stage : undefined,
+    error_summary: typeof data.error_summary === 'string' ? data.error_summary : undefined,
+  };
+}
+
+export async function getExecutionReport(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  return executionGet<Record<string, unknown>>(
+    `/runs/${encodeURIComponent(runId)}/report`,
+    signal,
+  );
+}
+
+export async function cancelExecutionRun(runId: string): Promise<void> {
+  await executionPost(`/runs/${encodeURIComponent(runId)}/cancel`, {});
 }

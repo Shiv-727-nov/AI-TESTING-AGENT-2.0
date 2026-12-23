@@ -1,0 +1,1496 @@
+[
+  {
+    "test_id": "TI01",
+    "name": "Home page loads with main heading",
+    "url": "https://the-internet.herokuapp.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Welcome to the-internet"
+      }
+    ]
+  },
+  {
+    "test_id": "TI02",
+    "name": "Home page lists Available Examples",
+    "url": "https://the-internet.herokuapp.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h2"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h2"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h2",
+        "value": "Available Examples"
+      }
+    ]
+  },
+  {
+    "test_id": "TI03",
+    "name": "A/B Testing page heading visible",
+    "url": "https://the-internet.herokuapp.com/abtest",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/abtest"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "A/B Test"
+      }
+    ]
+  },
+  {
+    "test_id": "TI04",
+    "name": "Add/Remove Elements page loads",
+    "url": "https://the-internet.herokuapp.com/add_remove_elements/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/add_remove_elements/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Add/Remove Elements"
+      }
+    ]
+  },
+  {
+    "test_id": "TI05",
+    "name": "Add Element button creates a Delete button",
+    "url": "https://the-internet.herokuapp.com/add_remove_elements/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/add_remove_elements/"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "button[onclick='addElement()']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "button.added-manually"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "button.added-manually"
+      },
+      {
+        "type": "text_contains",
+        "selector": "button.added-manually",
+        "value": "Delete"
+      }
+    ]
+  },
+  {
+    "test_id": "TI06",
+    "name": "Broken Images page loads",
+    "url": "https://the-internet.herokuapp.com/broken_images",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/broken_images"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Broken Images"
+      }
+    ]
+  },
+  {
+    "test_id": "TI07",
+    "name": "Challenging DOM page loads",
+    "url": "https://the-internet.herokuapp.com/challenging_dom",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/challenging_dom"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Challenging DOM"
+      }
+    ]
+  },
+  {
+    "test_id": "TI08",
+    "name": "Checkboxes page loads",
+    "url": "https://the-internet.herokuapp.com/checkboxes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/checkboxes"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Checkboxes"
+      }
+    ]
+  },
+  {
+    "test_id": "TI09",
+    "name": "Check first checkbox",
+    "url": "https://the-internet.herokuapp.com/checkboxes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/checkboxes"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkboxes input:nth-of-type(1)"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#checkboxes"
+      }
+    ]
+  },
+  {
+    "test_id": "TI10",
+    "name": "Context Menu page loads",
+    "url": "https://the-internet.herokuapp.com/context_menu",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/context_menu"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Context Menu"
+      }
+    ]
+  },
+  {
+    "test_id": "TI11",
+    "name": "Disappearing Elements page loads",
+    "url": "https://the-internet.herokuapp.com/disappearing_elements",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/disappearing_elements"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Disappearing Elements"
+      }
+    ]
+  },
+  {
+    "test_id": "TI12",
+    "name": "Drag and Drop page loads",
+    "url": "https://the-internet.herokuapp.com/drag_and_drop",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/drag_and_drop"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Drag and Drop"
+      }
+    ]
+  },
+  {
+    "test_id": "TI13",
+    "name": "Dropdown List page loads",
+    "url": "https://the-internet.herokuapp.com/dropdown",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dropdown"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Dropdown List"
+      }
+    ]
+  },
+  {
+    "test_id": "TI14",
+    "name": "Dropdown element is visible and interactive",
+    "url": "https://the-internet.herokuapp.com/dropdown",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dropdown"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#dropdown"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#dropdown"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#dropdown",
+        "value": "Option 1"
+      }
+    ]
+  },
+  {
+    "test_id": "TI15",
+    "name": "Dynamic Content page loads",
+    "url": "https://the-internet.herokuapp.com/dynamic_content",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dynamic_content"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Dynamic Content"
+      }
+    ]
+  },
+  {
+    "test_id": "TI16",
+    "name": "Dynamic Controls page loads",
+    "url": "https://the-internet.herokuapp.com/dynamic_controls",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dynamic_controls"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h4"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h4"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h4",
+        "value": "Dynamic Controls"
+      }
+    ]
+  },
+  {
+    "test_id": "TI17",
+    "name": "Dynamic Loading index loads",
+    "url": "https://the-internet.herokuapp.com/dynamic_loading",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dynamic_loading"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Dynamically Loaded Page Elements"
+      }
+    ]
+  },
+  {
+    "test_id": "TI18",
+    "name": "Dynamic Loading example 1 loads",
+    "url": "https://the-internet.herokuapp.com/dynamic_loading/1",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dynamic_loading/1"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Dynamically Loaded Page Elements"
+      }
+    ]
+  },
+  {
+    "test_id": "TI19",
+    "name": "Dynamic Loading example 2 loads",
+    "url": "https://the-internet.herokuapp.com/dynamic_loading/2",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/dynamic_loading/2"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Dynamically Loaded Page Elements"
+      }
+    ]
+  },
+  {
+    "test_id": "TI20",
+    "name": "Entry Ad page loads",
+    "url": "https://the-internet.herokuapp.com/entry_ad",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/entry_ad"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Entry Ad"
+      }
+    ]
+  },
+  {
+    "test_id": "TI21",
+    "name": "Exit Intent page loads",
+    "url": "https://the-internet.herokuapp.com/exit_intent",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/exit_intent"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Exit Intent"
+      }
+    ]
+  },
+  {
+    "test_id": "TI22",
+    "name": "File Downloader page loads",
+    "url": "https://the-internet.herokuapp.com/download",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/download"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "File Downloader"
+      }
+    ]
+  },
+  {
+    "test_id": "TI23",
+    "name": "File Uploader page loads",
+    "url": "https://the-internet.herokuapp.com/upload",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/upload"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "File Uploader"
+      }
+    ]
+  },
+  {
+    "test_id": "TI24",
+    "name": "Floating Menu page loads",
+    "url": "https://the-internet.herokuapp.com/floating_menu",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/floating_menu"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Floating Menu"
+      }
+    ]
+  },
+  {
+    "test_id": "TI25",
+    "name": "Forgot Password page loads",
+    "url": "https://the-internet.herokuapp.com/forgot_password",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/forgot_password"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h2"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h2"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h2",
+        "value": "Forgot Password"
+      }
+    ]
+  },
+  {
+    "test_id": "TI26",
+    "name": "Forgot Password has email input and submit button",
+    "url": "https://the-internet.herokuapp.com/forgot_password",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/forgot_password"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#email"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#email"
+      },
+      {
+        "type": "element_visible",
+        "selector": "#form_submit"
+      }
+    ]
+  },
+  {
+    "test_id": "TI27",
+    "name": "Form Authentication login page loads",
+    "url": "https://the-internet.herokuapp.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h2"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h2"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h2",
+        "value": "Login Page"
+      }
+    ]
+  },
+  {
+    "test_id": "TI28",
+    "name": "Valid login succeeds on /login",
+    "url": "https://the-internet.herokuapp.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#username",
+          "value": "tomsmith"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "SuperSecretPassword!"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "button[type='submit']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#flash"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#flash",
+        "value": "You logged into a secure area!"
+      }
+    ]
+  },
+  {
+    "test_id": "TI29",
+    "name": "Invalid password shows error on /login",
+    "url": "https://the-internet.herokuapp.com/login",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#username",
+          "value": "tomsmith"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "WrongPassword"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "button[type='submit']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#flash"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#flash",
+        "value": "Your password is invalid!"
+      }
+    ]
+  },
+  {
+    "test_id": "TI30",
+    "name": "Invalid username shows error on /login",
+    "url": "https://the-internet.herokuapp.com/login",
+    "type": "negative",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#username",
+          "value": "baduser"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "badpass"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "button[type='submit']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#flash"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#flash",
+        "value": "Your username is invalid!"
+      }
+    ]
+  },
+  {
+    "test_id": "TI31",
+    "name": "Frames index page loads",
+    "url": "https://the-internet.herokuapp.com/frames",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/frames"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Frames"
+      }
+    ]
+  },
+  {
+    "test_id": "TI32",
+    "name": "Nested Frames page renders",
+    "url": "https://the-internet.herokuapp.com/nested_frames",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/nested_frames"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "frameset"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "frameset"
+      }
+    ]
+  },
+  {
+    "test_id": "TI33",
+    "name": "iFrame editor page loads",
+    "url": "https://the-internet.herokuapp.com/iframe",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/iframe"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "An iFrame containing the TinyMCE"
+      }
+    ]
+  },
+  {
+    "test_id": "TI34",
+    "name": "Geolocation page loads",
+    "url": "https://the-internet.herokuapp.com/geolocation",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/geolocation"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Geolocation"
+      }
+    ]
+  },
+  {
+    "test_id": "TI35",
+    "name": "Horizontal Slider page loads",
+    "url": "https://the-internet.herokuapp.com/horizontal_slider",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/horizontal_slider"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Horizontal Slider"
+      }
+    ]
+  },
+  {
+    "test_id": "TI36",
+    "name": "Hovers page loads",
+    "url": "https://the-internet.herokuapp.com/hovers",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/hovers"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Hovers"
+      }
+    ]
+  },
+  {
+    "test_id": "TI37",
+    "name": "Infinite Scroll page loads",
+    "url": "https://the-internet.herokuapp.com/infinite_scroll",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/infinite_scroll"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Infinite Scroll"
+      }
+    ]
+  },
+  {
+    "test_id": "TI38",
+    "name": "Inputs page loads",
+    "url": "https://the-internet.herokuapp.com/inputs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/inputs"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Inputs"
+      }
+    ]
+  },
+  {
+    "test_id": "TI39",
+    "name": "Number input accepts digits",
+    "url": "https://the-internet.herokuapp.com/inputs",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/inputs"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "input[type='number']",
+          "value": "42"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[type='number']"
+      }
+    ]
+  },
+  {
+    "test_id": "TI40",
+    "name": "JQuery UI Menus page loads",
+    "url": "https://the-internet.herokuapp.com/jqueryui/menu",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/jqueryui/menu"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "JQueryUI - Menu"
+      }
+    ]
+  },
+  {
+    "test_id": "TI41",
+    "name": "JavaScript Alerts page loads",
+    "url": "https://the-internet.herokuapp.com/javascript_alerts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/javascript_alerts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "JavaScript Alerts"
+      }
+    ]
+  },
+  {
+    "test_id": "TI42",
+    "name": "JavaScript onload event error page loads",
+    "url": "https://the-internet.herokuapp.com/javascript_error",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/javascript_error"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "error"
+      }
+    ]
+  },
+  {
+    "test_id": "TI43",
+    "name": "Key Presses page loads",
+    "url": "https://the-internet.herokuapp.com/key_presses",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/key_presses"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Key Presses"
+      }
+    ]
+  },
+  {
+    "test_id": "TI44",
+    "name": "Large & Deep DOM page loads",
+    "url": "https://the-internet.herokuapp.com/large",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/large"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Large & Deep DOM"
+      }
+    ]
+  },
+  {
+    "test_id": "TI45",
+    "name": "Multiple Windows page loads",
+    "url": "https://the-internet.herokuapp.com/windows",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/windows"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Opening a new window"
+      }
+    ]
+  },
+  {
+    "test_id": "TI46",
+    "name": "Notification Messages page loads",
+    "url": "https://the-internet.herokuapp.com/notification_message_rendered",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/notification_message_rendered"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Notification Message"
+      }
+    ]
+  },
+  {
+    "test_id": "TI47",
+    "name": "Redirect Link page loads",
+    "url": "https://the-internet.herokuapp.com/redirector",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/redirector"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Redirection"
+      }
+    ]
+  },
+  {
+    "test_id": "TI48",
+    "name": "Shifting Content page loads",
+    "url": "https://the-internet.herokuapp.com/shifting_content",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/shifting_content"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Shifting Content"
+      }
+    ]
+  },
+  {
+    "test_id": "TI49",
+    "name": "Sortable Data Tables page loads",
+    "url": "https://the-internet.herokuapp.com/tables",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/tables"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Data Tables"
+      }
+    ]
+  },
+  {
+    "test_id": "TI50",
+    "name": "Status Codes page loads with 200/301/404/500 links",
+    "url": "https://the-internet.herokuapp.com/status_codes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://the-internet.herokuapp.com/status_codes"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h3"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h3"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "Status Codes"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "200"
+      }
+    ]
+  }
+]
