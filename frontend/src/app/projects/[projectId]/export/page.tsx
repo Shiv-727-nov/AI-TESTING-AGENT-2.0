@@ -32,6 +32,9 @@ import {
   testSuiteExportUrl,
   type ApprovedTestSuiteDetail,
 } from '../../../../api/services/testService';
+import { getExecutionConfig } from '../../../../api/services/executionService';
+import { getFlowVersion } from '../../../../api/services/flowService';
+import type { Flow } from '../../../../types';
 import ApiErrorPanel from '../../../../components/feedback/ApiErrorPanel';
 import { caseCategories } from '../../../../lib/testCase';
 
@@ -43,6 +46,8 @@ export default function ExportPage() {
   // The approved suite is what ships: the export endpoint serves the signed-off
   // version, not the newest, so this page reads the same artifact it downloads.
   const [approvedSuite, setApprovedSuite] = useState<ApprovedTestSuiteDetail | null>(null);
+  const [pinnedFlow, setPinnedFlow] = useState<Flow | null>(null);
+  const [configuredBaseUrl, setConfiguredBaseUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [downloadingExecution, setDownloadingExecution] = useState(false);
@@ -55,7 +60,18 @@ export default function ExportPage() {
   const load = useCallback(() => {
     if (!projectId) return Promise.resolve();
     const run = async () => {
-      setApprovedSuite(await getApprovedTestSuite(projectId));
+      const suite = await getApprovedTestSuite(projectId);
+      setApprovedSuite(suite);
+      if (suite) {
+        const [flowDetail, execCfg] = await Promise.all([
+          getFlowVersion(projectId, suite.flow_version_no).catch(() => null),
+          getExecutionConfig(projectId).catch(() => null),
+        ]);
+        setPinnedFlow(flowDetail?.flow ?? null);
+        setConfiguredBaseUrl(
+          execCfg?.settings?.base_url_override ?? execCfg?.resolved?.base_url_override ?? null,
+        );
+      }
     };
     return run()
       .catch((err) => {
@@ -157,6 +173,8 @@ export default function ExportPage() {
         id: approvedSuite.flow_version_id,
         version_no: approvedSuite.flow_version_no,
       },
+      ...(configuredBaseUrl ? { base_url: configuredBaseUrl } : {}),
+      ...(pinnedFlow ? { flow: pinnedFlow } : {}),
       test_suite: approvedSuite.test_suite,
     };
     save(payload, `test-suite-v${approvedSuite.version_no}.json`);

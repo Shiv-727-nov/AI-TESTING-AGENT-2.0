@@ -1,0 +1,758 @@
+[
+  {
+    "test_id": "QT01",
+    "name": "Homepage loads with Quotes to Scrape heading",
+    "url": "https://quotes.toscrape.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Quotes to Scrape"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT02",
+    "name": "Top Ten tags sidebar visible",
+    "url": "https://quotes.toscrape.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".tags-box"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": ".tags-box",
+        "value": "Top Ten tags"
+      }
+    ]
+  },
+  {
+    "test_id": "QT03",
+    "name": "Login page renders username and password fields",
+    "url": "https://quotes.toscrape.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#username"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "#username"
+      },
+      {
+        "type": "element_visible",
+        "selector": "#password"
+      },
+      {
+        "type": "element_visible",
+        "selector": "input[type='submit']"
+      }
+    ]
+  },
+  {
+    "test_id": "QT04",
+    "name": "Valid login shows Logout link",
+    "url": "https://quotes.toscrape.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#username",
+          "value": "demo"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "demo"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "input[type='submit']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "a[href='/logout']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "a[href='/logout']",
+        "value": "Logout"
+      }
+    ]
+  },
+  {
+    "test_id": "QT05",
+    "name": "Login and logout returns Login link",
+    "url": "https://quotes.toscrape.com/login",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#username",
+          "value": "demo"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "demo"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "input[type='submit']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "a[href='/logout']"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "a[href='/logout']"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "a[href='/login']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "a[href='/login']",
+        "value": "Login"
+      }
+    ]
+  },
+  {
+    "test_id": "QT06",
+    "name": "Quotes pagination page 2 loads",
+    "url": "https://quotes.toscrape.com/page/2/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/page/2/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".pager"
+      }
+    ]
+  },
+  {
+    "test_id": "QT07",
+    "name": "Quotes pagination page 3 loads",
+    "url": "https://quotes.toscrape.com/page/3/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/page/3/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".pager"
+      }
+    ]
+  },
+  {
+    "test_id": "QT08",
+    "name": "Quotes pagination page 4 loads",
+    "url": "https://quotes.toscrape.com/page/4/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/page/4/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".pager"
+      }
+    ]
+  },
+  {
+    "test_id": "QT09",
+    "name": "Quotes pagination page 5 loads",
+    "url": "https://quotes.toscrape.com/page/5/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/page/5/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".pager"
+      }
+    ]
+  },
+  {
+    "test_id": "QT10",
+    "name": "Author page loads: Albert Einstein",
+    "url": "https://quotes.toscrape.com/author/Albert-Einstein",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Albert-Einstein"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT11",
+    "name": "Author page loads: J K Rowling",
+    "url": "https://quotes.toscrape.com/author/J-K-Rowling",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/J-K-Rowling"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT12",
+    "name": "Author page loads: Jane Austen",
+    "url": "https://quotes.toscrape.com/author/Jane-Austen",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Jane-Austen"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT13",
+    "name": "Author page loads: Marilyn Monroe",
+    "url": "https://quotes.toscrape.com/author/Marilyn-Monroe",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Marilyn-Monroe"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT14",
+    "name": "Author page loads: Andre Gide",
+    "url": "https://quotes.toscrape.com/author/Andre-Gide",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Andre-Gide"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT15",
+    "name": "Author page loads: Thomas A Edison",
+    "url": "https://quotes.toscrape.com/author/Thomas-A-Edison",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Thomas-A-Edison"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT16",
+    "name": "Author page loads: Eleanor Roosevelt",
+    "url": "https://quotes.toscrape.com/author/Eleanor-Roosevelt",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Eleanor-Roosevelt"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT17",
+    "name": "Author page loads: Steve Martin",
+    "url": "https://quotes.toscrape.com/author/Steve-Martin",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/author/Steve-Martin"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".author-title"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".author-title"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".author-description"
+      }
+    ]
+  },
+  {
+    "test_id": "QT18",
+    "name": "Tag page loads: love",
+    "url": "https://quotes.toscrape.com/tag/love/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/love/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "love"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT19",
+    "name": "Tag page loads: inspirational",
+    "url": "https://quotes.toscrape.com/tag/inspirational/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/inspirational/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "inspirational"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT20",
+    "name": "Tag page loads: life",
+    "url": "https://quotes.toscrape.com/tag/life/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/life/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "life"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT21",
+    "name": "Tag page loads: humor",
+    "url": "https://quotes.toscrape.com/tag/humor/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/humor/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "humor"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT22",
+    "name": "Tag page loads: books",
+    "url": "https://quotes.toscrape.com/tag/books/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/books/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "books"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT23",
+    "name": "Tag page loads: reading",
+    "url": "https://quotes.toscrape.com/tag/reading/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/reading/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "reading"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT24",
+    "name": "Tag page loads: friendship",
+    "url": "https://quotes.toscrape.com/tag/friendship/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/friendship/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "friendship"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  },
+  {
+    "test_id": "QT25",
+    "name": "Tag page loads: friends",
+    "url": "https://quotes.toscrape.com/tag/friends/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://quotes.toscrape.com/tag/friends/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".quote"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h3",
+        "value": "friends"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".quote"
+      }
+    ]
+  }
+]

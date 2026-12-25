@@ -104,9 +104,26 @@ def _step(step: Phase2Step) -> dict[str, Any]:
 def _expectation(expectation: Phase2Expectation) -> dict[str, Any]:
     """One assertion, as the registry declares it."""
     spec = spec_for(expectation.type)
-    return {
+    raw_value: str | None = expectation.value or None
+    attr_name: str | None = (
+        expectation.attribute.strip()
+        if isinstance(expectation.attribute, str) and expectation.attribute.strip()
+        else None
+    )
+    if (
+        spec is not None
+        and spec.name == "attribute_equals"
+        and attr_name is None
+        and isinstance(raw_value, str)
+        and "=" in raw_value
+    ):
+        lhs, rhs = raw_value.split("=", 1)
+        if lhs.strip():
+            attr_name = lhs.strip()
+            raw_value = rhs
+    payload: dict[str, Any] = {
         "type": expectation.type,
-        "value": expectation.value or None,
+        "value": raw_value,
         "selector": expectation.selector,
         "screen_id": expectation.screen_id or None,
         #: Read from `app.contracts.assertions` rather than restated, so an
@@ -118,6 +135,9 @@ def _expectation(expectation: Phase2Expectation) -> dict[str, Any]:
         "locator_strategy": expectation.strategy or None,
         "source_refs": list(expectation.source_refs),
     }
+    if (spec is not None and spec.name == "attribute_equals") or attr_name is not None:
+        payload["attribute"] = attr_name
+    return payload
 
 
 def _authentication(outcome: CaseOutcome) -> dict[str, Any]:
@@ -357,6 +377,15 @@ def missing_execution_fields(
             continue
         if spec.needs_selector and not expectation.selector:
             missing.append(f"expected[{index}].selector")
+        if spec.name == "attribute_equals":
+            has_attr = bool(
+                isinstance(expectation.attribute, str) and expectation.attribute.strip()
+            )
+            has_kv = "=" in (expectation.value or "") and bool(
+                (expectation.value or "").split("=", 1)[0].strip()
+            )
+            if not has_attr and not has_kv:
+                missing.append(f"expected[{index}].attribute")
         if spec.needs_value and not expectation.value:
             missing.append(f"expected[{index}].value")
     return missing

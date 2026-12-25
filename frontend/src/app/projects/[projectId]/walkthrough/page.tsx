@@ -772,8 +772,7 @@ export default function WalkthroughPage() {
                     </button>
                   </div>
                   <p className="text-text-muted text-xs mt-2">
-                    Flow reconstruction is the paid step; it is started
-                    explicitly from that screen, not from here.
+                    Start flow reconstruction from that screen when you are ready.
                   </p>
                 </>
               ) : (

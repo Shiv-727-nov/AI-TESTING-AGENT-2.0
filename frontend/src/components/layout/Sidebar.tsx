@@ -1,8 +1,11 @@
 "use client";
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 import AuthStatus from '../auth/AuthStatus';
+import { demoGet } from '../../api/client';
+import { isUuid } from '../../api/services/executionService';
 
 import {
   LayoutDashboard,
@@ -51,7 +54,27 @@ export default function Sidebar() {
   const pathname = usePathname();
   const match = pathname.match(/^\/projects\/([^/]+)/);
   const projectId = match ? match[1] : null;
-  const activeProjectId = projectId !== 'new' ? projectId : null;
+  const activeProjectId = projectId !== 'new' && projectId !== 'phase2-local' ? projectId : null;
+  const [dbProjectId, setDbProjectId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeProjectId) return;
+    let alive = true;
+    demoGet<Array<{ id?: string }>>('/projects')
+      .then((rows) => {
+        if (!alive || !Array.isArray(rows)) return;
+        const first = rows.find((r) => typeof r?.id === 'string' && isUuid(r.id));
+        if (first?.id) setDbProjectId(first.id);
+      })
+      .catch(() => {
+        if (alive) setDbProjectId(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeProjectId]);
+
+  const resolvedProjectId = activeProjectId ?? dbProjectId;
 
   return (
     <aside className="sidebar">
@@ -77,20 +100,15 @@ export default function Sidebar() {
           if (!('to' in item)) return null;
           const Icon = item.icon;
           
-          // Project-specific routes need a project, except Phase 2 execution routes
-          // which are unlocked for standalone Phase 2 testing using a local scope ID.
-          const isExecutionRoute =
-            item.to === '/execution-setup' ||
-            item.to === '/execution' ||
-            item.to === '/report';
+          // All project and execution routes bind to a real database project UUID.
           const isProjectRoute = item.to !== '/dashboard' && item.to !== '/projects/new';
-          if (isProjectRoute && !activeProjectId && !isExecutionRoute) {
+          if (isProjectRoute && !resolvedProjectId) {
             return (
               <span
                 key={i}
                 className="sidebar-link opacity-50 cursor-not-allowed"
                 aria-disabled="true"
-                title="Open a project first"
+                title="Create or open a database project first"
               >
                 <Icon size={16} strokeWidth={1.8} />
                 <span>{item.label}</span>
@@ -98,8 +116,7 @@ export default function Sidebar() {
             );
           }
 
-          const effectiveProjectId = activeProjectId ?? 'phase2-local';
-          const toPath = isProjectRoute ? `/projects/${effectiveProjectId}${item.to}` : item.to;
+          const toPath = isProjectRoute ? `/projects/${resolvedProjectId}${item.to}` : item.to;
           const isActive = isProjectRoute
             ? pathname.startsWith(toPath)
             : item.to === '/dashboard'

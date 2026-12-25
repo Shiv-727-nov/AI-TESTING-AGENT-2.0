@@ -75,6 +75,7 @@ import logging
 import uuid
 from collections import Counter
 from collections.abc import Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, ClassVar
@@ -112,7 +113,11 @@ from app.flow.schemas import (
 )
 from app.flow.scope import segment_payload
 from app.flow.telemetry import CallTelemetry, append_call_telemetry
-from app.llm.base import REPAIRABLE_OUTPUT, LLMProvider, LLMResult
+from app.llm.base import REPAIRABLE_OUTPUT, LLMImagePart, LLMProvider, LLMResult
+
+_ACTIVE_FEEDBACK_IMAGES: ContextVar[tuple[LLMImagePart, ...]] = ContextVar(
+    "testgen_active_feedback_images", default=()
+)
 from app.llm.context import budget_context
 from app.llm.ledger import PlannedCall
 from app.llm.pricing import Pricing, estimate_text_tokens
@@ -504,6 +509,9 @@ class TestGenerationService:
         project_id: uuid.UUID,
         created_by: str | None = None,
         screen_ids: Sequence[str] | None = None,
+        feedback_context: str | None = None,
+        feedback_metadata: dict[str, Any] | None = None,
+        feedback_images: Sequence[LLMImagePart] | None = None,
     ) -> GenerateTestsResponse:
         """Generate and persist one immutable `TestCaseVersion`.
 
@@ -527,12 +535,13 @@ class TestGenerationService:
         scope = self._load_scope(session, project_id=project_id, screen_ids=screen_ids)
         self._budget = self._new_budget()
 
-        run = self._start_run(session, scope)
+        run = self._start_run(session, scope, feedback_metadata=feedback_metadata)
 
         # Every call this generation makes is attributed to this project and
         # bounded by this run's own money ceiling. See `app.llm.context`: the
         # two travel out of band because the guard lives at the provider seam,
         # which cannot be asked to take them as arguments.
+        img_token = _ACTIVE_FEEDBACK_IMAGES.set(tuple(feedback_images or ()))
         with budget_context(
             settings=self._settings,
             project_id=scope.project.id,
@@ -550,6 +559,7 @@ class TestGenerationService:
                     # prompt by `_preflight` below, so a run that carries it
                     # is estimated with it rather than under-estimated.
                     environment=scope.environment_contract,
+                    feedback_context=feedback_context,
                     max_segments=self.max_segments,
                     limits=self._limits,
                 )
@@ -588,6 +598,8 @@ class TestGenerationService:
                     {"code": "internal_error", "error_type": type(exc).__name__},
                 )
                 raise
+            finally:
+                _ACTIVE_FEEDBACK_IMAGES.reset(img_token)
             self._record_run_spend(run, llm_budget.run)
 
         try:
@@ -2473,7 +2485,7 @@ class TestGenerationService:
         self._budget.reserve(purpose=purpose, max_output_tokens=limits.max_output_tokens)
 
         try:
-            result = self.provider.generate_structured(
+            call_kwargs: dict[str, Any] = {
                 # The strict generation contract, not the permissive stored
                 # one: `GeneratedTestSuite` marks both case lists required and
                 # non-empty, so the model cannot omit `developer` the way a real
@@ -2492,16 +2504,20 @@ class TestGenerationService:
                 # narrower one: the coverage pass asks for *additions*, which
                 # may legitimately be all QA or all developer cases. See
                 # `app.testgen.references.build_additions_model`.
-                schema=schema or self._suite_schema(scope),
-                prompt=prompt.user,
-                system=prompt.system,
-                purpose=purpose,
+                "schema": schema or self._suite_schema(scope),
+                "prompt": prompt.user,
+                "system": prompt.system,
+                "purpose": purpose,
                 # GEMINI_MODEL_TESTS / OPENROUTER_MODEL_TESTS / LLM_MODEL_TESTS:
                 # without this every generation ran on the flow model.
-                model=self._settings.tests_model(),
-                max_output_tokens=limits.max_output_tokens,
-                thinking_level=limits.thinking_level,
-            )
+                "model": self._settings.tests_model(),
+                "max_output_tokens": limits.max_output_tokens,
+                "thinking_level": limits.thinking_level,
+            }
+            active_images = _ACTIVE_FEEDBACK_IMAGES.get()
+            if active_images:
+                call_kwargs["images"] = active_images
+            result = self.provider.generate_structured(**call_kwargs)
         except LLMError as exc:
             usage = exc.details.get("usage")
             self._budget.record(
@@ -2759,7 +2775,13 @@ class TestGenerationService:
         budget.admit_plan(self._settings.testgen_max_gap_fill_passes, stage=COVERAGE_PURPOSE)
         return budget
 
-    def _start_run(self, session: Session, scope: _ApprovedScope) -> ProcessingRun:
+    def _start_run(
+        self,
+        session: Session,
+        scope: _ApprovedScope,
+        *,
+        feedback_metadata: dict[str, Any] | None = None,
+    ) -> ProcessingRun:
         """Open the run, recording what it is generating from.
 
         Deliberately records the approved flow version and the approval that
@@ -2798,6 +2820,11 @@ class TestGenerationService:
                 # R-17: the exact catalogue the prompt showed, so a later edit
                 # or approval of this suite is held to the same citations.
                 CATALOGUE_KEY: sorted(scope.allowed_segment_ids),
+                **(
+                    {"feedback_loop": dict(feedback_metadata)}
+                    if feedback_metadata
+                    else {}
+                ),
             },
         )
         run.documents = list(scope.documents)

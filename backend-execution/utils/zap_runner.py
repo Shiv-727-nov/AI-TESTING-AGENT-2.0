@@ -282,7 +282,8 @@ def _run_zap_daemon_baseline(
     active_permitted = bool(allow_active_scan and settings.zap_allow_active_scan and spec.safety.authorized)
 
     try:
-        with httpx.Client(timeout=20.0) as client:
+        zap_timeout = httpx.Timeout(connect=10.0, read=60.0, write=15.0, pool=15.0)
+        with httpx.Client(timeout=zap_timeout) as client:
             ver = client.get(f"{zap_url}/JSON/core/view/version/", headers=zap_headers)
             ver.raise_for_status()
             zap_version = ver.json().get("version", "unknown")
@@ -300,7 +301,7 @@ def _run_zap_daemon_baseline(
 
             spider_start = client.get(
                 f"{zap_url}/JSON/spider/action/scan/",
-                params={"url": target, "maxChildren": 50, "recurse": "true"},
+                params={"url": target, "maxChildren": 25, "recurse": "true"},
                 headers=zap_headers,
             )
             spider_start.raise_for_status()
@@ -336,13 +337,22 @@ def _run_zap_daemon_baseline(
                     client, zap_url, "/JSON/ascan/view/status/", ascan_id, timeout_s=scan_timeout, headers=zap_headers
                 )
 
-            alerts_resp = client.get(
-                f"{zap_url}/JSON/core/view/alerts/",
-                params={"baseurl": target},
-                headers=zap_headers,
-            )
-            alerts_resp.raise_for_status()
-            raw_alerts = alerts_resp.json().get("alerts", [])
+            raw_alerts: List[Any] = []
+            page_size = 200
+            max_alerts = 500
+            for start_idx in range(0, max_alerts, page_size):
+                alerts_resp = client.get(
+                    f"{zap_url}/JSON/core/view/alerts/",
+                    params={"baseurl": target, "start": start_idx, "count": page_size},
+                    headers=zap_headers,
+                )
+                alerts_resp.raise_for_status()
+                batch = alerts_resp.json().get("alerts", [])
+                if not batch:
+                    break
+                raw_alerts.extend(batch)
+                if len(batch) < page_size:
+                    break
     except Exception as exc:
         # ZAP's address is internal and the exception text can carry it: both
         # stay in the log, the result gets an error id (R-R6).

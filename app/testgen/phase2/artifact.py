@@ -82,11 +82,16 @@ class Phase2Expectation:
     #: case's last navigation, because the runner evaluates `expected` after
     #: every step has run. Reported, never emitted.
     screen_id: str = ""
+    #: Attribute name for `attribute_equals` assertions, when carried separately
+    #: rather than encoded as `name=value` inside `value`.
+    attribute: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"type": self.type, "value": self.value}
         if self.selector is not None:
             payload["selector"] = self.selector
+        if self.attribute is not None:
+            payload["attribute"] = self.attribute
         return payload
 
 

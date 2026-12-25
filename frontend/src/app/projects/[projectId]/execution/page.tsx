@@ -19,7 +19,13 @@ import {
   isTerminalRunStatus,
   startExecutionRun,
   type EngineEvidence,
+  type ExecutionRunAccepted,
 } from '../../../../api/services/executionService';
+import LivePlaywrightViewer from '../../../../components/execution/LivePlaywrightViewer';
+
+// Deduplicate React StrictMode double-mounts so a single click on "Run all tests"
+// only dispatches one POST /runs request and both mounts share its hitl_access_token.
+const inFlightRunStarts = new Map<string, Promise<ExecutionRunAccepted>>();
 
 interface StepItem {
   step: number | string;
@@ -31,7 +37,7 @@ interface StepItem {
 interface TestRunResult {
   test_id: string;
   name?: string;
-  status: 'passed' | 'failed' | 'running';
+  status: 'passed' | 'failed' | 'running' | 'cancelled' | 'blocked';
   error?: string;
   steps: StepItem[];
   screenshots: string[];
@@ -95,6 +101,14 @@ export default function ExecutionPage() {
   const [testResults, setTestResults] = useState<TestRunResult[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'passed' | 'failed'>('all');
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [showLiveViewer, setShowLiveViewer] = useState(false);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [headedDesktopMode, setHeadedDesktopMode] = useState(true);
+  const [activeHitl, setActiveHitl] = useState<{
+    session_id: string;
+    challenge_kind?: string;
+    test_id: string;
+  } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [engines, setEngines] = useState<{ k6: EngineEvidence | null; security: EngineEvidence | null }>({
     k6: null,
@@ -114,8 +128,10 @@ export default function ExecutionPage() {
   });
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
+  const hitlTokenRef = useRef<string | null>(null);
+  const autoOpenedHitlSessionRef = useRef<string | null>(null);
+  const wasAutoOpenedForHitlRef = useRef<boolean>(false);
 
   const getPhotoUrl = (url: string) => normalizeEvidencePath(url);
 
@@ -146,6 +162,11 @@ export default function ExecutionPage() {
 
     const functionalEnabled =
       typeof config.functionalEnabled === 'boolean' ? config.functionalEnabled : true;
+    const isHeadedMode =
+      typeof config.liveBrowser === 'boolean' ? config.liveBrowser : true;
+    queueMicrotask(() => {
+      if (isMounted) setHeadedDesktopMode(isHeadedMode);
+    });
     const userTests = Array.isArray(config.testCases) ? config.testCases : [];
 
     const initialTotal = userTests.length;
@@ -181,6 +202,37 @@ export default function ExecutionPage() {
       });
       setTestResults(pendingTests);
     });
+
+    function markRemainingStopped(message: string, terminalStatus: 'cancelled' | 'blocked') {
+      settled = true;
+      if (!isMounted) return;
+      setTestResults((prev) => {
+        const base = prev.length > 0 ? prev : pendingTests;
+        const next = base.map((test) =>
+          test.status === 'running'
+            ? {
+                ...test,
+                status: terminalStatus,
+                error: test.error || message,
+                steps: test.steps.map((step) =>
+                  step.status === 'running' ? { ...step, status: terminalStatus, error: message } : step,
+                ),
+              }
+            : test,
+        );
+        setStats({
+          passed: next.filter((t) => t.status === 'passed').length,
+          failed: next.filter((t) => t.status === 'failed').length,
+          remaining: 0,
+          total: next.length,
+        });
+        return next;
+      });
+      setErrorMessage(message);
+      setExecutionPhase(terminalStatus === 'cancelled' ? 'Execution cancelled' : 'Execution blocked');
+      setIsRunning(false);
+      setIsCompleted(true);
+    }
 
     function failPending(message: string) {
       settled = true;
@@ -251,6 +303,7 @@ export default function ExecutionPage() {
 
       if (typeof window !== 'undefined' && interpreted.hasPlaywright) {
         const fullReport = {
+          run_id: activeRunIdRef.current || (typeof data.run_id === 'string' ? data.run_id : undefined),
           report_data: data,
           report_urls: urls || {
             json: data.json_report,
@@ -328,10 +381,98 @@ export default function ExecutionPage() {
         try {
           const summary = await getExecutionRun(runId, signal);
           consecutiveFailures = 0;
+          if (isMounted && Array.isArray(summary.hitl_sessions)) {
+            const hitl = summary.hitl_sessions.find(
+              (s) => s.status === 'awaiting_human' || s.status === 'verified_resuming',
+            );
+            if (hitl) {
+              setActiveHitl({
+                session_id: hitl.session_id,
+                challenge_kind: hitl.challenge_kind,
+                test_id: hitl.test_id,
+              });
+              if (autoOpenedHitlSessionRef.current !== hitl.session_id) {
+                autoOpenedHitlSessionRef.current = hitl.session_id;
+                if (!isHeadedMode) {
+                  wasAutoOpenedForHitlRef.current = true;
+                  setShowLiveViewer(true);
+                }
+              }
+            } else {
+              setActiveHitl(null);
+              if (wasAutoOpenedForHitlRef.current) {
+                wasAutoOpenedForHitlRef.current = false;
+                setTimeout(() => {
+                  if (isMounted) setShowLiveViewer(false);
+                }, 1200);
+              }
+            }
+          }
+          if (isMounted && Array.isArray(summary.live_playwright_results) && summary.live_playwright_results.length > 0) {
+            const liveById = new Map(
+              summary.live_playwright_results.map((item) => [item.test_id, item]),
+            );
+            const merged = pendingTests.map((base) => {
+              const live = liveById.get(base.test_id);
+              if (!live) return base;
+              return {
+                test_id: live.test_id,
+                name: live.name || base.name,
+                status: (live.status === 'passed' ? 'passed' : 'failed') as 'passed' | 'failed',
+                error: live.error || undefined,
+                steps: Array.isArray(live.steps) ? live.steps : base.steps,
+                screenshots: Array.isArray(live.screenshots) ? live.screenshots : [],
+              };
+            });
+            for (const live of summary.live_playwright_results) {
+              if (!pendingTests.some((t) => t.test_id === live.test_id)) {
+                merged.push({
+                  test_id: live.test_id,
+                  name: live.name || live.test_id,
+                  status: (live.status === 'passed' ? 'passed' : 'failed') as 'passed' | 'failed',
+                  error: live.error || undefined,
+                  steps: Array.isArray(live.steps) ? live.steps : [],
+                  screenshots: Array.isArray(live.screenshots) ? live.screenshots : [],
+                });
+              }
+            }
+            const livePassed = merged.filter((t) => t.status === 'passed').length;
+            const liveFailed = merged.filter((t) => t.status === 'failed').length;
+            const liveRemaining = merged.filter((t) => t.status === 'running').length;
+            setTestResults(merged);
+            setStats({
+              passed: livePassed,
+              failed: liveFailed,
+              remaining: liveRemaining,
+              total: merged.length,
+            });
+          }
           if (isMounted && summary.stage) {
-            setExecutionPhase(`Running stage: ${summary.stage} (run ${runId})`);
+            const doneCount = Array.isArray(summary.live_playwright_results)
+              ? summary.live_playwright_results.length
+              : 0;
+            const progressNote =
+              summary.stage === 'playwright' && doneCount > 0
+                ? ` (${doneCount}/${pendingTests.length || doneCount} tests finished)`
+                : '';
+            setExecutionPhase(`Running stage: ${summary.stage}${progressNote} (run ${runId})`);
           }
           if (isTerminalRunStatus(summary.status)) {
+            if (summary.status === 'cancelled' && summary.has_report === false) {
+              markRemainingStopped(
+                summary.error_summary ||
+                  `Execution run ${runId} was cancelled before finishing.`,
+                'cancelled',
+              );
+              return;
+            }
+            if (summary.has_report === false && summary.status !== 'completed') {
+              failPending(
+                summary.error_summary ||
+                  `Execution run ${runId} ended with status '${summary.status}' and produced no report.`,
+              );
+              return;
+            }
             const loaded = await loadReport(runId, summary.status, summary.error_summary);
             if (!loaded && isMounted) {
               failPending(
@@ -387,9 +528,43 @@ export default function ExecutionPage() {
             })
           : [];
 
+        const rawSuiteObj =
+          config.rawTestSuite && typeof config.rawTestSuite === 'object'
+            ? (config.rawTestSuite as Record<string, unknown>)
+            : null;
+        const embeddedFlow =
+          rawSuiteObj && rawSuiteObj.flow && typeof rawSuiteObj.flow === 'object'
+            ? (rawSuiteObj.flow as Record<string, unknown>)
+            : undefined;
+        const embeddedRoutes =
+          rawSuiteObj && rawSuiteObj.screen_routes && typeof rawSuiteObj.screen_routes === 'object'
+            ? (rawSuiteObj.screen_routes as Record<string, string>)
+            : undefined;
+
+        const idempotencyKey =
+          typeof config.runIdempotencyKey === 'string' && config.runIdempotencyKey.trim()
+            ? config.runIdempotencyKey.trim()
+            : `proj_${projectId}_${appUrl}_${userTests.length}`;
+
         const payload = {
+          idempotency_key: idempotencyKey,
           app_url: appUrl,
           tests: userTests,
+          ...(rawSuiteObj ? { raw_test_suite: rawSuiteObj } : {}),
+          ...(embeddedFlow ? { flow: embeddedFlow } : {}),
+          ...(embeddedRoutes ? { screen_routes: embeddedRoutes } : {}),
+          ...(typeof config.parentRunId === 'string' && config.parentRunId.trim()
+            ? { parent_run_id: config.parentRunId.trim() }
+            : {}),
+          ...(typeof config.baselineRunId === 'string' && config.baselineRunId.trim()
+            ? { baseline_run_id: config.baselineRunId.trim() }
+            : {}),
+          ...(typeof config.iterationNo === 'number' && Number.isFinite(config.iterationNo)
+            ? { iteration_no: Math.max(1, Math.trunc(config.iterationNo)) }
+            : {}),
+          ...(typeof config.selectionMode === 'string' && config.selectionMode.trim()
+            ? { selection_mode: config.selectionMode.trim() }
+            : {}),
           api_tests: userApiTests,
           vus: parseInt(String(config.virtualUsers || '2'), 10) || 2,
           duration: String(config.duration || '5s'),
@@ -400,16 +575,18 @@ export default function ExecutionPage() {
             typeof config.securityEnabled === 'boolean' ? config.securityEnabled : true,
           discovery_enabled:
             typeof config.discoveryEnabled === 'boolean' ? config.discoveryEnabled : false,
-          hitl_enabled: false,
+          hitl_enabled:
+            typeof config.hitlEnabled === 'boolean' ? config.hitlEnabled : true,
           browser:
             typeof config.browser === 'string' ? config.browser.toLowerCase() : 'chromium',
+          headless: !isHeadedMode,
           take_screenshots:
             typeof config.takeScreenshots === 'boolean' ? config.takeScreenshots : true,
           security_config: {
             scan_mode:
               typeof config.securityScanMode === 'string' && config.securityScanMode.trim()
                 ? config.securityScanMode.trim()
-                : 'zap_baseline',
+                : 'passive_http_audit',
             allow_active_scan:
               typeof config.allowActiveScan === 'boolean' ? config.allowActiveScan : false,
             fail_on_risk:
@@ -432,11 +609,30 @@ export default function ExecutionPage() {
         };
 
         setExecutionPhase('Queueing run on backend-execution POST /runs...');
-        const accepted = await startExecutionRun(
-          payload,
-          abortControllerRef.current?.signal,
-        );
+        let startPromise = inFlightRunStarts.get(idempotencyKey);
+        if (!startPromise) {
+          startPromise = startExecutionRun(payload).catch((err) => {
+            inFlightRunStarts.delete(idempotencyKey);
+            throw err;
+          });
+          inFlightRunStarts.set(idempotencyKey, startPromise);
+        }
+        const accepted = await startPromise;
+        if (!isMounted) return;
         activeRunIdRef.current = accepted.run_id;
+        setActiveRunId(accepted.run_id);
+        hitlTokenRef.current = accepted.hitl_access_token || null;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(`active_run_id_${projectId}`, accepted.run_id);
+          localStorage.setItem('latest_active_run_id', accepted.run_id);
+          if (accepted.hitl_access_token) {
+            localStorage.setItem(`active_hitl_token_${projectId}`, accepted.hitl_access_token);
+            localStorage.setItem('latest_active_hitl_token', accepted.hitl_access_token);
+          } else {
+            localStorage.removeItem(`active_hitl_token_${projectId}`);
+            localStorage.removeItem('latest_active_hitl_token');
+          }
+        }
         if (isMounted) {
           setExecutionPhase(
             `Run queued (${accepted.run_id}, ${accepted.status}). Polling GET /runs/${accepted.run_id}`,
@@ -455,13 +651,11 @@ export default function ExecutionPage() {
 
     return () => {
       isMounted = false;
-      if (pollingRef.current) clearInterval(pollingRef.current);
       abortControllerRef.current?.abort();
     };
   }, [projectId]);
 
   const handleStopExecution = () => {
-    if (pollingRef.current) clearInterval(pollingRef.current);
     abortControllerRef.current?.abort();
     if (activeRunIdRef.current) {
       const runId = activeRunIdRef.current;
@@ -472,6 +666,28 @@ export default function ExecutionPage() {
     setIsRunning(false);
     setIsCompleted(true);
     setExecutionPhase('Execution Stopped by User');
+    setTestResults((prev) => {
+      const stopMsg = 'Execution stopped by user before this test completed.';
+      const next = prev.map((test) =>
+        test.status === 'running'
+          ? {
+              ...test,
+              status: 'cancelled' as const,
+              error: test.error || stopMsg,
+              steps: test.steps.map((step) =>
+                step.status === 'running' ? { ...step, status: 'cancelled', error: stopMsg } : step,
+              ),
+            }
+          : test,
+      );
+      setStats({
+        passed: next.filter((t) => t.status === 'passed').length,
+        failed: next.filter((t) => t.status === 'failed').length,
+        remaining: 0,
+        total: next.length,
+      });
+      return next;
+    });
   };
 
   const filteredTests = testResults.filter((t) => {
@@ -505,8 +721,24 @@ export default function ExecutionPage() {
               <span>{executionPhase}</span>
             </p>
           </div>
-          {isCompleted && (
-            <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                wasAutoOpenedForHitlRef.current = false;
+                setShowLiveViewer(true);
+              }}
+              className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                activeHitl
+                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 animate-pulse'
+                  : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+              }`}
+            >
+              {activeHitl
+                ? `Open Live Playwright View (${activeHitl.challenge_kind || 'HITL'})`
+                : 'Open Live Playwright View'}
+            </button>
+            {isCompleted && (
               <button
                 onClick={() => router.push(`/projects/${projectId}/report`)}
                 className="btn btn-dark flex items-center gap-2 px-5 py-2.5 rounded-xl shadow-md text-sm font-semibold"
@@ -514,9 +746,30 @@ export default function ExecutionPage() {
                 <span>View Developer Report</span>
                 <ArrowRight size={16} />
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        {/* Standalone Desktop Browser HITL Notice */}
+        {activeHitl && headedDesktopMode && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-3.5 text-sm text-amber-950 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <strong>Action needed in the standalone Chromium window:</strong>{' '}
+              Complete login / OTP / verification directly inside the real Chromium window on your desktop
+              (full Back, Forward, Reload, and address bar are available). Playwright will resume automatically once verified.
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                wasAutoOpenedForHitlRef.current = false;
+                setShowLiveViewer(true);
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Fallback Stream View
+            </button>
+          </div>
+        )}
 
         {/* Progress Bar */}
         <div>
@@ -604,6 +857,7 @@ export default function ExecutionPage() {
             {filteredTests.map((pwRes, idx) => {
               const isPassed = pwRes.status === 'passed';
               const isRunningTest = pwRes.status === 'running';
+              const isStoppedTest = pwRes.status === 'cancelled' || pwRes.status === 'blocked';
 
               return (
                 <div
@@ -613,7 +867,9 @@ export default function ExecutionPage() {
                       ? 'border-blue-300 bg-blue-50/10'
                       : isPassed
                         ? 'border-gray-200 hover:border-emerald-400'
-                        : 'border-red-200 bg-red-50/10'
+                        : isStoppedTest
+                          ? 'border-amber-200 bg-amber-50/10'
+                          : 'border-red-200 bg-red-50/10'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -630,7 +886,9 @@ export default function ExecutionPage() {
                             ? 'bg-amber-50 border-amber-200 text-amber-700 animate-pulse'
                             : isPassed
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                              : 'bg-red-50 border-red-200 text-red-700'
+                              : isStoppedTest
+                                ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                : 'bg-red-50 border-red-200 text-red-700'
                         }`}
                       >
                         {pwRes.status}
@@ -638,10 +896,16 @@ export default function ExecutionPage() {
                     </div>
                   </div>
 
-                  {/* Failure Trace if failed */}
+                  {/* Failure / Stop Reason */}
                   {pwRes.error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs font-mono">
-                      <strong>Failure Reason:</strong> {pwRes.error}
+                    <div
+                      className={`border p-3 rounded-lg text-xs font-mono ${
+                        isStoppedTest
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : 'bg-red-50 border-red-200 text-red-700'
+                      }`}
+                    >
+                      <strong>{isStoppedTest ? 'Status Note:' : 'Failure Reason:'}</strong> {pwRes.error}
                     </div>
                   )}
 
@@ -655,6 +919,7 @@ export default function ExecutionPage() {
                         {pwRes.steps.map((st, stepIdx) => {
                           const stepPassed = st.status === 'passed';
                           const stepRunning = st.status === 'running';
+                          const stepStopped = st.status === 'cancelled' || st.status === 'blocked';
 
                           return (
                             <div
@@ -664,7 +929,9 @@ export default function ExecutionPage() {
                                   ? 'bg-blue-50 border-blue-200 text-blue-800'
                                   : stepPassed
                                     ? 'bg-gray-50 border-gray-200 text-gray-800'
-                                    : 'bg-red-50 border-red-200 text-red-800'
+                                    : stepStopped
+                                      ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                      : 'bg-red-50 border-red-200 text-red-800'
                               }`}
                             >
                               <span className="font-mono font-bold text-gray-500">
@@ -679,10 +946,12 @@ export default function ExecutionPage() {
                                     ? 'text-amber-600 font-bold'
                                     : stepPassed
                                       ? 'text-emerald-600 font-bold'
-                                      : 'text-red-600 font-bold'
+                                      : stepStopped
+                                        ? 'text-amber-700 font-bold'
+                                        : 'text-red-600 font-bold'
                                 }
                               >
-                                {stepRunning ? '...' : stepPassed ? '✓' : '✕'}
+                                {stepRunning ? '...' : stepPassed ? '✓' : stepStopped ? '—' : '✕'}
                               </span>
                             </div>
                           );
@@ -878,6 +1147,29 @@ export default function ExecutionPage() {
           )}
         </div>
       </div>
+
+      {/* Inline Live Playwright Execution Viewer Modal */}
+      {showLiveViewer && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => {
+            wasAutoOpenedForHitlRef.current = false;
+            setShowLiveViewer(false);
+          }}
+        >
+          <div className="w-full max-w-7xl" onClick={(e) => e.stopPropagation()}>
+            <LivePlaywrightViewer
+              projectId={projectId}
+              initialRunId={activeRunId}
+              inline
+              onClose={() => {
+                wasAutoOpenedForHitlRef.current = false;
+                setShowLiveViewer(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Lightbox Photo Preview Modal */}
       {selectedPhoto && (

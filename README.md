@@ -1,15 +1,142 @@
-# AI Testing Agent — Phase 1 backend
+# AI Testing Agent — Full Stack (Phase 1 + Phase 2 Execution + Frontend)
 
-Backend engine for the AI Testing Agent product. Phase 1 covers ingestion,
-source segmentation, AI flow reconstruction, human review, AI test
-generation, human review, and Excel export.
+Full-stack AI Testing Agent platform containing:
+- **Phase 1 backend** (`app/`, port **`8001`**): ingestion, source segmentation, AI flow reconstruction, human review, AI test generation, test review, Excel export, and the **Execution Feedback Loop** bridge.
+- **Phase 2 execution backend** (`backend-execution/`, port **`8000`**): Playwright UI runner (single continuous maximized Chromium window), REST API runner, k6 load/performance runner, Security/ZAP runner, HITL handling, evidence storage, reporting, and Before/After run comparison.
+- **Frontend** (`frontend/`, Next.js, port **`3000`**): unified UI proxying `/api/*` and `/demo/*` to Phase 1 (`8001`), and `/runs/*`, `/report/*`, `/evidence/*`, `/hitl/*` to Phase 2 (`8000`).
 
-Implemented: the FastAPI skeleton, configuration, the PostgreSQL schema and
-migrations, the Pydantic contracts, the M1 foundation (error hierarchy,
-canonical segment IDs, LLM provider seam), M2 input ingestion, M3 flow
-reconstruction, M4 human review of flows, M5 test generation with its own human
-review and approval, Excel export, and execution of the approved suite against
-the Playwright runner (in-process, or over HTTP against `backend-execution/`).
+> **Note for Antigravity / AI Agents:** Do **not** read the entire repository just to run this project. Follow the **Quick Start** below directly—just confirm prerequisites, configure the `.env` files with the user's own Vertex AI credentials (never commit or print secrets), and launch the three services in three separate terminals.
+
+---
+
+## Quick Start — Antigravity & Local Setup (Windows PowerShell)
+
+### 1. Three Services, Three Ports
+
+| Service | Folder | Default Port | Start Command |
+| --- | --- | --- | --- |
+| **Phase 1 Backend** | repo root (`.`) | **`8001`** | `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001` |
+| **Phase 2 Execution** | `backend-execution/` | **`8000`** | `.\venv\Scripts\python.exe main.py` |
+| **Frontend (Next.js)** | `frontend/` | **`3000`** | `npm run dev -- --port 3000` |
+
+> **Windows tip:** Do **not** leave PowerShell terminals paused by clicking inside them (QuickEdit mode pauses stdout and can hang requests like `GET /api/v1/me` on the frontend's "Checking sign-in…" screen). Press `Enter`/`Esc` or disable QuickEdit if a terminal stops printing.
+
+### 2. One-Time Installation
+
+- **Prerequisites:** Python 3.11+ (developed on 3.12), Node.js 18+, PostgreSQL 14+.
+- **Phase 1 (repo root):**
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install --upgrade pip
+  .\.venv\Scripts\python.exe -m pip install -e ".[walkthrough]"
+  copy .env.example .env
+  ```
+- **Phase 2 (`backend-execution/`):**
+  ```powershell
+  Set-Location backend-execution
+  python -m venv venv
+  .\venv\Scripts\python.exe -m pip install --upgrade pip
+  .\venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\venv\Scripts\python.exe -m playwright install chromium
+  copy .env.example .env
+  Set-Location ..
+  ```
+  *(Note: `backend-execution/` pins Playwright separately from Phase 1, so run `playwright install chromium` inside `backend-execution\venv`.)*
+- **Frontend (`frontend/`):**
+  ```powershell
+  Set-Location frontend
+  npm install
+  Set-Location ..
+  ```
+
+### 3. Configure `.env` Files (Required — Never Commit Secrets)
+
+#### A. Root `.env` (Phase 1 — Vertex AI Configuration)
+Copy `.env.example` to `.env`, set `DATABASE_URL` to your local PostgreSQL database (`ai_testing_agent`), set `EXECUTION_MODE=http` and `EXECUTION_BASE_URL=http://127.0.0.1:8000`, and choose **one** Vertex AI authentication mode below:
+
+**Option 1 — Vertex AI API Key (Express Mode, no project/location pinning required):**
+```env
+LLM_PROVIDER=gemini
+GEMINI_USE_VERTEX=true
+GEMINI_VERTEX_AUTH=api_key
+GEMINI_VERTEX_EXPRESS=true
+GEMINI_API_KEY=<YOUR_VERTEX_API_KEY>
+GEMINI_PROJECT=
+GEMINI_LOCATION=global
+```
+
+**Option 2 — Vertex AI API Key (Pinned GCP Project):**
+```env
+LLM_PROVIDER=gemini
+GEMINI_USE_VERTEX=true
+GEMINI_VERTEX_AUTH=api_key
+GEMINI_VERTEX_EXPRESS=false
+GEMINI_API_KEY=<YOUR_VERTEX_API_KEY>
+GEMINI_PROJECT=<YOUR_GCP_PROJECT_ID>
+GEMINI_LOCATION=global
+```
+
+**Option 3 — Vertex AI with ADC (`gcloud auth application-default login`):**
+```env
+LLM_PROVIDER=gemini
+GEMINI_USE_VERTEX=true
+GEMINI_VERTEX_AUTH=adc
+GEMINI_VERTEX_EXPRESS=false
+GEMINI_PROJECT=<YOUR_GCP_PROJECT_ID>
+GEMINI_LOCATION=global
+```
+
+*(If you instead use a Google AI Studio key from `aistudio.google.com/app/api-keys` — including `AQ...` keys — set `GEMINI_USE_VERTEX=false`, `GEMINI_VERTEX_EXPRESS=false`, and `GEMINI_API_KEY=<YOUR_AI_STUDIO_KEY>`.)*
+
+#### B. `backend-execution\.env` (Phase 2)
+Copy `backend-execution\.env.example` to `backend-execution\.env`. Default `PORT=8000` and `CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000` work out of the box. You can use either the default SQLite URL or point `DATABASE_URL` at a separate PostgreSQL database (e.g., `perigee_execution`).
+
+### 4. Create Phase 1 Database & Run Migrations
+
+```powershell
+# Ensure PostgreSQL database `ai_testing_agent` exists, then run:
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+### 5. Run All Three Services (3 Separate PowerShell Terminals)
+
+**Terminal 1 — Phase 1 Backend (port 8001):**
+```powershell
+Set-Location "<repo-root>"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+*(Restart Terminal 1 whenever you change `.env` or Phase 1 Python code — settings are cached at startup.)*
+
+**Terminal 2 — Phase 2 Execution Backend (port 8000):**
+```powershell
+Set-Location "<repo-root>\backend-execution"
+.\venv\Scripts\python.exe main.py
+```
+
+**Terminal 3 — Frontend (port 3000):**
+```powershell
+Set-Location "<repo-root>\frontend"
+npm run dev -- --port 3000
+```
+
+### 6. Verify Before Using
+- Phase 1: `http://127.0.0.1:8001/health` → `{"status":"ok", ...}`
+- Phase 2: `http://127.0.0.1:8000/health` → `200 OK`
+- App UI: `http://localhost:3000`
+
+### 7. How the Execution Feedback Loop Works
+1. Run tests in Phase 2 (Playwright UI uses a single continuous maximized Chromium window with Back/Forward/Reload controls intact; plus REST API, k6, and Security/ZAP checks).
+2. Open **Developer Report** once **all enabled engines** finish.
+3. Choose **Failed**, **Passed**, or **Both**, add optional notes, and click **Send to Phase 1 Test Generation** (redacts credentials/tokens, preserves original test cases, step traces, errors, metrics, findings, and screenshots — **zero LLM call on upload**).
+4. Open **Test Review** → **`Feedback Loop — Phase 2`** tab.
+5. Click **`Generate iteration N tests`** (works **with or without** an approved flow; attaches failure/error screenshots as multimodal context alongside project documents when present, normalizes schema quirks, and saves the next version into PostgreSQL).
+6. Review → Approve → Export → Re-run with carried iteration lineage → compare **Before vs. After** in Developer Report (`Fixed`, `Regressed`, `Still Failing`, `Still Passing`, `New`, `Removed` + overall verdict).
+
+**Rules for Antigravity when operating this repo:**
+- Never trigger paid/live LLM generation calls automatically without explicit user permission.
+- Never commit `.env`, API keys, tokens, passwords, or runtime evidence folders.
+- Always restart Phase 1 (`8001`) after modifying `.env` or Python backend code.
+- If a Vertex AI key fails with `PERMISSION_DENIED` or `SERVICE_DISABLED`, check `GEMINI_USE_VERTEX`, `GEMINI_VERTEX_EXPRESS`, `GEMINI_PROJECT`, `GEMINI_LOCATION`, and confirm the Vertex AI API (`aiplatform.googleapis.com`) is enabled with `roles/aiplatform.user` on that project.
 
 **Quick Links:**
 - **[AI_SETUP_GUIDE.md](AI_SETUP_GUIDE.md)** — Complete setup & run guide for **humans and AI agents** (Playwright, k6, OWASP ZAP, Frontend).
@@ -106,13 +233,14 @@ installation, and two of them are FastAPI apps:
 
 | Port | Process | Started with |
 | --- | --- | --- |
-| 8001 | this API | `uvicorn app.main:app --reload --port 8001` |
-| 8010 | the Phase 2 execution service | `cd backend-execution && python -m uvicorn main:app --port 8010` |
-| 3000 | the frontend | `cd frontend && npm run dev` |
+| 8001 | Phase 1 API | `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001` |
+| 8000 | Phase 2 execution service | `cd backend-execution && .\venv\Scripts\python.exe main.py` |
+| 3000 | Frontend (Next.js) | `cd frontend && npm run dev -- --port 3000` |
 
-The frontend proxies `/api`, `/demo` and `/evidence` to `BACKEND_URL`, which
-defaults to `http://127.0.0.1:8001` (`frontend/next.config.mjs`), and
-`EXECUTION_BASE_URL` in `.env` points at the execution service on 8010.
+The frontend proxies `/api` and `/demo` to `BACKEND_URL` (default `http://127.0.0.1:8001`),
+and `/runs`, `/report`, `/evidence`, `/hitl` to `EXECUTION_URL` (default `http://127.0.0.1:8000`,
+configured in `frontend/next.config.mjs`). Set `EXECUTION_BASE_URL=http://127.0.0.1:8000` in
+root `.env` so Phase 1 points at the execution service.
 
 Running this API on 8000 and leaving `EXECUTION_BASE_URL=http://127.0.0.1:8000`
 points execution at *this* process, which answers every other path and so looks
@@ -192,7 +320,7 @@ daemon bound to loopback with an API key, then set `ZAP_API_URL` and
 you are authorised to send attack traffic at the target — a baseline scan is
 passive.
 
-`GET http://127.0.0.1:8010/health/ready` reports both: `k6_cli` is the resolved
+`GET http://127.0.0.1:8000/health/ready` reports both: `k6_cli` is the resolved
 path or `"unavailable"`, and `zap_configured` is a boolean.
 
 ## Run the tests

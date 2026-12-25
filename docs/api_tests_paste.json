@@ -1,0 +1,16 @@
+[
+  {
+    "test_id": "API_HEALTH",
+    "name": "Health endpoint",
+    "method": "GET",
+    "url": "http://127.0.0.1:8877/api/health",
+    "expected_status": 200
+  },
+  {
+    "test_id": "API_PRODUCTS",
+    "name": "Product catalog",
+    "method": "GET",
+    "url": "http://127.0.0.1:8877/api/products",
+    "expected_status": 200
+  }
+]

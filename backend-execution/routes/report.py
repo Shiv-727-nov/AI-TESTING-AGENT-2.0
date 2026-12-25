@@ -86,6 +86,7 @@ def get_latest_report() -> Dict[str, Any]:
 
     return {
         "filename": latest["filename"],
+        "run_id": latest.get("run_id"),
         "json_url": latest["url"],
         "html_url": latest["html_url"],
         "pdf_url": latest["pdf_url"],

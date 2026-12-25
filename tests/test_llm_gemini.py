@@ -302,6 +302,41 @@ print(recorded['vertexai'], recorded['project'], recorded['location'],
     assert run_python(code) == expected, "retry and timeout are shared by both endpoints"
 
 
+def test_vertex_express_mode_omits_project_and_location() -> None:
+    """Vertex Express Mode sends only vertexai=True and api_key=..., matching Google's Express SDK pattern."""
+    code = """
+import google.genai
+recorded = {}
+google.genai.Client = lambda **kwargs: recorded.update(kwargs)
+from app.config import Settings
+from app.llm.gemini import GeminiProvider
+GeminiProvider(settings=Settings(
+    _env_file=None,
+    gemini_api_key='__SECRET__',
+    gemini_use_vertex=True,
+    gemini_vertex_auth='api_key',
+    gemini_vertex_express=True,
+    gemini_project='ignored-project',
+    gemini_location='global',
+))._build_client()
+print(recorded.get('vertexai'), recorded.get('api_key') == '__SECRET__', 'project' in recorded, 'location' in recorded)
+""".replace("__SECRET__", SECRET)
+    assert run_python(code) == "True True False False"
+
+
+def test_vertex_express_mode_requires_api_key_auth() -> None:
+    provider = GeminiProvider(
+        settings=settings(
+            gemini_use_vertex=True,
+            gemini_vertex_express=True,
+            gemini_vertex_auth="adc",
+        )
+    )
+    with pytest.raises(LLMError, match="GEMINI_VERTEX_AUTH='api_key'") as exc:
+        call(provider)
+    assert exc.value.details["setting"] == "GEMINI_VERTEX_AUTH"
+
+
 def test_the_vertex_adc_path_passes_no_api_key() -> None:
     """ADC is the default Vertex credential model, and it must stay keyless.
 

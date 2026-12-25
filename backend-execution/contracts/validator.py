@@ -21,10 +21,51 @@ from contracts.schemas import (
     UIActionType,
     ValidationIssue,
     ValidationResult,
+    canonical_assertion_type,
 )
 
 _VALID_UI_ACTIONS = {a.value for a in UIActionType}
 _VALID_ASSERTIONS = {a.value for a in AssertionType}
+_INTEGER_RE = re.compile(r"^\d+$")
+_ASSERTIONS_REQUIRING_TARGET = frozenset({
+    AssertionType.ELEMENT_VISIBLE.value,
+    AssertionType.ELEMENT_NOT_VISIBLE.value,
+    AssertionType.ELEMENT_ENABLED.value,
+    AssertionType.ELEMENT_DISABLED.value,
+    AssertionType.ELEMENT_ATTACHED.value,
+    AssertionType.ELEMENT_DETACHED.value,
+    AssertionType.ELEMENT_CHECKED.value,
+    AssertionType.ELEMENT_UNCHECKED.value,
+    AssertionType.ELEMENT_FOCUSED.value,
+    AssertionType.ELEMENT_COUNT.value,
+    AssertionType.INPUT_VALUE.value,
+    AssertionType.SELECTED_OPTION.value,
+    AssertionType.ATTRIBUTE_EQUALS.value,
+})
+_ASSERTIONS_NO_VALUE = frozenset({
+    AssertionType.NO_DIALOG.value,
+    AssertionType.ELEMENT_ATTACHED.value,
+    AssertionType.ELEMENT_DETACHED.value,
+    AssertionType.ELEMENT_ENABLED.value,
+    AssertionType.ELEMENT_DISABLED.value,
+    AssertionType.ELEMENT_CHECKED.value,
+    AssertionType.ELEMENT_UNCHECKED.value,
+    AssertionType.ELEMENT_FOCUSED.value,
+})
+_ASSERTIONS_REQUIRING_VALUE = frozenset({
+    AssertionType.URL_CONTAINS.value,
+    AssertionType.URL_EQUALS.value,
+    AssertionType.URL_NOT_CONTAINS.value,
+    AssertionType.URL_MATCHES.value,
+    AssertionType.TITLE_CONTAINS.value,
+    AssertionType.TITLE_EQUALS.value,
+    AssertionType.TEXT_CONTAINS.value,
+    AssertionType.NOT_TEXT_CONTAINS.value,
+    AssertionType.TEXT_EQUALS.value,
+    AssertionType.ELEMENT_COUNT.value,
+    AssertionType.INPUT_VALUE.value,
+    AssertionType.SELECTED_OPTION.value,
+})
 _ACTIONS_REQUIRING_LOCATOR = {
     UIActionType.CLICK.value,
     UIActionType.FILL.value,
@@ -164,19 +205,82 @@ def validate_ui_test(spec: FunctionalUITestSpec) -> ValidationResult:
         missing_fields.append("assertions")
 
     for idx, ast in enumerate(spec.assertions):
-        if ast.type not in _VALID_ASSERTIONS:
+        atype = canonical_assertion_type(ast.type)
+        if atype not in _VALID_ASSERTIONS:
             errors.append(ValidationIssue(
                 code="UNSUPPORTED_ASSERTION",
                 field=f"assertions[{idx}].type",
                 message=f"Assertion {idx + 1} uses unsupported type {ast.type!r}.",
             ))
             ambiguous_assertions.append(ast.raw_assertion or ast.type)
+            continue
+
+        val_str = "" if ast.value is None else str(ast.value)
+        if atype in _ASSERTIONS_REQUIRING_TARGET:
+            if not ast.target or not ast.target.has_any_signal():
+                errors.append(ValidationIssue(
+                    code="MISSING_ASSERTION_LOCATOR",
+                    field=f"assertions[{idx}].target",
+                    message=f"Assertion {idx + 1} ({atype}) requires a target locator.",
+                ))
+                missing_fields.append(f"assertions[{idx}].target")
+            elif atype == AssertionType.ELEMENT_COUNT.value and not (ast.target.primary and ast.target.primary.strip()):
+                errors.append(ValidationIssue(
+                    code="MISSING_ASSERTION_LOCATOR",
+                    field=f"assertions[{idx}].target.primary",
+                    message=f"Assertion {idx + 1} (element_count) requires a primary CSS/Playwright selector to count.",
+                ))
+                missing_fields.append(f"assertions[{idx}].target.primary")
+
+        if atype in _ASSERTIONS_NO_VALUE and val_str.strip():
+            errors.append(ValidationIssue(
+                code="UNEXPECTED_ASSERTION_VALUE",
+                field=f"assertions[{idx}].value",
+                message=f"Assertion {idx + 1} ({atype}) reads no value and must not carry {val_str.strip()!r}.",
+            ))
+
+        if atype in _ASSERTIONS_REQUIRING_VALUE and not val_str.strip():
+            errors.append(ValidationIssue(
+                code="MISSING_ASSERTION_VALUE",
+                field=f"assertions[{idx}].value",
+                message=f"Assertion {idx + 1} ({atype}) requires a non-empty value.",
+            ))
+            missing_fields.append(f"assertions[{idx}].value")
+        elif atype == AssertionType.ELEMENT_COUNT.value and not _INTEGER_RE.fullmatch(val_str.strip()):
+            errors.append(ValidationIssue(
+                code="INVALID_ASSERTION_VALUE",
+                field=f"assertions[{idx}].value",
+                message=f"Assertion {idx + 1} (element_count) requires a non-negative whole number, got {val_str.strip()!r}.",
+            ))
+        elif atype == AssertionType.URL_MATCHES.value:
+            try:
+                re.compile(val_str)
+            except re.error as exc:
+                errors.append(ValidationIssue(
+                    code="INVALID_ASSERTION_VALUE",
+                    field=f"assertions[{idx}].value",
+                    message=f"Assertion {idx + 1} (url_matches) carries an invalid regular expression: {exc}.",
+                ))
+        elif atype == AssertionType.ATTRIBUTE_EQUALS.value:
+            has_attr = bool(ast.attribute and ast.attribute.strip())
+            has_kv = "=" in val_str and bool(val_str.split("=", 1)[0].strip())
+            if not has_attr and not has_kv:
+                errors.append(ValidationIssue(
+                    code="MISSING_ATTRIBUTE",
+                    field=f"assertions[{idx}].attribute",
+                    message=(
+                        f"Assertion {idx + 1} (attribute_equals) requires a non-empty attribute "
+                        "name (or value formatted as 'name=value')."
+                    ),
+                ))
+                missing_fields.append(f"assertions[{idx}].attribute")
 
     if spec.auth.required and spec.auth.mode == "none":
+        profile_note = f" (required profile: {spec.auth.profile!r})" if spec.auth.profile else ""
         errors.append(ValidationIssue(
             code="MISSING_AUTH_CONFIG",
             field="auth",
-            message="Test requires authentication but auth.mode is 'none'.",
+            message=f"Test requires authentication{profile_note} but auth.mode is 'none'.",
         ))
         missing_fields.append("auth")
 

@@ -248,6 +248,7 @@ def discover_website(
 
                 started = time.perf_counter()
                 status_code: Optional[int] = None
+                resp_headers: Dict[str, str] = {}
                 content_type = "text/html"
                 final_url = current_url
                 page_error = ""
@@ -255,7 +256,8 @@ def discover_website(
                     resp = page.goto(current_url, wait_until="domcontentloaded", timeout=25000)
                     if resp is not None:
                         status_code = resp.status
-                        content_type = (resp.headers.get("content-type") or "text/html").split(";")[0].strip()
+                        resp_headers = {str(k).lower(): str(v) for k, v in (resp.headers or {}).items()}
+                        content_type = (resp_headers.get("content-type") or "text/html").split(";")[0].strip()
                         req_cursor = resp.request
                         chain: List[str] = []
                         while req_cursor is not None:
@@ -370,13 +372,32 @@ def discover_website(
                     canonical_abs = normalize_url(urljoin(final_url, str(dom_data["canonical"])))
 
                 path_str = urlparse(current_url).path or "/"
+                page_title = str(dom_data.get("title") or current_url)
+                title_lower = page_title.lower()
+                is_challenge_block = (
+                    status_code in (403, 503)
+                    and (
+                        resp_headers.get("cf-mitigated", "").lower() == "challenge"
+                        or any(
+                            marker in title_lower
+                            for marker in (
+                                "just a moment",
+                                "attention required",
+                                "verify you are human",
+                                "checking your browser",
+                                "security check",
+                                "access denied",
+                            )
+                        )
+                    )
+                )
                 pages_by_url[current_url] = {
                     "url": current_url,
                     "final_url": final_url,
                     "canonical_url": canonical_abs,
                     "path": path_str,
                     "status_code": status_code,
-                    "title": str(dom_data.get("title") or current_url),
+                    "title": page_title,
                     "content_type": content_type,
                     "load_time_ms": load_ms,
                     "discovery_source": src,
@@ -391,9 +412,17 @@ def discover_website(
                         "console_errors": console_errs,
                         "failed_requests": failed_reqs,
                         "text_length": dom_data.get("text_length", 0),
-                        "error": page_error or None,
+                        "error": page_error or ("Bot verification / anti-bot challenge returned" if is_challenge_block else None),
+                        "challenge_blocked": is_challenge_block,
                     },
                 }
+
+                # Stop crawling additional sitemap/queued pages if the entry page itself is blocked by a bot challenge.
+                if src == "entry" and is_challenge_block:
+                    discovery_errors.append(
+                        f"Discovery stopped after entry page returned HTTP {status_code} ({page_title})."
+                    )
+                    break
 
             context.close()
             browser.close()
@@ -450,8 +479,17 @@ def discover_website(
             "assertions": [{"type": "status_code", "value": 200}],
         })
 
+    entry_blocked = any(
+        pg.get("discovery_source") == "entry" and (pg.get("metadata") or {}).get("challenge_blocked")
+        for pg in discovered_list
+    )
+    overall_status = (
+        "blocked"
+        if entry_blocked
+        else ("error" if (not discovered_list and discovery_errors) else "success")
+    )
     return {
-        "status": "error" if (not discovered_list and discovery_errors) else "success",
+        "status": overall_status,
         "start_url": norm_start,
         "origin": origin,
         "pages_crawled_count": len(discovered_list),

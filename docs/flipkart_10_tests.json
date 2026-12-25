@@ -1,0 +1,258 @@
+[
+  {
+    "test_id": "FK01",
+    "name": "Flipkart homepage loads with search bar",
+    "url": "https://www.flipkart.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      },
+      {
+        "type": "title_contains",
+        "value": "Flipkart"
+      }
+    ]
+  },
+  {
+    "test_id": "FK02",
+    "name": "Flipkart search results for laptop",
+    "url": "https://www.flipkart.com/search?q=laptop",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=laptop"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      },
+      {
+        "type": "title_contains",
+        "value": "Laptop"
+      }
+    ]
+  },
+  {
+    "test_id": "FK03",
+    "name": "Flipkart search results for mobile",
+    "url": "https://www.flipkart.com/search?q=mobile",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=mobile"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      },
+      {
+        "type": "title_contains",
+        "value": "Mobile"
+      }
+    ]
+  },
+  {
+    "test_id": "FK04",
+    "name": "Flipkart search results for headphones",
+    "url": "https://www.flipkart.com/search?q=headphones",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=headphones"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      },
+      {
+        "type": "title_contains",
+        "value": "Headphones"
+      }
+    ]
+  },
+  {
+    "test_id": "FK05",
+    "name": "Flipkart search results for smartwatch",
+    "url": "https://www.flipkart.com/search?q=smartwatch",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=smartwatch"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  },
+  {
+    "test_id": "FK06",
+    "name": "Flipkart search results for shoes",
+    "url": "https://www.flipkart.com/search?q=shoes",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=shoes"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  },
+  {
+    "test_id": "FK07",
+    "name": "Flipkart Cart page loads",
+    "url": "https://www.flipkart.com/viewcart",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/viewcart"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  },
+  {
+    "test_id": "FK08",
+    "name": "Flipkart Help Centre loads",
+    "url": "https://www.flipkart.com/helpcentre",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/helpcentre"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  },
+  {
+    "test_id": "FK09",
+    "name": "Flipkart search results for tv",
+    "url": "https://www.flipkart.com/search?q=tv",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=tv"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  },
+  {
+    "test_id": "FK10",
+    "name": "Flipkart search results for backpack",
+    "url": "https://www.flipkart.com/search?q=backpack",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.flipkart.com/search?q=backpack"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='q']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='q']"
+      }
+    ]
+  }
+]

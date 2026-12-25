@@ -21,6 +21,10 @@ _AUTH_PATH_RE = re.compile(
     r"verify|verification|challenge|checkpoint|confirm-email|password)(?:/|$|\?)",
     re.I,
 )
+_CHALLENGE_URL_QUERY_RE = re.compile(
+    r"(?:__cf_chl_rt_tk|__cf_chl_f_tk|__cf_chl_tk|__cf_chl_managed_tk)=",
+    re.I,
+)
 _ERROR_TEXT_RE = re.compile(
     r"\b(?:invalid\s+(?:otp|code|pin|password|credentials|token)|"
     r"incorrect\s+(?:otp|code|pin|password)|wrong\s+(?:otp|code|password)|"
@@ -33,12 +37,13 @@ _ERROR_TEXT_RE = re.compile(
 @dataclass
 class AuthChallengeState:
     is_challenge: bool
-    challenge_kind: str  # none | password_login | otp_mfa | email_verification | auth_gate
+    challenge_kind: str  # none | password_login | otp_mfa | email_verification | email_login | captcha | auth_gate
     url: str
     path: str
     has_password_input: bool = False
     has_otp_input: bool = False
     has_email_verify_cue: bool = False
+    has_captcha: bool = False
     error_message: str = ""
     signals: List[str] = field(default_factory=list)
     cookie_names: List[str] = field(default_factory=list)
@@ -84,6 +89,7 @@ def inspect_auth_challenge(
             const inputs = Array.from(document.querySelectorAll('input')).filter(isVisible);
             let passwordInputs = 0;
             let otpInputs = 0;
+            let emailOrPhoneInputs = 0;
             for (const inp of inputs) {
                 const t = (inp.type || 'text').toLowerCase();
                 const ac = (inp.getAttribute('autocomplete') || '').toLowerCase();
@@ -99,25 +105,45 @@ def inspect_auth_challenge(
                     (inp.maxLength === 1 && inputs.length >= 4)
                 ) {
                     otpInputs += 1;
+                } else if (
+                    t === 'email' || t === 'tel' ||
+                    ac === 'email' || ac === 'username' || ac === 'tel' ||
+                    /\\b(email|e-mail|mobile|phone|username|user[_\\s-]*id|login[_\\s-]*id)\\b/i.test(meta)
+                ) {
+                    emailOrPhoneInputs += 1;
                 }
             }
+            const captchaNodes = Array.from(document.querySelectorAll(
+                'iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], .g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]'
+            )).filter(isVisible);
+            const hasChallengeScript = Boolean(document.querySelector(
+                'script[src*="cdn-cgi/challenge-platform"], iframe[src*="challenges.cloudflare.com"]'
+            ));
+            const hasAppLandmark = Boolean(document.querySelector('main, [role="main"], nav, header'));
             const forms = Array.from(document.querySelectorAll('form')).filter(isVisible).length;
             const alertNodes = Array.from(document.querySelectorAll('[role="alert"], .error, .alert-danger, .invalid-feedback, [aria-invalid="true"], [data-error]')).filter(isVisible);
             const alertTexts = alertNodes.map(n => (n.innerText || n.textContent || '').trim()).filter(Boolean);
             const bodyText = (document.body ? (document.body.innerText || '') : '').slice(0, 3000);
             const title = (document.title || '').trim();
             const hasVerifyBtn = Array.from(document.querySelectorAll('button, input[type="submit"], a')).filter(isVisible)
-                .some(el => /\\b(verify|resend|confirm\\s+email|send\\s+code|submit\\s+otp|sign\\s+in|log\\s+in|continue)\\b/i.test((el.innerText || el.value || '').trim()));
+                .some(el => /\\b(verify|resend|confirm\\s+email|send\\s+code|submit\\s+otp|request\\s+otp|send\\s+otp|sign\\s+in|log\\s+in|continue|next)\\b/i.test((el.innerText || el.value || '').trim()));
+            const hasOtpRequestBtn = Array.from(document.querySelectorAll('button, input[type="submit"]')).filter(isVisible)
+                .some(el => /\\b(request\\s+otp|send\\s+otp|get\\s+otp|send\\s+verification\\s+code)\\b/i.test((el.innerText || el.value || '').trim()));
             const hasProtectedNav = Array.from(document.querySelectorAll('a, button')).filter(isVisible)
                 .some(el => /\\b(logout|log\\s+out|sign\\s+out|account|profile|dashboard|settings)\\b/i.test((el.innerText || el.getAttribute('aria-label') || '').trim()));
             return {
                 passwordInputs,
                 otpInputs,
+                emailOrPhoneInputs,
+                captchaWidgets: captchaNodes.length,
+                hasChallengeScript,
+                hasAppLandmark,
                 forms,
                 alertTexts,
                 bodyText,
                 title,
                 hasVerifyBtn,
+                hasOtpRequestBtn,
                 hasProtectedNav,
             };
         }""")
@@ -133,19 +159,46 @@ def inspect_auth_challenge(
 
     pw_count = int(dom.get("passwordInputs", 0))
     otp_count = int(dom.get("otpInputs", 0))
+    email_phone_count = int(dom.get("emailOrPhoneInputs", 0))
+    captcha_widgets = int(dom.get("captchaWidgets", 0))
+    has_challenge_script = bool(dom.get("hasChallengeScript"))
+    has_app_landmark = bool(dom.get("hasAppLandmark"))
     forms = int(dom.get("forms", 0))
     alert_texts = [str(t) for t in (dom.get("alertTexts") or []) if t]
     body_text = str(dom.get("bodyText") or "")
     title = str(dom.get("title") or "")
     has_verify_btn = bool(dom.get("hasVerifyBtn"))
+    has_otp_request_btn = bool(dom.get("hasOtpRequestBtn"))
 
     signals: List[str] = []
     if pw_count > 0:
         signals.append("visible_password_input")
     if otp_count > 0:
         signals.append("visible_otp_mfa_input")
+    if captcha_widgets > 0:
+        signals.append("visible_captcha_widget")
     if _AUTH_PATH_RE.search(path):
         signals.append("auth_url_path")
+
+    captcha_url_cue = bool(_CHALLENGE_URL_QUERY_RE.search(current_url))
+    if captcha_url_cue:
+        signals.append("captcha_challenge_url_param")
+    if has_challenge_script and not has_app_landmark:
+        signals.append("captcha_challenge_script_active")
+
+    captcha_text_cue = bool(
+        re.search(
+            r"\b(?:verify\s+you\s+are\s+human|verifying\s+you\s+are\s+human|"
+            r"i['’]?m\s+not\s+a\s+robot|"
+            r"checking\s+your\s+browser|just\s+a\s+moment\.{0,3}|"
+            r"complete\s+the\s+(?:captcha|security\s+check)|"
+            r"enable\s+javascript\s+and\s+cookies\s+to\s+continue)\b",
+            f"{title}\n{body_text}",
+            re.I,
+        )
+    )
+    if captcha_text_cue:
+        signals.append("captcha_interstitial_text")
 
     email_cue = bool(
         re.search(
@@ -160,12 +213,15 @@ def inspect_auth_challenge(
         signals.append("verification_prompt_detected")
 
     http_401_403 = False
+    http_doc_401_403 = False
     for ev in (recent_http_statuses or []):
         st = int(ev.get("status") or 0)
         if st in (401, 403):
             http_401_403 = True
             signals.append(f"http_{st}_challenge")
-            break
+            if ev.get("resource_type") == "document":
+                http_doc_401_403 = True
+                break
 
     err_msg = ""
     for candidate in [*alert_texts, body_text]:
@@ -175,16 +231,37 @@ def inspect_auth_challenge(
             break
 
     # Determine challenge kind using combined DOM + URL + network evidence
-    if otp_count > 0 or (email_cue and re.search(r"\b(?:otp|passcode|2fa|mfa|verification code)\b", body_text, re.I)):
+    if (
+        captcha_widgets > 0
+        or (captcha_url_cue and (not has_app_landmark or len(body_text.strip()) < 200))
+        or (has_challenge_script and not has_app_landmark)
+        or (
+            captcha_text_cue
+            and (forms > 0 or "just a moment" in title.lower() or not has_app_landmark)
+        )
+    ):
+        kind = "captcha"
+        is_challenge = True
+    elif otp_count > 0 or (email_cue and re.search(r"\b(?:otp|passcode|2fa|mfa|verification code)\b", body_text, re.I)):
         kind = "otp_mfa"
         is_challenge = True
     elif pw_count > 0:
         kind = "password_login"
         is_challenge = True
+    elif email_phone_count > 0 and (
+        (_AUTH_PATH_RE.search(path) and (forms > 0 or has_verify_btn))
+        or has_otp_request_btn
+    ):
+        kind = "email_login"
+        is_challenge = True
+        signals.append("visible_email_or_phone_login_input")
     elif email_cue and (forms > 0 or has_verify_btn or _AUTH_PATH_RE.search(path)):
         kind = "email_verification"
         is_challenge = True
-    elif http_401_403 and (forms > 0 or _AUTH_PATH_RE.search(path)):
+    elif (
+        (http_doc_401_403 and (forms > 0 or not has_app_landmark))
+        or (http_401_403 and _AUTH_PATH_RE.search(path))
+    ):
         kind = "auth_gate"
         is_challenge = True
     else:
@@ -199,6 +276,7 @@ def inspect_auth_challenge(
         has_password_input=pw_count > 0,
         has_otp_input=otp_count > 0,
         has_email_verify_cue=email_cue,
+        has_captcha=captcha_widgets > 0 or captcha_text_cue or captcha_url_cue or (has_challenge_script and not has_app_landmark),
         error_message=err_msg,
         signals=signals,
         cookie_names=cookie_names,
@@ -257,6 +335,33 @@ def check_verification_succeeded(
         if method == "POST" and 200 <= st < 400:
             break
 
+    if initial_state.challenge_kind == "captcha":
+        try:
+            captcha_still_pending = page.evaluate("""() => {
+                const tokenInputs = Array.from(document.querySelectorAll(
+                    'input[name="cf-turnstile-response"], input[name="g-recaptcha-response"], textarea[name="g-recaptcha-response"], input[name="h-captcha-response"], textarea[name="h-captcha-response"]'
+                ));
+                const hasEmptyToken = tokenInputs.some(el => !String(el.value || '').trim());
+                const hasChallengeScript = Boolean(document.querySelector(
+                    'script[src*="cdn-cgi/challenge-platform"], iframe[src*="challenges.cloudflare.com"]'
+                ));
+                const bodyLen = document.body ? (document.body.innerText || '').trim().length : 0;
+                const hasAppLandmark = Boolean(document.querySelector('main, [role="main"], nav, header'));
+                if (hasEmptyToken) return true;
+                if (hasChallengeScript && !(bodyLen > 10 && hasAppLandmark)) return true;
+                return false;
+            }""")
+            if captcha_still_pending:
+                return VerificationCheckResult(
+                    verified=False,
+                    still_challenged=True,
+                    challenge_state=curr,
+                    signals=["captcha_token_pending"],
+                )
+        except Exception:
+            pass
+
+    # Require challenge cleared PLUS at least one concrete positive confirmation signal
     positive_signals: List[str] = ["challenge_form_cleared"]
 
     if curr.path != initial_state.path or curr.url != initial_state.url:
@@ -265,7 +370,8 @@ def check_verification_succeeded(
 
     new_cookies = set(curr.cookie_names) - set(initial_state.cookie_names)
     if new_cookies or len(curr.cookie_names) > len(initial_state.cookie_names):
-        positive_signals.append("session_cookie_established")
+        if initial_state.challenge_kind != "captcha":
+            positive_signals.append("session_cookie_established")
 
     for ev in (recent_http_statuses or []):
         if str(ev.get("method") or "").upper() == "POST" and 200 <= int(ev.get("status") or 0) < 400:

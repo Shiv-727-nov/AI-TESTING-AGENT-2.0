@@ -35,7 +35,7 @@
    ================================================================ */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Check, PenTool, Search } from 'lucide-react';
 
 import {
@@ -47,7 +47,12 @@ import {
   getTestSuiteVersions,
   saveTestSuiteEdit,
 } from '../../../../api/services/testService';
-import { getApprovedFlow } from '../../../../api/services/flowService';
+import {
+  generateFromFeedbackLoop,
+  listFeedbackLoops,
+  type FeedbackItemDetail,
+} from '../../../../api/services/feedbackLoopService';
+import { getApprovedFlow, getFlowVersions } from '../../../../api/services/flowService';
 import type {
   ApprovedTestSuiteDetail,
   GenerateTestsResponse,
@@ -105,9 +110,13 @@ interface DevDraft {
 export default function TestReviewPage() {
   const router = useRouter();
   const params = useParams<{ projectId: string }>();
+  const searchParams = useSearchParams();
   const projectId = params?.projectId;
+  const requestedFeedbackId = searchParams?.get('feedback') || '';
 
-  const [activeTab, setActiveTab] = useState<'qa' | 'dev'>('qa');
+  const [activeTab, setActiveTab] = useState<'qa' | 'dev' | 'feedback'>(
+    requestedFeedbackId ? 'feedback' : 'qa',
+  );
 
   // The suite itself is kept whole, so an edit is a patch onto the
   // artifact the backend returned and an approval names the exact version.
@@ -142,6 +151,8 @@ export default function TestReviewPage() {
   /** Screens a generation request should cover; empty means the whole flow. */
   const [screenSubset, setScreenSubset] = useState<string[]>([]);
   const [showPlan, setShowPlan] = useState(false);
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackItemDetail[]>([]);
+  const [selectedFeedbackId, setSelectedFeedbackId] = useState<string>('');
 
   const submitting = useRef(false);
 
@@ -159,11 +170,15 @@ export default function TestReviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [version, approvedSuite, history, flow] = await Promise.all([
-        getCurrentTestSuite(projectId),
-        getApprovedTestSuite(projectId).catch(() => null),
+      // Read 200-returning version lists first so an empty project never emits 404s.
+      const [history, flowVersions] = await Promise.all([
         getTestSuiteVersions(projectId).catch(() => [] as TestSuiteVersionSummary[]),
-        getApprovedFlow(projectId).catch(() => null),
+        getFlowVersions(projectId).catch(() => []),
+      ]);
+      const [version, approvedSuite, flow] = await Promise.all([
+        history.length > 0 ? getCurrentTestSuite(projectId) : Promise.resolve(null),
+        history.length > 0 ? getApprovedTestSuite(projectId).catch(() => null) : Promise.resolve(null),
+        flowVersions.length > 0 ? getApprovedFlow(projectId).catch(() => null) : Promise.resolve(null),
       ]);
       setSuiteVersion(version);
       setApproved(approvedSuite);
@@ -171,15 +186,33 @@ export default function TestReviewPage() {
       setFlowApproved(flow !== null);
 
       // Advisory and free; its failure must not take the screen down.
-      getTestGenPreflight(projectId)
-        .then((plan) => {
-          setPreflight(plan);
-          setPreflightError(null);
+      listFeedbackLoops(projectId)
+        .then((items) => {
+          setFeedbackItems(items);
+          setSelectedFeedbackId((prev) => {
+            if (requestedFeedbackId && items.some((i) => i.feedback_id === requestedFeedbackId)) {
+              return requestedFeedbackId;
+            }
+            if (prev && items.some((i) => i.feedback_id === prev)) return prev;
+            return items[0]?.feedback_id || '';
+          });
         })
-        .catch((err) => {
-          setPreflight(null);
-          setPreflightError(err);
-        });
+        .catch(() => setFeedbackItems([]));
+
+      if (flow !== null) {
+        getTestGenPreflight(projectId)
+          .then((plan) => {
+            setPreflight(plan);
+            setPreflightError(null);
+          })
+          .catch((err) => {
+            setPreflight(null);
+            setPreflightError(err);
+          });
+      } else {
+        setPreflight(null);
+        setPreflightError(null);
+      }
 
       if (version) {
         const cited = [
@@ -202,7 +235,7 @@ export default function TestReviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, requestedFeedbackId]);
 
   useEffect(() => {
     load();
@@ -340,6 +373,77 @@ export default function TestReviewPage() {
       setBusy('idle');
       submitting.current = false;
     }
+  };
+
+  const activeFeedback = useMemo(
+    () => feedbackItems.find((item) => item.feedback_id === selectedFeedbackId) || null,
+    [feedbackItems, selectedFeedbackId],
+  );
+
+  const handleGenerateFromFeedback = async () => {
+    if (!projectId || !activeFeedback || submitting.current) return;
+    submitting.current = true;
+    setBusy('generating');
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await runPaid('test_generation', projectId, () =>
+        generateFromFeedbackLoop(
+          projectId,
+          activeFeedback.feedback_id,
+          screenSubset.length > 0 ? screenSubset : undefined,
+        ),
+      );
+      setLastRun(response.generation ?? null);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          `feedback_lineage_${projectId}`,
+          JSON.stringify({
+            parentRunId: activeFeedback.source_run_id,
+            baselineRunId: activeFeedback.baseline_run_id || activeFeedback.source_run_id,
+            iterationNo: activeFeedback.next_iteration_no,
+            selectionMode: activeFeedback.selection_mode,
+          }),
+        );
+      }
+      const nextVerNo =
+        response.test_suite_version?.version_no ??
+        response.generation?.test_suite_version.version_no;
+      const modeNote =
+        response.mode === 'direct_feedback_no_flow' ? ' (direct Phase 2 feedback)' : '';
+      const imgNote =
+        typeof response.attached_images_count === 'number' && response.attached_images_count > 0
+          ? `, ${response.attached_images_count} screenshot(s) attached`
+          : '';
+      setNotice(
+        `Generated iteration ${activeFeedback.next_iteration_no} suite${nextVerNo ? ` (v${nextVerNo})` : ''} from run ${activeFeedback.source_run_id} (${activeFeedback.selection_mode}${imgNote})${modeNote}.`,
+      );
+      await load();
+      setShowPlan(false);
+      setActiveTab('qa');
+    } catch (err) {
+      setError(err);
+      if (!(err instanceof AlreadyRunningError)) setLastRun(null);
+    } finally {
+      setBusy('idle');
+      submitting.current = false;
+    }
+  };
+
+  const handleRerunWithFeedbackLineage = () => {
+    if (!projectId || !activeFeedback) return;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(
+        `feedback_lineage_${projectId}`,
+        JSON.stringify({
+          parentRunId: activeFeedback.source_run_id,
+          baselineRunId: activeFeedback.baseline_run_id || activeFeedback.source_run_id,
+          iterationNo: activeFeedback.next_iteration_no,
+          selectionMode: activeFeedback.selection_mode,
+        }),
+      );
+    }
+    router.push(`/projects/${projectId}/execution-setup`);
   };
 
   // --- editing ----------------------------------------------------------------
@@ -510,11 +614,21 @@ export default function TestReviewPage() {
           onClick={() => { setActiveTab('dev'); closeEdit(); setSearchQuery(''); }}
           className={`flex-1 flex items-center justify-center font-bold text-sm ${
             activeTab === 'dev'
-              ? 'bg-white text-gray-900 border-l border-gray-200'
-              : 'bg-[#1a1b26] text-white hover:bg-[#242636]'
+              ? 'bg-white text-gray-900 border-x border-gray-200'
+              : 'bg-[#1a1b26] text-white hover:bg-[#242636] border-l border-white/10'
           }`}
         >
           Developer — Unit tests ({devCases.length})
+        </button>
+        <button
+          onClick={() => { setActiveTab('feedback'); closeEdit(); setSearchQuery(''); }}
+          className={`flex-1 flex items-center justify-center font-bold text-sm ${
+            activeTab === 'feedback'
+              ? 'bg-white text-indigo-900 border-l border-gray-200'
+              : 'bg-[#1a1b26] text-white hover:bg-[#242636] border-l border-white/10'
+          }`}
+        >
+          Feedback Loop — Phase 2 ({feedbackItems.length})
         </button>
       </div>
 
@@ -522,6 +636,7 @@ export default function TestReviewPage() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* Left Sidebar Filters */}
+        {activeTab !== 'feedback' && (
         <div className="w-64 flex-shrink-0 bg-gray-50 border-r border-gray-200 overflow-y-auto p-6 space-y-8">
 
           {Object.keys(typeCounts).length > 0 && (
@@ -595,6 +710,7 @@ export default function TestReviewPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* Right Content Area */}
         <div className="flex-1 flex flex-col bg-white overflow-hidden">
@@ -605,7 +721,9 @@ export default function TestReviewPage() {
               <h1 className="text-2xl font-bold text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis mr-4">
                 {activeTab === 'qa'
                   ? `QA test cases — ${qaCases.length}`
-                  : `Unit tests — ${devCases.length}`}
+                  : activeTab === 'dev'
+                    ? `Unit tests — ${devCases.length}`
+                    : `Feedback Loop (Phase 2) — ${feedbackItems.length}`}
               </h1>
               <div className="flex space-x-3 shrink-0">
                 <div className="relative w-64">
@@ -639,8 +757,184 @@ export default function TestReviewPage() {
               </div>
             )}
 
-            {/* --- The plan: free preflight, before anything is spent --- */}
-            {!loading && (
+            {/* --- Dedicated Phase 2 Feedback Loop Tab Content --- */}
+            {!loading && activeTab === 'feedback' && feedbackItems.length === 0 && (
+              <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-6 text-sm text-gray-700 space-y-2">
+                <div className="font-bold text-gray-900">No Phase 2 feedback bundles uploaded yet</div>
+                <p className="text-xs text-gray-600">
+                  Run tests in Execution, open <strong>Developer Report</strong>, choose{' '}
+                  <strong>Failed</strong>, <strong>Passed</strong>, or <strong>Both</strong>, and click{' '}
+                  <strong>Send to Phase 1 Test Generation</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/projects/${projectId}/report`)}
+                  className="mt-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Open Developer Report
+                </button>
+              </div>
+            )}
+
+            {/* --- Uploaded Execution Feedback Loop Context --- */}
+            {!loading && activeTab === 'feedback' && feedbackItems.length > 0 && activeFeedback && (
+              <div className="mb-6 rounded-lg border border-indigo-200 bg-indigo-50/60 p-5 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-indigo-950">
+                      Execution Feedback Loop Context
+                    </h2>
+                    <p className="text-xs text-indigo-900/80 mt-0.5">
+                      Uploaded from run <code className="font-mono">{activeFeedback.source_run_id}</code> ·
+                      selection <strong>{activeFeedback.selection_mode}</strong> · iteration{' '}
+                      {activeFeedback.iteration_no} → {activeFeedback.next_iteration_no} · status{' '}
+                      <strong>{activeFeedback.status}</strong>
+                    </p>
+                  </div>
+                  {feedbackItems.length > 1 && (
+                    <select
+                      aria-label="Select uploaded feedback run"
+                      value={selectedFeedbackId}
+                      onChange={(e) => setSelectedFeedbackId(e.target.value)}
+                      className="rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-mono text-indigo-900"
+                    >
+                      {feedbackItems.map((item) => (
+                        <option key={item.feedback_id} value={item.feedback_id}>
+                          {item.source_run_id} ({item.selection_mode}, iter {item.iteration_no})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-900">
+                    PW selected: {String(activeFeedback.counts.playwright_selected ?? 0)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-900">
+                    API selected: {String(activeFeedback.counts.api_selected ?? 0)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-900">
+                    k6: {String(activeFeedback.counts.k6_status ?? 'not_run')}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-900">
+                    Security findings: {String(activeFeedback.counts.security_findings_count ?? 0)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-900">
+                    Screenshots: {String(activeFeedback.counts.screenshot_count ?? 0)}
+                  </span>
+                </div>
+
+                {Array.isArray(activeFeedback.bundle.screenshots) &&
+                  activeFeedback.bundle.screenshots.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {activeFeedback.bundle.screenshots.map((shot, idx) => (
+                        <a
+                          key={idx}
+                          href={shot.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block w-20 h-12 rounded border border-indigo-200 overflow-hidden bg-white hover:border-indigo-500"
+                          title={`${shot.test_id}${shot.label ? ` — ${shot.label}` : ''}`}
+                        >
+                          <img
+                            src={shot.url}
+                            alt={`Feedback evidence ${shot.test_id}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                {Array.isArray(activeFeedback.bundle.playwright_cases) &&
+                  activeFeedback.bundle.playwright_cases.length > 0 && (
+                    <details className="rounded-md border border-indigo-200 bg-white/80 p-3">
+                      <summary className="cursor-pointer text-xs font-semibold text-indigo-950">
+                        Included existing test cases &amp; failure details ({activeFeedback.bundle.playwright_cases.length})
+                      </summary>
+                      <ul className="mt-2 space-y-2 max-h-60 overflow-y-auto pr-1 text-[11px]">
+                        {activeFeedback.bundle.playwright_cases.map((tc, idx) => {
+                          const rec = tc as Record<string, unknown>;
+                          const tid = String(rec.test_id ?? `#${idx + 1}`);
+                          const name = String(rec.name ?? tid);
+                          const st = String(rec.status ?? 'unknown');
+                          const err = rec.error ? String(rec.error) : '';
+                          const orig = rec.original_case as Record<string, unknown> | undefined;
+                          const origSteps = Array.isArray(orig?.steps) ? orig.steps.length : 0;
+                          return (
+                            <li
+                              key={`${tid}-${idx}`}
+                              className="rounded border border-indigo-100 bg-indigo-50/30 px-2.5 py-1.5"
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono font-semibold text-indigo-950">{tid}</span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
+                                    st === 'passed'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-red-100 text-red-800'
+                                  }`}
+                                >
+                                  {st}
+                                </span>
+                                <span className="text-gray-800">{name}</span>
+                                {origSteps > 0 && (
+                                  <span className="text-gray-500 font-mono">({origSteps} original step(s))</span>
+                                )}
+                              </div>
+                              {err && (
+                                <p className="mt-1 text-red-700 font-mono break-words">{err}</p>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  )}
+
+                {activeFeedback.notes && (
+                  <p className="text-xs text-indigo-900 italic">Notes: {activeFeedback.notes}</p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={busy !== 'idle'}
+                    onClick={handleGenerateFromFeedback}
+                    className={`rounded-lg px-4 py-2 text-xs font-semibold ${
+                      busy === 'idle'
+                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white cursor-pointer'
+                        : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                    }`}
+                  >
+                    {busy === 'generating'
+                      ? 'Generating next iteration...'
+                      : `Generate iteration ${activeFeedback.next_iteration_no} tests`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRerunWithFeedbackLineage}
+                    className="rounded-lg border border-indigo-300 bg-white hover:bg-indigo-100/60 px-3.5 py-2 text-xs font-semibold text-indigo-900"
+                  >
+                    Carry lineage to Execution Setup
+                  </button>
+                  {activeFeedback.generated_version_no && (
+                    <span className="text-xs text-emerald-800 font-semibold">
+                      Linked suite: v{activeFeedback.generated_version_no}
+                    </span>
+                  )}
+                </div>
+                {!flowApproved && (
+                  <p className="text-[11px] text-indigo-900/80">
+                    No approved flow is needed for Phase 2 feedback loop — this generates directly from the selected execution test cases ({activeFeedback.selection_mode}), errors, attached screenshots, and any uploaded project documents.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* --- The plan: free preflight, shown for flow-based generation tabs --- */}
+            {!loading && activeTab !== 'feedback' && (
               <div className="mb-8 rounded-lg border border-gray-200 bg-gray-50 p-5">
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div>
@@ -744,7 +1038,7 @@ export default function TestReviewPage() {
                           A whole-flow request is not feasible for this flow.
                         </div>
                         <p className="text-xs text-red-700 mt-1">
-                          It would be refused before any paid call: the case limits
+                          It would be refused before running: the case limits
                           and the response ceiling together allow{' '}
                           {preflight.max_screens_per_request} screen(s) per request,
                           and this flow has {preflight.screen_count}. Pick a subset
@@ -756,8 +1050,8 @@ export default function TestReviewPage() {
                     {subsetTooLarge && (
                       <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
                         {subsetSize} screens selected, but one request can cover at
-                        most {maxScreens}. This would be refused before any paid
-                        call.
+                        most {maxScreens}. This would be refused before
+                        running.
                       </div>
                     )}
 
@@ -1013,6 +1307,7 @@ export default function TestReviewPage() {
             )}
 
             {/* Table */}
+            {activeTab !== 'feedback' && (
             <div className="w-full mb-6 border-t border-gray-200">
               <table className="w-full text-sm text-left">
                 {activeTab === 'qa' ? (
@@ -1197,7 +1492,7 @@ export default function TestReviewPage() {
                                       assertions, risk, test data, tags, source
                                       references — is carried through unchanged, because
                                       the edit path refuses a suite that silently drops
-                                      them. No LLM call, no cost.
+                                      them.
                                     </p>
                                     <div className="border border-gray-200 rounded-lg p-6 bg-white flex flex-col lg:flex-row gap-8 shadow-sm">
                                       <div className="flex-1 space-y-4">
@@ -1473,7 +1768,7 @@ export default function TestReviewPage() {
                                     <p className="text-xs text-gray-500 mb-4 max-w-3xl">
                                       One line per entry. The contract requires at least
                                       one assertion, so an empty list is refused here
-                                      rather than sent and rejected. No LLM call, no cost.
+                                      rather than sent and rejected.
                                     </p>
                                     <div className="border border-gray-200 rounded-lg p-6 bg-white flex flex-col lg:flex-row gap-8 shadow-sm">
                                       <div className="flex-1 space-y-4">
@@ -1567,6 +1862,7 @@ export default function TestReviewPage() {
                 </p>
               )}
             </div>
+            )}
 
             {/* Version history */}
             {versions.length > 0 && (
@@ -1652,16 +1948,16 @@ export default function TestReviewPage() {
               disabled={busy !== 'idle' || planBlocked}
               title={
                 planBlocked
-                  ? 'This plan would be refused before any paid call. Pick a feasible screen subset first.'
-                  : `Runs ${preflight?.planned_calls ?? 1} provider call(s). Worst case ${formatMoney(preflight?.estimated_cost ?? null, currency)}.`
+                  ? 'Pick a feasible screen subset first.'
+                  : `Runs ${preflight?.planned_calls ?? 1} generation call(s). Estimated ${formatMoney(preflight?.estimated_cost ?? null, currency)}.`
               }
               className="px-6 py-2 bg-amber-600 text-white rounded-md text-sm font-medium hover:bg-amber-700 disabled:opacity-50 transition-colors shadow-sm"
             >
               {busy === 'generating'
                 ? 'Generating tests…'
                 : suiteVersion
-                  ? `Regenerate ${subsetSize > 0 ? `${subsetSize} screen(s)` : 'whole flow'} (paid)`
-                  : `Generate tests ${subsetSize > 0 ? `for ${subsetSize} screen(s)` : ''} (paid)`}
+                  ? `Regenerate ${subsetSize > 0 ? `${subsetSize} screen(s)` : 'whole flow'}`
+                  : `Generate tests ${subsetSize > 0 ? `for ${subsetSize} screen(s)` : ''}`}
             </button>
           )}
           {suiteVersion && !approvedThisVersion && (

@@ -1,0 +1,1841 @@
+[
+  {
+    "test_id": "TC01",
+    "id": null,
+    "name": "Harbor Supply heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Harbor Supply"
+      },
+      {
+        "type": "title_contains",
+        "value": "Harbor Supply"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC02",
+    "id": null,
+    "name": "Harbor Supply stays on /",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"home\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"home\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC03",
+    "id": null,
+    "name": "Catalog heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/catalog"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Catalog"
+      },
+      {
+        "type": "title_contains",
+        "value": "Catalog"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC04",
+    "id": null,
+    "name": "Catalog stays on /catalog",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/catalog"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"catalog\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"catalog\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/catalog"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC05",
+    "id": null,
+    "name": "Adjustable Wrench heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/1"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Adjustable Wrench"
+      },
+      {
+        "type": "title_contains",
+        "value": "Adjustable Wrench"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC06",
+    "id": null,
+    "name": "Adjustable Wrench stays on /product/1",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/1"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"product-1\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"product-1\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/product/1"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC07",
+    "id": null,
+    "name": "Impact Drill heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/2"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Impact Drill"
+      },
+      {
+        "type": "title_contains",
+        "value": "Impact Drill"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC08",
+    "id": null,
+    "name": "Impact Drill stays on /product/2",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/2"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"product-2\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"product-2\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/product/2"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC09",
+    "id": null,
+    "name": "Cart heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/cart"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Cart"
+      },
+      {
+        "type": "title_contains",
+        "value": "Cart"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC10",
+    "id": null,
+    "name": "Cart stays on /cart",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/cart"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"cart\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"cart\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/cart"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC11",
+    "id": null,
+    "name": "Checkout heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/checkout"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Checkout"
+      },
+      {
+        "type": "title_contains",
+        "value": "Checkout"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC12",
+    "id": null,
+    "name": "Checkout stays on /checkout",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/checkout"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"checkout\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"checkout\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/checkout"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC13",
+    "id": null,
+    "name": "Sign in heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Sign in"
+      },
+      {
+        "type": "title_contains",
+        "value": "Sign in"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC14",
+    "id": null,
+    "name": "Sign in stays on /login",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/login"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"login\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"login\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/login"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC15",
+    "id": null,
+    "name": "Account heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/account"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Account"
+      },
+      {
+        "type": "title_contains",
+        "value": "Account"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC16",
+    "id": null,
+    "name": "Account stays on /account",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/account"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"account\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"account\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/account"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC17",
+    "id": null,
+    "name": "Search heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/search"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Search"
+      },
+      {
+        "type": "title_contains",
+        "value": "Search"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC18",
+    "id": null,
+    "name": "Search stays on /search",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/search"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"search\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"search\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/search"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC19",
+    "id": null,
+    "name": "Orders heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/orders"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Orders"
+      },
+      {
+        "type": "title_contains",
+        "value": "Orders"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC20",
+    "id": null,
+    "name": "Orders stays on /orders",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/orders"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"orders\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"orders\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/orders"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC21",
+    "id": null,
+    "name": "Help center heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/help"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Help center"
+      },
+      {
+        "type": "title_contains",
+        "value": "Help center"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC22",
+    "id": null,
+    "name": "Help center stays on /help",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/help"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"help\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"help\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/help"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC23",
+    "id": null,
+    "name": "Contact heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/contact"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Contact"
+      },
+      {
+        "type": "title_contains",
+        "value": "Contact"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC24",
+    "id": null,
+    "name": "Contact stays on /contact",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/contact"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"contact\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"contact\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/contact"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC25",
+    "id": null,
+    "name": "Shipping heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/shipping"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Shipping"
+      },
+      {
+        "type": "title_contains",
+        "value": "Shipping"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC26",
+    "id": null,
+    "name": "Shipping stays on /shipping",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/shipping"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"shipping\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"shipping\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/shipping"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC27",
+    "id": null,
+    "name": "Returns heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/returns"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Returns"
+      },
+      {
+        "type": "title_contains",
+        "value": "Returns"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC28",
+    "id": null,
+    "name": "Returns stays on /returns",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/returns"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"returns\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"returns\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/returns"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC29",
+    "id": null,
+    "name": "FAQ heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/faq"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "FAQ"
+      },
+      {
+        "type": "title_contains",
+        "value": "FAQ"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC30",
+    "id": null,
+    "name": "FAQ stays on /faq",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/faq"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"faq\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"faq\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/faq"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC31",
+    "id": null,
+    "name": "Privacy heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/privacy"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Privacy"
+      },
+      {
+        "type": "title_contains",
+        "value": "Privacy"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC32",
+    "id": null,
+    "name": "Privacy stays on /privacy",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/privacy"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"privacy\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"privacy\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/privacy"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC33",
+    "id": null,
+    "name": "Terms heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/terms"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Terms"
+      },
+      {
+        "type": "title_contains",
+        "value": "Terms"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC34",
+    "id": null,
+    "name": "Terms stays on /terms",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/terms"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"terms\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"terms\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/terms"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC35",
+    "id": null,
+    "name": "About heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/about"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "About"
+      },
+      {
+        "type": "title_contains",
+        "value": "About"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC36",
+    "id": null,
+    "name": "About stays on /about",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/about"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"about\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"about\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/about"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC37",
+    "id": null,
+    "name": "Deals heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/deals"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Deals"
+      },
+      {
+        "type": "title_contains",
+        "value": "Deals"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC38",
+    "id": null,
+    "name": "Deals stays on /deals",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/deals"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"deals\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"deals\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/deals"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC39",
+    "id": null,
+    "name": "Support heading is on the page",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/support"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "h1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Support"
+      },
+      {
+        "type": "title_contains",
+        "value": "Support"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC40",
+    "id": null,
+    "name": "Support stays on /support",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/support"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "main[data-page=\"support\"]"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "main[data-page=\"support\"]"
+      },
+      {
+        "type": "url_equals",
+        "value": "http://127.0.0.1:8877/support"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC41",
+    "id": null,
+    "name": "Empty sign-in asks for an email",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/login"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#form-error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#form-error",
+        "value": "Email is required"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC42",
+    "id": null,
+    "name": "Wrong password is rejected",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#email",
+          "value": "qa@harbor.test"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "wrong-pass"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#form-error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#form-error",
+        "value": "Those credentials do not match"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC43",
+    "id": null,
+    "name": "Known buyer can sign in",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/login"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#email",
+          "value": "qa@harbor.test"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#password",
+          "value": "harbor-pass"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#login-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#form-ok"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#form-ok",
+        "value": "Signed in as qa@harbor.test"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC44",
+    "id": null,
+    "name": "Search finds the adjustable wrench",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/search"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#search-q",
+          "value": "wrench"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#search-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#search-result"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#search-result",
+        "value": "Adjustable Wrench is in stock"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC45",
+    "id": null,
+    "name": "Blank search asks for a term",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/search"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#search-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#form-error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#form-error",
+        "value": "Enter a search term"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC46",
+    "id": null,
+    "name": "Catalog links to the wrench product",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/catalog"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#product-link"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "url_contains",
+        "value": "/product/1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Adjustable Wrench"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC47",
+    "id": null,
+    "name": "Adding the wrench updates the cart",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/1"
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#add-cart"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#cart-count"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#cart-count",
+        "value": "1"
+      },
+      {
+        "type": "text_contains",
+        "selector": "#cart-label",
+        "value": "Adjustable Wrench"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC48",
+    "id": null,
+    "name": "Checkout without a name is refused",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/checkout"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#ship-email",
+          "value": "qa@harbor.test"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#form-error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#form-error",
+        "value": "Name is required"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC49",
+    "id": null,
+    "name": "A named checkout confirms order HS-1042",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/checkout"
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#ship-name",
+          "value": "Avery Quinn"
+        }
+      },
+      {
+        "action": "fill",
+        "input": {
+          "selector": "#ship-email",
+          "value": "qa@harbor.test"
+        }
+      },
+      {
+        "action": "click",
+        "input": {
+          "selector": "#checkout-submit"
+        }
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#order-id"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "#order-id",
+        "value": "Order HS-1042 confirmed for Avery Quinn"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  },
+  {
+    "test_id": "TC50",
+    "id": null,
+    "name": "Drill product shows its SKU",
+    "title": null,
+    "url": null,
+    "browser": null,
+    "browser_type": null,
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "http://127.0.0.1:8877/product/2"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "#sku"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_equals",
+        "selector": "#sku",
+        "value": "SKU-DRILL-18"
+      }
+    ],
+    "assertions": null,
+    "type": "positive"
+  }
+]

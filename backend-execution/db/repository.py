@@ -25,6 +25,7 @@ from db.models import (
 )
 from db.session import get_db_session
 from storage.evidence_store import StoredArtifact
+from utils.feedback_loop import extract_lineage
 
 logger = get_logger("repository")
 
@@ -572,38 +573,68 @@ def save_discovered_pages(run_id: str, pages: List[Dict[str, Any]]) -> None:
                 )
 
 
-def save_test_results(
-    run_id: str,
-    *,
-    playwright_results: List[Dict[str, Any]],
-    api_results: List[Dict[str, Any]],
-) -> None:
+def upsert_live_playwright_result(run_id: str, item: Dict[str, Any]) -> None:
+    """Persist or update a single Playwright test result in real time as it finishes."""
+    if not isinstance(item, dict):
+        return
+    test_id = str(item.get("test_id") or item.get("id") or "UI")
+    browser = str(item.get("browser") or "chromium")
     with get_db_session() as db:
-        for item in playwright_results:
-            if not isinstance(item, dict):
-                continue
+        existing = (
+            db.query(TestResultRecord)
+            .filter(
+                TestResultRecord.run_id == run_id,
+                TestResultRecord.engine == "playwright",
+                TestResultRecord.test_id == test_id,
+                TestResultRecord.browser_engine == browser,
+            )
+            .first()
+        )
+        ev_refs = {
+            "screenshots": list(item.get("screenshots") or []),
+            "trace_url": item.get("trace_url") or "",
+            "network_logs_url": item.get("network_logs_url") or "",
+            "console_errors_url": item.get("console_errors_url") or "",
+        }
+        if existing is not None:
+            existing.title = str(item.get("name") or "")[:512]
+            existing.page_url = item.get("page_url") or item.get("target_url")
+            existing.status = str(item.get("status") or "failed")
+            existing.failure_classification = str(item.get("failure_classification") or "none")
+            existing.duration_ms = float(item.get("duration_ms") or 0.0)
+            existing.steps_json = list(item.get("steps") or [])
+            existing.error_message = str(item.get("error") or "")
+            existing.evidence_refs_json = ev_refs
+            existing.feedback_json = dict(item.get("feedback") or {})
+        else:
             db.add(
                 TestResultRecord(
                     run_id=run_id,
-                    test_id=str(item.get("test_id") or item.get("id") or "UI"),
+                    test_id=test_id,
                     title=str(item.get("name") or "")[:512],
                     engine="playwright",
-                    browser_engine=item.get("browser") or "chromium",
+                    browser_engine=browser,
                     page_url=item.get("page_url") or item.get("target_url"),
                     status=str(item.get("status") or "failed"),
                     failure_classification=str(item.get("failure_classification") or "none"),
                     duration_ms=float(item.get("duration_ms") or 0.0),
                     steps_json=list(item.get("steps") or []),
                     error_message=str(item.get("error") or ""),
-                    evidence_refs_json={
-                        "screenshots": list(item.get("screenshots") or []),
-                        "trace_url": item.get("trace_url") or "",
-                        "network_logs_url": item.get("network_logs_url") or "",
-                        "console_errors_url": item.get("console_errors_url") or "",
-                    },
+                    evidence_refs_json=ev_refs,
                     feedback_json=dict(item.get("feedback") or {}),
                 )
             )
+
+
+def save_test_results(
+    run_id: str,
+    *,
+    playwright_results: List[Dict[str, Any]],
+    api_results: List[Dict[str, Any]],
+) -> None:
+    for item in playwright_results:
+        upsert_live_playwright_result(run_id, item)
+    with get_db_session() as db:
         for item in api_results:
             if not isinstance(item, dict):
                 continue
@@ -726,6 +757,16 @@ def save_report_record(
             existing.summary_json = summary
 
 
+def get_run_requested_payload(run_id: str) -> Optional[Dict[str, Any]]:
+    """Return the raw requested payload dict for internal feedback packaging."""
+    with get_db_session() as db:
+        run = db.get(ExecutionRunRecord, run_id)
+        if run is None:
+            return None
+        payload = run.requested_payload_json
+        return dict(payload) if isinstance(payload, dict) else {}
+
+
 def get_run_summary(run_id: str) -> Optional[Dict[str, Any]]:
     with get_db_session() as db:
         run = db.get(ExecutionRunRecord, run_id)
@@ -763,6 +804,7 @@ def get_run_summary(run_id: str) -> Optional[Dict[str, Any]]:
             "max_retries": run.max_retries,
             "worker_id": run.worker_id,
             "error_summary": run.error_summary,
+            "lineage": extract_lineage(run.requested_payload_json),
             "created_at": run.created_at.isoformat() if run.created_at else None,
             "started_at": run.started_at.isoformat() if run.started_at else None,
             "finished_at": run.finished_at.isoformat() if run.finished_at else None,
@@ -783,6 +825,21 @@ def get_run_summary(run_id: str) -> Optional[Dict[str, Any]]:
                 for hs in run.hitl_sessions
             ],
             "evidence_count": len(run.evidence_artifacts),
+            "live_playwright_results": [
+                {
+                    "test_id": tr.test_id,
+                    "name": tr.title,
+                    "browser": tr.browser_engine,
+                    "status": tr.status,
+                    "error": tr.error_message or "",
+                    "duration_ms": tr.duration_ms,
+                    "failure_classification": tr.failure_classification,
+                    "steps": tr.steps_json or [],
+                    "screenshots": list((tr.evidence_refs_json or {}).get("screenshots") or []),
+                }
+                for tr in run.test_results
+                if tr.engine == "playwright"
+            ],
             "report": report,
         }
 
@@ -802,6 +859,8 @@ def list_runs(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
                 "status": r.status,
                 "stage": r.stage,
                 "attempt_count": r.attempt_count,
+                "lineage": extract_lineage(r.requested_payload_json),
+                "has_report": r.report is not None,
                 "created_at": r.created_at.isoformat() if r.created_at else None,
                 "finished_at": r.finished_at.isoformat() if r.finished_at else None,
             }

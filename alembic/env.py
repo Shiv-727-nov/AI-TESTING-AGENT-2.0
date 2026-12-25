@@ -19,7 +19,9 @@ from app.db import Base
 config = context.config
 
 # Inject our database URL at runtime so alembic.ini stays free of secrets.
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# Escape `%` so URL-encoded password characters (e.g. `%40`) are not read as
+# configparser interpolation syntax.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # Configure Python logging from alembic.ini (if present).
 if config.config_file_name is not None:

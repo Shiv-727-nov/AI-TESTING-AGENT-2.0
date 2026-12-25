@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from contracts.adapter import adapt_payload
-from contracts.schemas import PerformanceTestSpec, SafetyConstraints, SecurityTestSpec
+from contracts.schemas import AuthConfig, PerformanceTestSpec, SafetyConstraints, SecurityTestSpec
 from core.logging_config import correlation_context, get_logger, metrics
 from core.settings import get_settings
 from db import repository
@@ -73,27 +73,6 @@ def execute_run_pipeline(
             if not repository.update_run_stage(eff_run_id, status="discovering", stage="adapting_payload", lease_seconds=settings.job_lease_seconds):
                 return {"run_id": eff_run_id, "status": "cancelled", "message": "Run cancelled before start."}
 
-        # 1. Adapt Brain / v1 / v2 / legacy payload
-        if payload.get("raw_test_suite") is not None:
-            source_payload: Any = payload["raw_test_suite"]
-        elif payload.get("test_suite") is not None:
-            source_payload = {"test_suite": payload["test_suite"]}
-        elif payload.get("qa") is not None or payload.get("developer") is not None:
-            source_payload = {"qa": payload.get("qa") or [], "developer": payload.get("developer") or []}
-        else:
-            source_payload = list(payload.get("tests") or [])
-
-        # Enforce max_tests_per_run cap cleanly
-        adapted = adapt_payload(
-            source_payload,
-            base_url=app_url,
-            flow=payload.get("flow"),
-            screen_routes=payload.get("screen_routes"),
-        )
-        if len(adapted.ui_tests) > settings.max_tests_per_run:
-            adapted.ui_tests = adapted.ui_tests[: settings.max_tests_per_run]
-            adapted.warnings.append(f"Truncated UI tests to MAX_TESTS_PER_RUN={settings.max_tests_per_run}.")
-
         engine_executions: List[Dict[str, Any]] = []
         discovery_result: Dict[str, Any] = {
             "status": "skipped",
@@ -103,7 +82,7 @@ def execute_run_pipeline(
             "navigation_edges": [],
         }
 
-        # 2. Website Discovery & Navigation Intelligence
+        # 1. Website Discovery & Navigation Intelligence (learns live routes & navigation links before test adaptation)
         discovery_enabled = bool(payload.get("discovery_enabled", False))
         if discovery_enabled and app_url:
             from discovery.crawler import discover_website
@@ -138,13 +117,35 @@ def execute_run_pipeline(
                 "engine_mode": "playwright_crawler",
                 "error_message": "; ".join(discovery_result.get("errors") or []),
             })
-            # If user did not provide explicit UI tests, execute discovered page tests
-            if not adapted.ui_tests and discovery_result.get("tests"):
-                adapted = adapt_payload(
-                    discovery_result["tests"],
-                    base_url=app_url,
-                    screen_routes=discovery_result.get("screen_routes"),
-                )
+
+        # 2. Adapt Brain / v1 / v2 / legacy payload using live site navigation & routes
+        if payload.get("raw_test_suite") is not None:
+            source_payload: Any = payload["raw_test_suite"]
+        elif payload.get("test_suite") is not None:
+            source_payload = {"test_suite": payload["test_suite"]}
+        elif payload.get("qa") is not None or payload.get("developer") is not None:
+            source_payload = {"qa": payload.get("qa") or [], "developer": payload.get("developer") or []}
+        else:
+            source_payload = list(payload.get("tests") or [])
+
+        adapted = adapt_payload(
+            source_payload,
+            base_url=app_url,
+            flow=payload.get("flow"),
+            screen_routes=payload.get("screen_routes"),
+            discovered_pages=discovery_result.get("discovered_pages"),
+            navigation_edges=discovery_result.get("navigation_edges"),
+        )
+        # If user did not provide explicit UI tests, execute discovered page tests
+        if not adapted.ui_tests and discovery_result.get("tests"):
+            adapted = adapt_payload(
+                discovery_result["tests"],
+                base_url=app_url,
+                screen_routes=discovery_result.get("screen_routes"),
+            )
+        if len(adapted.ui_tests) > settings.max_tests_per_run:
+            adapted.ui_tests = adapted.ui_tests[: settings.max_tests_per_run]
+            adapted.warnings.append(f"Truncated UI tests to MAX_TESTS_PER_RUN={settings.max_tests_per_run}.")
 
         if persist_db and not repository.update_run_stage(eff_run_id, status="running", stage="playwright", lease_seconds=settings.job_lease_seconds):
             repository.update_run_stage(eff_run_id, status="cancelled", stage="cancelled", finished=True)
@@ -153,13 +154,20 @@ def execute_run_pipeline(
         # 3. Playwright Multi-Browser Functional Matrix (with HITL pause/resume)
         playwright_results: List[Dict[str, Any]] = []
         hitl_events: List[Dict[str, Any]] = []
+        raw_auth = payload.get("auth")
+        auth_override = (
+            AuthConfig.model_validate(raw_auth)
+            if isinstance(raw_auth, dict)
+            else raw_auth
+        )
         if payload.get("functional_enabled", True) and adapted.ui_tests:
             playwright_results, browser_status_map = execute_playwright_multi_browser(
                 adapted.ui_tests,  # type: ignore[arg-type]
                 browsers=browsers,
                 base_url=app_url,
-                auth_override=payload.get("auth"),
+                auth_override=auth_override,
                 max_workers=settings.browser_workers,
+                headless=bool(payload.get("headless", True)),
                 take_screenshots=bool(payload.get("take_screenshots", True)),
                 run_id=eff_run_id,
                 evidence_store=store,

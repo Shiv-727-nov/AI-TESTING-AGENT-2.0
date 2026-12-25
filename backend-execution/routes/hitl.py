@@ -174,7 +174,10 @@ def get_hitl_viewport_frame(
             seq, frame = local.get_frame()
             ct = "image/png"
     if not frame:
-        raise HTTPException(status_code=503, detail="Live viewport frame not yet captured.")
+        return Response(
+            status_code=status.HTTP_204_NO_CONTENT,
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
     return Response(
         content=frame,
         media_type=ct or "image/png",

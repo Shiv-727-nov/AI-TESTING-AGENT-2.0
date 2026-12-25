@@ -44,7 +44,7 @@ import hashlib
 import json
 import re
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -52,7 +52,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
 from app.core.errors import LLMError, LLMNotSentError
-from app.llm.base import REPAIRABLE_OUTPUT, LLMResult, LLMUsage, SchemaT
+from app.llm.base import REPAIRABLE_OUTPUT, LLMImagePart, LLMResult, LLMUsage, SchemaT
 from app.llm.capabilities import supports_thinking
 from app.llm.provider_auth import (
     AUTH_FAILURE_CAUSES,
@@ -204,6 +204,32 @@ def resolve_gemini_endpoint(settings: Settings, *, caller: str = PROVIDER_NAME) 
             )
         return GeminiEndpoint(endpoint=ENDPOINT_AI_STUDIO, auth=AUTH_API_KEY)
 
+    if settings.gemini_vertex_express:
+        if settings.gemini_vertex_auth != AUTH_API_KEY:
+            raise LLMNotSentError(
+                f"{caller} Vertex Express Mode requires GEMINI_VERTEX_AUTH='api_key'",
+                details={
+                    "provider": caller,
+                    "setting": "GEMINI_VERTEX_AUTH",
+                    "auth": settings.gemini_vertex_auth,
+                },
+            )
+        if settings.gemini_api_key is None:
+            raise LLMNotSentError(
+                f"{caller} is configured for Vertex AI Express Mode but no key is set",
+                details={
+                    "provider": caller,
+                    "setting": "GEMINI_API_KEY",
+                    "auth": AUTH_API_KEY,
+                },
+            )
+        return GeminiEndpoint(
+            endpoint=ENDPOINT_VERTEX,
+            auth=AUTH_API_KEY,
+            project=None,
+            location=None,
+        )
+
     if not settings.gemini_project:
         raise LLMNotSentError(
             f"{caller} is configured for Vertex AI but no project is set",
@@ -257,11 +283,11 @@ def build_gemini_client(settings: Settings, *, caller: str = PROVIDER_NAME) -> "
         }
     }
     if chosen.endpoint == ENDPOINT_VERTEX:
-        kwargs |= {
-            "vertexai": True,
-            "project": chosen.project,
-            "location": chosen.location,
-        }
+        kwargs["vertexai"] = True
+        if chosen.project:
+            kwargs["project"] = chosen.project
+        if chosen.location:
+            kwargs["location"] = chosen.location
     if chosen.auth == AUTH_API_KEY:
         # Checked by `resolve_gemini_endpoint` on every path that reaches here.
         assert settings.gemini_api_key is not None
@@ -451,6 +477,7 @@ class GeminiProvider:
         max_output_tokens: int | None = None,
         purpose: str | None = None,
         thinking_level: str | None = None,
+        images: Sequence[LLMImagePart] | None = None,
     ) -> LLMResult[SchemaT]:
         """Generate output validated against `schema`.
 
@@ -471,11 +498,13 @@ class GeminiProvider:
         # Resolved before the call so a failure reports the same endpoint facts
         # a success does, and so a misconfiguration fails without an SDK import.
         chosen = resolve_gemini_endpoint(self._settings, caller=self.name)
+        img_list = tuple(images or ())
         request_metadata = {
             **chosen.to_metadata(),
             "model": model_id,
             "max_output_tokens": ceiling,
             "thinking_level": thinking_level,
+            **({"image_count": len(img_list)} if img_list else {}),
         }
         context: dict[str, Any] = {
             "provider": self.name,
@@ -529,10 +558,21 @@ class GeminiProvider:
         if system is not None:
             config["system_instruction"] = system
 
+        contents: Any = prompt
+        if img_list:
+            from google.genai import types
+
+            parts: list[Any] = [prompt]
+            for img in img_list:
+                if img.label:
+                    parts.append(f"[Attached execution screenshot: {img.label}]")
+                parts.append(types.Part.from_bytes(data=img.data, mime_type=img.mime_type))
+            contents = parts
+
         started = time.perf_counter()
         try:
             response = self.client.models.generate_content(
-                model=model_id, contents=prompt, config=config
+                model=model_id, contents=contents, config=config
             )
         except LLMError:
             # Raised by `_build_client`; already in the right shape.

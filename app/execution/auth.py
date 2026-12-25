@@ -163,14 +163,38 @@ PROFILES: dict[str, AuthProfile] = {
 }
 
 
-def profile_named(name: str) -> AuthProfile:
-    profile = PROFILES.get(name.strip().lower())
-    if profile is None:
-        raise UnknownAuthProfile(
-            f"no authentication profile named {name!r}",
-            details={"known": sorted(PROFILES)},
-        )
-    return profile
+def profile_named(name: str, env: dict[str, str] | None = None) -> AuthProfile:
+    normalized = name.strip().lower()
+    profile = PROFILES.get(normalized)
+    if profile is not None:
+        return profile
+
+    # Generic environment-defined profile support: operators testing non-Google
+    # apps can declare E2E_PROFILE_<NAME>_SIGN_IN_URL and _VERIFY_URL without
+    # editing source code. No provider or credential is hardcoded here.
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", normalized).strip("_").upper()
+    if slug:
+        source = os.environ if env is None else env
+        sign_in_url = (source.get(f"E2E_PROFILE_{slug}_SIGN_IN_URL") or "").strip()
+        verify_url = (source.get(f"E2E_PROFILE_{slug}_VERIFY_URL") or "").strip()
+        if sign_in_url and verify_url:
+            pending_raw = source.get(f"E2E_PROFILE_{slug}_PENDING_MARKERS") or ""
+            signed_out_raw = source.get(f"E2E_PROFILE_{slug}_SIGNED_OUT_TEXT") or ""
+            return AuthProfile(
+                name=normalized,
+                email_var=f"E2E_PROFILE_{slug}_EMAIL",
+                password_var=f"E2E_PROFILE_{slug}_PASSWORD",
+                sign_in_url=sign_in_url,
+                verify_url=verify_url,
+                pending_markers=tuple(p.strip() for p in pending_raw.split(",") if p.strip()),
+                description=f"a dedicated {normalized} test account",
+                signed_out_text=tuple(m.strip() for m in signed_out_raw.split(",") if m.strip()),
+            )
+
+    raise UnknownAuthProfile(
+        f"no authentication profile named {name!r}",
+        details={"known": sorted(PROFILES)},
+    )
 
 
 # --- credentials ------------------------------------------------------------------

@@ -102,6 +102,28 @@ export interface ExecutionRunAccepted {
   stage?: string;
   status_url: string;
   report_url: string;
+  hitl_access_token?: string;
+}
+
+export interface HitlSessionSummary {
+  session_id: string;
+  test_id: string;
+  browser?: string;
+  page_url?: string;
+  challenge_kind?: string;
+  status: string;
+  occurred?: boolean;
+  verification_succeeded?: boolean;
+  resumed?: boolean;
+}
+
+export interface LiveFrameMeta {
+  seq: number;
+  test_id: string;
+  step: string;
+  page_url: string;
+  browser: string;
+  updated_at?: number;
 }
 
 export interface ExecutionRunStatus {
@@ -109,6 +131,27 @@ export interface ExecutionRunStatus {
   status: string;
   stage?: string;
   error_summary?: string;
+  has_report?: boolean;
+  lineage?: {
+    parent_run_id?: string | null;
+    baseline_run_id?: string | null;
+    iteration_no?: number | null;
+    suite_version_no?: number | null;
+    selection_mode?: string | null;
+  };
+  hitl_sessions?: HitlSessionSummary[];
+  live_frame?: LiveFrameMeta;
+  live_playwright_results?: Array<{
+    test_id: string;
+    name?: string;
+    browser?: string;
+    status: string;
+    error?: string;
+    duration_ms?: number;
+    failure_classification?: string;
+    steps?: Array<{ step: number | string; action: string; status: string; error?: string }>;
+    screenshots?: string[];
+  }>;
 }
 
 export interface PlaywrightEvidenceRow {
@@ -267,6 +310,8 @@ export async function startExecutionRun(
     status_url: typeof data.status_url === 'string' ? data.status_url : `/runs/${runId}`,
     report_url:
       typeof data.report_url === 'string' ? data.report_url : `/runs/${runId}/report`,
+    hitl_access_token:
+      typeof data.hitl_access_token === 'string' ? data.hitl_access_token : undefined,
   };
 }
 
@@ -283,7 +328,57 @@ export async function getExecutionRun(
     status: typeof data.status === 'string' ? data.status : '',
     stage: typeof data.stage === 'string' ? data.stage : undefined,
     error_summary: typeof data.error_summary === 'string' ? data.error_summary : undefined,
+    has_report: 'report' in data ? Boolean(data.report) : undefined,
+    lineage:
+      data.lineage && typeof data.lineage === 'object'
+        ? (data.lineage as ExecutionRunStatus['lineage'])
+        : undefined,
+    hitl_sessions: Array.isArray(data.hitl_sessions)
+      ? (data.hitl_sessions as HitlSessionSummary[])
+      : undefined,
+    live_frame:
+      data.live_frame && typeof data.live_frame === 'object'
+        ? (data.live_frame as LiveFrameMeta)
+        : undefined,
+    live_playwright_results: Array.isArray(data.live_playwright_results)
+      ? (data.live_playwright_results as ExecutionRunStatus['live_playwright_results'])
+      : undefined,
   };
+}
+
+export async function listExecutionRuns(
+  limit = 5,
+  signal?: AbortSignal,
+): Promise<
+  Array<{
+    run_id: string;
+    status: string;
+    stage?: string;
+    app_url?: string;
+    has_report?: boolean;
+    created_at?: string | null;
+    lineage?: ExecutionRunStatus['lineage'];
+  }>
+> {
+  const data = await executionGet<{ runs?: unknown[] }>(
+    `/runs?limit=${encodeURIComponent(String(limit))}`,
+    signal,
+  );
+  if (!Array.isArray(data?.runs)) return [];
+  return data.runs.filter(
+    (
+      item,
+    ): item is {
+      run_id: string;
+      status: string;
+      stage?: string;
+      app_url?: string;
+      has_report?: boolean;
+      created_at?: string | null;
+      lineage?: ExecutionRunStatus['lineage'];
+    } =>
+      Boolean(item && typeof item === 'object' && typeof (item as { run_id?: unknown }).run_id === 'string'),
+  );
 }
 
 export async function getExecutionReport(

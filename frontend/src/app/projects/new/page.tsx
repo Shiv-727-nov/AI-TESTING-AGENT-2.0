@@ -578,7 +578,7 @@ export default function ProjectIntakePage() {
               <Mic className="text-warning mb-3" size={26} />
               <span className="font-bold text-[13px]">Upload audio</span>
               <span className="text-text-muted text-xs mt-1">
-                transcribed — paid
+                transcribed automatically
               </span>
             </button>
             <button
@@ -756,7 +756,7 @@ export default function ProjectIntakePage() {
                           <>
                             {" "}
                             <span className="badge badge-warning">
-                              audio — paid
+                              audio
                             </span>
                           </>
                         )}

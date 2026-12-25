@@ -205,6 +205,14 @@ class Settings(BaseSettings):
             "read when GEMINI_USE_VERTEX is on, and never a fallback for the other."
         ),
     )
+    gemini_vertex_express: bool = Field(
+        default=False,
+        description=(
+            "Use Vertex AI Express Mode (`Client(vertexai=True, api_key=...)`) "
+            "without pinning GEMINI_PROJECT or GEMINI_LOCATION. Requires "
+            "GEMINI_USE_VERTEX=true and GEMINI_VERTEX_AUTH='api_key'."
+        ),
+    )
     gemini_project: str | None = Field(
         default=None,
         description="Google Cloud project ID. Required when GEMINI_USE_VERTEX is on.",

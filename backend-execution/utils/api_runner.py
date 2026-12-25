@@ -44,9 +44,9 @@ def execute_api_test(
     if not url.startswith(("http://", "https://")):
         url = f"http://{url}" if ("localhost" in url or "127.0.0.1" in url) else f"https://{url}"
 
-    headers = test_case.get("headers") or {}
-    if not isinstance(headers, dict):
-        headers = {}
+    headers = dict(test_case.get("headers") or {}) if isinstance(test_case.get("headers"), dict) else {}
+    if not any(k.lower() == "user-agent" for k in headers):
+        headers["User-Agent"] = "Perigee-AI-QA/2.0 (Automated API Verification)"
     params = test_case.get("params") or {}
     body = test_case.get("body")
     expected_status = int(test_case.get("expected_status", 200))

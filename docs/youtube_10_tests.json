@@ -1,0 +1,258 @@
+[
+  {
+    "test_id": "YT01",
+    "name": "YouTube homepage loads with body and title",
+    "url": "https://www.youtube.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      },
+      {
+        "type": "title_contains",
+        "value": "YouTube"
+      }
+    ]
+  },
+  {
+    "test_id": "YT02",
+    "name": "YouTube search bar is visible",
+    "url": "https://www.youtube.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='search_query']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='search_query']"
+      }
+    ]
+  },
+  {
+    "test_id": "YT03",
+    "name": "YouTube search results page loads for query",
+    "url": "https://www.youtube.com/results?search_query=playwright+testing",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/results?search_query=playwright+testing"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "input[name='search_query']"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "input[name='search_query']"
+      },
+      {
+        "type": "title_contains",
+        "value": "playwright"
+      }
+    ]
+  },
+  {
+    "test_id": "YT04",
+    "name": "YouTube search displays results content",
+    "url": "https://www.youtube.com/results?search_query=python+tutorial",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/results?search_query=python+tutorial"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      },
+      {
+        "type": "title_contains",
+        "value": "python"
+      }
+    ]
+  },
+  {
+    "test_id": "YT05",
+    "name": "YouTube Shorts page loads",
+    "url": "https://www.youtube.com/shorts",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/shorts"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      }
+    ]
+  },
+  {
+    "test_id": "YT06",
+    "name": "YouTube Gaming feed loads",
+    "url": "https://www.youtube.com/gaming",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/gaming"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      }
+    ]
+  },
+  {
+    "test_id": "YT07",
+    "name": "YouTube @YouTube channel page loads",
+    "url": "https://www.youtube.com/@YouTube",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/@YouTube"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      },
+      {
+        "type": "title_contains",
+        "value": "YouTube"
+      }
+    ]
+  },
+  {
+    "test_id": "YT08",
+    "name": "YouTube Premium info page loads",
+    "url": "https://www.youtube.com/premium",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/premium"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      }
+    ]
+  },
+  {
+    "test_id": "YT09",
+    "name": "YouTube History page loads",
+    "url": "https://www.youtube.com/feed/history",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/feed/history"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      }
+    ]
+  },
+  {
+    "test_id": "YT10",
+    "name": "YouTube Subscriptions page loads",
+    "url": "https://www.youtube.com/feed/subscriptions",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://www.youtube.com/feed/subscriptions"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "body"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": "body"
+      }
+    ]
+  }
+]

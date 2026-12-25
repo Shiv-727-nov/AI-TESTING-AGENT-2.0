@@ -8,7 +8,7 @@ execution results, failure classifications, and Brain repair feedback.
 from enum import StrEnum
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 SCHEMA_VERSION = "2.0"
 
@@ -55,6 +55,9 @@ class UIActionType(StrEnum):
     FOCUS = "focus"
     WAIT_FOR = "wait_for"
     SCROLL = "scroll"
+    GO_BACK = "go_back"
+    GO_FORWARD = "go_forward"
+    RELOAD = "reload"
     ASSERT = "assert"
 
 
@@ -94,6 +97,26 @@ class AssertionType(StrEnum):
     NO_DIALOG = "no_dialog"
 
 
+#: Alternative assertion spellings accepted across Phase 1 and Phase 2.
+#: Mirrors `app/contracts/assertions.py` so aliases never diverge into
+#: `UNSUPPORTED_ASSERTION` during validation.
+ASSERTION_ALIASES: Dict[str, str] = {
+    "url_match": AssertionType.URL_MATCHES.value,
+    "page_title_contains": AssertionType.TITLE_CONTAINS.value,
+    "visible": AssertionType.ELEMENT_VISIBLE.value,
+    "assert_visible": AssertionType.ELEMENT_VISIBLE.value,
+    "not_visible": AssertionType.ELEMENT_NOT_VISIBLE.value,
+    "contains_text": AssertionType.TEXT_CONTAINS.value,
+    "not_contains_text": AssertionType.NOT_TEXT_CONTAINS.value,
+}
+
+
+def canonical_assertion_type(name: Optional[str]) -> str:
+    """Return the canonical AssertionType value for a spelling or alias."""
+    cleaned = str(name or "").strip().lower()
+    return ASSERTION_ALIASES.get(cleaned, cleaned)
+
+
 class LocatorStrategy(ContractBase):
     """Multi-signal locator specification so tests are not tied to brittle selectors."""
 
@@ -131,6 +154,8 @@ class ApplicationContext(ContractBase):
 class AuthConfig(ContractBase):
     required: bool = False
     mode: Literal["none", "storage_state", "login_flow", "headers", "cookies"] = "none"
+    #: Optional named authentication profile from Phase 1 exports.
+    profile: Optional[str] = None
     #: Playwright storage-state content ({"cookies": [...], "origins": [...]}).
     storage_state: Optional[Dict[str, Any]] = None
     #: A file *name* inside the server's STORAGE_STATE_DIR. Arbitrary server
@@ -208,6 +233,19 @@ class FunctionalUITestSpec(ContractBase):
     source_refs: List[Dict[str, Any]] = Field(default_factory=list)
     manual_only: bool = False
     unsupported_reasons: List[str] = Field(default_factory=list)
+
+    @field_validator("source_refs", mode="before")
+    @classmethod
+    def _normalize_source_refs(cls, value: Any) -> List[Dict[str, Any]]:
+        if not isinstance(value, list):
+            return []
+        normalized: List[Dict[str, Any]] = []
+        for item in value:
+            if isinstance(item, dict):
+                normalized.append(item)
+            elif isinstance(item, str) and item.strip():
+                normalized.append({"segment_id": item.strip()})
+        return normalized
 
 
 class PerformanceStage(ContractBase):

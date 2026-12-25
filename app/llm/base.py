@@ -15,6 +15,7 @@ arrives in a later milestone and must:
 an audit row without reshaping anything.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
@@ -32,6 +33,15 @@ SchemaT = TypeVar("SchemaT", bound=BaseModel)
 #: connection failures, a refusal, or a `max_tokens` truncation: none of those
 #: is fixed by asking again, and a repair prompt is larger than the original.
 REPAIRABLE_OUTPUT = "repairable"
+
+
+@dataclass(frozen=True)
+class LLMImagePart:
+    """Provider-agnostic inline image attachment for multimodal calls."""
+
+    data: bytes
+    mime_type: str
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -91,6 +101,7 @@ class LLMProvider(Protocol):
         max_output_tokens: int | None = None,
         purpose: str | None = None,
         thinking_level: str | None = None,
+        images: Sequence[LLMImagePart] | None = None,
     ) -> LLMResult[SchemaT]:
         """Generate output validated against `schema`.
 

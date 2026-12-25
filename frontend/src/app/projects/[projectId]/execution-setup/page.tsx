@@ -96,13 +96,14 @@ export default function ExecutionSetupPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backendNotice, setBackendNotice] = useState<string | null>(null);
   const [testCases, setTestCases] = useState<ParsedTestCase[]>([]);
+  const [rawTestSuite, setRawTestSuite] = useState<Record<string, unknown> | null>(null);
   const [rawJsonText, setRawJsonText] = useState('');
   const [showJsonEditor, setShowJsonEditor] = useState(false);
   const [showTestCards, setShowTestCards] = useState(true);
 
   const [config, setConfig] = useState({
     appUrl: '',
-    environment: 'Staging',
+    environment: '',
     username: '',
     password: '',
     loginUrl: '',
@@ -110,6 +111,7 @@ export default function ExecutionSetupPage() {
     // Functional tests
     functionalEnabled: true,
     browser: 'Chromium',
+    liveBrowser: true,
     takeScreenshots: true,
     recordVideo: true,
     captureNetwork: true,
@@ -125,6 +127,7 @@ export default function ExecutionSetupPage() {
 
     // Security scan
     securityEnabled: true,
+    securityScanMode: 'passive_http_audit',
     secHeaders: true,
     secAuthless: true,
     secInjection: true,
@@ -165,6 +168,8 @@ export default function ExecutionSetupPage() {
                     ? parsed.functionalEnabled
                     : prev.functionalEnabled,
                 browser: typeof parsed.browser === 'string' ? parsed.browser : prev.browser,
+                liveBrowser:
+                  typeof parsed.liveBrowser === 'boolean' ? parsed.liveBrowser : prev.liveBrowser,
                 takeScreenshots:
                   typeof parsed.takeScreenshots === 'boolean'
                     ? parsed.takeScreenshots
@@ -187,6 +192,10 @@ export default function ExecutionSetupPage() {
                   typeof parsed.securityEnabled === 'boolean'
                     ? parsed.securityEnabled
                     : prev.securityEnabled,
+                securityScanMode:
+                  typeof parsed.securityScanMode === 'string' && parsed.securityScanMode.trim()
+                    ? parsed.securityScanMode.trim()
+                    : prev.securityScanMode,
                 secHeaders:
                   typeof parsed.secHeaders === 'boolean' ? parsed.secHeaders : prev.secHeaders,
                 secAuthless:
@@ -209,6 +218,9 @@ export default function ExecutionSetupPage() {
                 const restoredCases = parsed.testCases as ParsedTestCase[];
                 setTestCases(restoredCases);
                 setRawJsonText(JSON.stringify(restoredCases, null, 2));
+              }
+              if (parsed.rawTestSuite && typeof parsed.rawTestSuite === 'object') {
+                setRawTestSuite(parsed.rawTestSuite as Record<string, unknown>);
               }
 
               const storedApiTests = Array.isArray(parsed.apiTests)
@@ -324,10 +336,10 @@ export default function ExecutionSetupPage() {
       try {
         const trimmed = sourceText.trim();
         const targetSiteMatch =
-          sourceText.match(/Target site:\s*(https?:\/\/[^\s]+)/i) ||
-          sourceText.match(/(https?:\/\/[^\s]+)/i);
+          sourceText.match(/Target site:\s*(https?:\/\/[^\s"'<>]+)/i) ||
+          sourceText.match(/(https?:\/\/[^\s"'<>]+)/i);
         const derivedBaseUrl = targetSiteMatch
-          ? targetSiteMatch[1].replace(/[,;)]+$/, '')
+          ? targetSiteMatch[1].replace(/["',;)\]]+$/, '')
           : config.appUrl.trim();
 
         if (derivedBaseUrl && !config.appUrl.trim()) {
@@ -335,17 +347,87 @@ export default function ExecutionSetupPage() {
           setTargetUrlsInput(derivedBaseUrl);
         }
 
-        // 1. Check if raw JSON
+        // 1. Check if raw JSON (Contract v2, legacy array, or Brain Phase 1 TestSuite envelope)
         if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
           try {
             const parsed: unknown = JSON.parse(trimmed);
+            const parsedObj =
+              parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                ? (parsed as Record<string, unknown>)
+                : null;
+            const nestedSuite =
+              parsedObj && parsedObj.test_suite && typeof parsedObj.test_suite === 'object'
+                ? (parsedObj.test_suite as Record<string, unknown>)
+                : null;
+            const isBrainSuite = Boolean(
+              (nestedSuite && Array.isArray(nestedSuite.qa)) ||
+                (parsedObj && Array.isArray(parsedObj.qa)),
+            );
+
+            if (isBrainSuite && parsedObj) {
+              setRawTestSuite(parsedObj);
+              const exportedUrl =
+                (typeof parsedObj.base_url === 'string' && parsedObj.base_url.trim()) ||
+                (typeof parsedObj.website_url === 'string' && parsedObj.website_url.trim()) ||
+                (typeof parsedObj.target_url === 'string' && parsedObj.target_url.trim()) ||
+                (typeof parsedObj.app_url === 'string' && parsedObj.app_url.trim()) ||
+                (nestedSuite && typeof nestedSuite.base_url === 'string' && nestedSuite.base_url.trim()) ||
+                derivedBaseUrl;
+              if (exportedUrl && !config.appUrl.trim()) {
+                setConfig((prev) => ({ ...prev, appUrl: exportedUrl }));
+                setTargetUrlsInput(exportedUrl);
+              }
+              const qaArray = (
+                nestedSuite && Array.isArray(nestedSuite.qa)
+                  ? nestedSuite.qa
+                  : Array.isArray(parsedObj.qa)
+                    ? parsedObj.qa
+                    : []
+              ) as unknown[];
+
+              void fetch('/parse-text', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  text: trimmed,
+                  target_url: exportedUrl || config.appUrl.trim(),
+                  filename: 'brain_suite.json',
+                  auto_crawl: false,
+                }),
+                signal: AbortSignal.timeout(6000),
+              })
+                .then(async (res) => {
+                  if (res.ok) {
+                    const data = (await res.json()) as { test_cases?: ParsedTestCase[] };
+                    if (Array.isArray(data.test_cases) && data.test_cases.length > 0) {
+                      setTestCases(data.test_cases);
+                      setRawJsonText(JSON.stringify(data.test_cases, null, 2));
+                      setIsAnalyzing(false);
+                      return;
+                    }
+                  }
+                  const fallback = qaArray.map((tc, i) => toParsedTestCase(tc, i, exportedUrl));
+                  setTestCases(fallback);
+                  setRawJsonText(JSON.stringify(fallback, null, 2));
+                  setIsAnalyzing(false);
+                })
+                .catch(() => {
+                  const fallback = qaArray.map((tc, i) => toParsedTestCase(tc, i, exportedUrl));
+                  setTestCases(fallback);
+                  setRawJsonText(JSON.stringify(fallback, null, 2));
+                  setIsAnalyzing(false);
+                });
+              return;
+            }
+
+            setRawTestSuite(null);
             const rawList = Array.isArray(parsed)
               ? parsed
-              : parsed &&
-                  typeof parsed === 'object' &&
-                  Array.isArray((parsed as { tests?: unknown }).tests)
-                ? (parsed as { tests: unknown[] }).tests
-                : [parsed];
+              : parsedObj && Array.isArray(parsedObj.tests)
+                ? (parsedObj.tests as unknown[])
+                : parsedObj && Array.isArray(parsedObj.ui_tests)
+                  ? (parsedObj.ui_tests as unknown[])
+                  : [parsed];
             if (rawList.length > 0) {
               const sanitized = rawList.map((tc, i) => toParsedTestCase(tc, i, derivedBaseUrl));
               setTestCases(sanitized);
@@ -357,6 +439,7 @@ export default function ExecutionSetupPage() {
             // Not valid JSON, continue with structured text
           }
         }
+        setRawTestSuite(null);
 
         // 2. Parse structured TCxx rows or scenario lists
         const lines = sourceText.split(/\r?\n/);
@@ -379,20 +462,24 @@ export default function ExecutionSetupPage() {
             }
 
             if (lowerRest.includes('login') || lowerRest.includes('auth')) {
-              steps.push({
-                action: 'fill',
-                input: {
-                  selector: "input[type='email'], input[name*='user']",
-                  value: config.username || 'test.user@qa.internal',
-                },
-              });
-              steps.push({
-                action: 'fill',
-                input: {
-                  selector: "input[type='password'], input[name*='pass']",
-                  value: config.password || 'SecurePassword123!',
-                },
-              });
+              if (config.username.trim()) {
+                steps.push({
+                  action: 'fill',
+                  input: {
+                    selector: "input[type='email'], input[name*='user']",
+                    value: config.username.trim(),
+                  },
+                });
+              }
+              if (config.password) {
+                steps.push({
+                  action: 'fill',
+                  input: {
+                    selector: "input[type='password'], input[name*='pass']",
+                    value: config.password,
+                  },
+                });
+              }
               steps.push({
                 action: 'click',
                 input: { selector: "button[type='submit'], button:has-text('Login')" },
@@ -489,10 +576,48 @@ export default function ExecutionSetupPage() {
     setErrorMsg(null);
 
     try {
+      let rawEnvelope: Record<string, unknown> | null = null;
+      if (file.name.toLowerCase().endsWith('.json')) {
+        try {
+          const parsedJson: unknown = JSON.parse(await file.text());
+          if (parsedJson && typeof parsedJson === 'object' && !Array.isArray(parsedJson)) {
+            const obj = parsedJson as Record<string, unknown>;
+            if (
+              (obj.test_suite && typeof obj.test_suite === 'object') ||
+              Array.isArray(obj.qa)
+            ) {
+              rawEnvelope = obj;
+              setRawTestSuite(obj);
+              const fileBaseUrl =
+                (typeof obj.base_url === 'string' && obj.base_url.trim()) ||
+                (typeof obj.website_url === 'string' && obj.website_url.trim()) ||
+                (typeof obj.target_url === 'string' && obj.target_url.trim()) ||
+                (typeof obj.app_url === 'string' && obj.app_url.trim()) ||
+                '';
+              if (fileBaseUrl && !config.appUrl.trim()) {
+                setConfig((prev) => ({ ...prev, appUrl: fileBaseUrl }));
+                setTargetUrlsInput(fileBaseUrl);
+              }
+            } else {
+              setRawTestSuite(null);
+            }
+          } else {
+            setRawTestSuite(null);
+          }
+        } catch {
+          setRawTestSuite(null);
+        }
+      } else {
+        setRawTestSuite(null);
+      }
+
       const formData = new FormData();
       formData.append('file', file);
-      if (config.appUrl.trim()) {
-        formData.append('target_url', config.appUrl.trim());
+      const effectiveTargetUrl =
+        config.appUrl.trim() ||
+        (rawEnvelope && typeof rawEnvelope.base_url === 'string' ? rawEnvelope.base_url.trim() : '');
+      if (effectiveTargetUrl) {
+        formData.append('target_url', effectiveTargetUrl);
       }
 
       // Proxy through Next.js rewrite `/parse-document` to the execution backend
@@ -561,6 +686,7 @@ export default function ExecutionSetupPage() {
     }
 
     if (inputUrls.length > 0) {
+      setRawTestSuite(null);
       const multiPageTests: ParsedTestCase[] = inputUrls.map((url: string, idx: number) => {
         let path = '/';
         try {
@@ -604,12 +730,42 @@ export default function ExecutionSetupPage() {
             }))
             .filter((a) => a.url.length > 0)
         : [];
+      const runIdempotencyKey =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `ui_${crypto.randomUUID()}`
+          : `ui_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const lineagePayload: Record<string, unknown> = {};
+      if (typeof window !== 'undefined') {
+        try {
+          const rawLineage = localStorage.getItem(`feedback_lineage_${projectId}`);
+          if (rawLineage) {
+            const parsedLineage = JSON.parse(rawLineage) as Record<string, unknown>;
+            if (typeof parsedLineage.parentRunId === 'string') {
+              lineagePayload.parentRunId = parsedLineage.parentRunId;
+            }
+            if (typeof parsedLineage.baselineRunId === 'string') {
+              lineagePayload.baselineRunId = parsedLineage.baselineRunId;
+            }
+            if (typeof parsedLineage.iterationNo === 'number') {
+              lineagePayload.iterationNo = parsedLineage.iterationNo;
+            }
+            if (typeof parsedLineage.selectionMode === 'string') {
+              lineagePayload.selectionMode = parsedLineage.selectionMode;
+            }
+          }
+        } catch {
+          // Ignore malformed lineage cache.
+        }
+      }
       const activePayload = {
         ...config,
+        ...lineagePayload,
         testCases,
+        rawTestSuite,
         targetUrls: targetUrlsInput,
         api_tests: resolvedApiTests,
         apiTests: resolvedApiTests,
+        runIdempotencyKey,
       };
       if (typeof window !== 'undefined') {
         localStorage.setItem(`execution_config_${projectId}`, JSON.stringify(activePayload));
@@ -691,7 +847,7 @@ export default function ExecutionSetupPage() {
                     setConfig((prev) => ({ ...prev, appUrl: firstUrl }));
                   }
                 }}
-                placeholder="https://app.domain.com/login&#10;https://app.domain.com/dashboard&#10;https://app.domain.com/settings"
+                placeholder="Enter live target website URL(s), separated by newlines or commas"
                 className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-900 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
               <p className="text-[11px] text-gray-500">
@@ -753,7 +909,7 @@ export default function ExecutionSetupPage() {
                 setPastedText(e.target.value);
                 processInputToTestCases(e.target.value);
               }}
-              placeholder={`[\n  {\n    "id": "TC01",\n    "name": "Dashboard to Policies to Policy Details and Limit Validation"\n  }\n]`}
+              placeholder="Paste exported test suite JSON or test scenario specifications"
               className="w-full bg-white border border-gray-300 rounded-lg p-3 text-gray-900 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
             />
           </div>
@@ -811,7 +967,10 @@ export default function ExecutionSetupPage() {
                       setRawJsonText(e.target.value);
                       try {
                         const parsed = JSON.parse(e.target.value);
-                        if (Array.isArray(parsed)) setTestCases(parsed);
+                        if (Array.isArray(parsed)) {
+                          setTestCases(parsed);
+                          setRawTestSuite(null);
+                        }
                       } catch {}
                     }}
                     className="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-emerald-700 font-mono text-xs focus:outline-none"
@@ -912,6 +1071,17 @@ export default function ExecutionSetupPage() {
                       className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
                     <span className="text-xs text-gray-700">Record video on failure</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={config.liveBrowser}
+                      onChange={(e) => setConfig({ ...config, liveBrowser: e.target.checked })}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-xs font-medium text-blue-700">
+                      Show live browser window (headed)
+                    </span>
                   </label>
                 </div>
               </div>
@@ -1016,6 +1186,18 @@ export default function ExecutionSetupPage() {
                     <span className="text-sm font-medium text-gray-900">Enabled</span>
                   </label>
 
+                  <div className="flex items-center gap-2 text-xs text-gray-700 pl-6 mb-1">
+                    <span>Mode:</span>
+                    <select
+                      value={config.securityScanMode}
+                      onChange={(e) => setConfig({ ...config, securityScanMode: e.target.value })}
+                      className="border border-gray-300 rounded px-2 py-1 text-xs bg-white"
+                    >
+                      <option value="passive_http_audit">Passive HTTP Audit</option>
+                      <option value="zap_baseline">OWASP ZAP Daemon</option>
+                    </select>
+                  </div>
+
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1099,7 +1281,7 @@ export default function ExecutionSetupPage() {
                     <input
                       type="text"
                       placeholder={
-                        config.appUrl ? `${config.appUrl}/api/v1` : 'https://your-app.com/api/v1'
+                        config.appUrl ? `${config.appUrl}/api/v1` : 'Enter API endpoint URL'
                       }
                       value={apiItem.url}
                       onChange={(e) => handleUpdateApiEndpoint(idx, 'url', e.target.value)}

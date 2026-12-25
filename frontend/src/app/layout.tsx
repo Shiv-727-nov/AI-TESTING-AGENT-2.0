@@ -9,7 +9,8 @@ import AuthProvider from '../components/auth/AuthProvider';
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isLanding = pathname === '/';
+  const isStandalone =
+    pathname === '/' || /\/projects\/[^/]+\/execution\/live$/.test(pathname || '');
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <title>AI Testing Agent</title>
       </head>
       <body suppressHydrationWarning>
-        {isLanding ? (
+        {isStandalone ? (
           children
         ) : (
           <div className="app-shell">

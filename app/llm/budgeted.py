@@ -32,7 +32,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from app.core.errors import LLMError, LLMNotSentError
-from app.llm.base import LLMProvider, LLMResult, SchemaT
+from collections.abc import Sequence
+from app.llm.base import LLMImagePart, LLMProvider, LLMResult, SchemaT
 from app.llm.pricing import InputModality, estimate_text_tokens
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -109,6 +110,7 @@ class BudgetedProvider:
         max_output_tokens: int | None = None,
         purpose: str | None = None,
         thinking_level: str | None = None,
+        images: Sequence[LLMImagePart] | None = None,
     ) -> LLMResult[SchemaT]:
         """Reserve the worst-case cost, delegate, then reconcile with the real one.
 
@@ -122,25 +124,30 @@ class BudgetedProvider:
         so an imprecise estimate costs headroom rather than accuracy.
         """
         ceiling = max_output_tokens or self._ledger.default_max_output_tokens
+        img_list = tuple(images or ())
+        estimated_in = self._estimated_input_tokens(prompt, system, schema) + (len(img_list) * 350)
         reservation = self._ledger.reserve(
             purpose=purpose,
             max_output_tokens=ceiling,
-            estimated_input_tokens=self._estimated_input_tokens(prompt, system, schema),
-            # Everything through this seam is text. Audio reserves for itself in
-            # `app.transcription.gemini`, at the dearer audio rate.
+            estimated_input_tokens=estimated_in,
+            # Text by default; inline screenshot attachments add an explicit
+            # per-image reservation above.
             modality=InputModality.TEXT,
             model=model,
         )
         try:
-            result = self._inner.generate_structured(
-                schema=schema,
-                prompt=prompt,
-                system=system,
-                model=model,
-                max_output_tokens=max_output_tokens,
-                purpose=purpose,
-                thinking_level=thinking_level,
-            )
+            call_kwargs: dict[str, Any] = {
+                "schema": schema,
+                "prompt": prompt,
+                "system": system,
+                "model": model,
+                "max_output_tokens": max_output_tokens,
+                "purpose": purpose,
+                "thinking_level": thinking_level,
+            }
+            if img_list:
+                call_kwargs["images"] = img_list
+            result = self._inner.generate_structured(**call_kwargs)
         except LLMError as exc:
             reported = usage_from_error(exc)
             if isinstance(exc, LLMNotSentError):

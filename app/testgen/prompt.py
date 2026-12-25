@@ -1323,6 +1323,7 @@ def build_test_suite_prompt(
     directives: Sequence[SourceSegment] = (),
     environment: EnvironmentContract | None = None,
     coverage_objectives: Sequence[Any] = (),
+    feedback_context: str | None = None,
     max_segments: int = DEFAULT_MAX_SEGMENTS,
     limits: SuiteLimits = DEFAULT_SUITE_LIMITS,
 ) -> TestGenPrompt:
@@ -1444,6 +1445,11 @@ def build_test_suite_prompt(
             "segment a case does not actually exercise.\n\n"
             f"{render_coverage_objectives(coverage_objectives)}\n\n"
             if coverage_objectives
+            else ""
+        )
+        + (
+            f"EXECUTION FEEDBACK LOOP CONTEXT\n\n{feedback_context.strip()}\n\n"
+            if feedback_context and feedback_context.strip()
             else ""
         )
         + "TASK\n\n"

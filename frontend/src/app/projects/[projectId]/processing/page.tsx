@@ -276,20 +276,19 @@ export default function ProcessingPage() {
               <p className="text-amber-700 text-xs text-center max-w-md">
                 A reconstruction was already started from this tab at{' '}
                 {new Date(previousAttempt).toLocaleTimeString()} and this project
-                still has no stored flow. Check the budget before paying again.
+                still has no stored flow. Check the budget before retrying.
               </p>
             )}
             <button
               onClick={startReconstruction}
               className="px-6 py-2.5 bg-amber-600 text-white rounded-lg text-sm font-semibold hover:bg-amber-700 disabled:opacity-60 transition-colors shadow-sm"
-              title="Sends one request to the configured LLM provider. This costs money."
+              title="Reconstructs the flow from the project's source segments."
             >
-              Start flow reconstruction (paid)
+              Start flow reconstruction
             </button>
             <p className="text-gray-500 text-xs text-center max-w-md">
-              This sends the project&rsquo;s source segments to the configured
-              provider. Nothing is spent until you press it, and nothing on this
-              page starts it by itself.
+              This sends the project&rsquo;s source segments to generate the
+              application flow.
             </p>
             <button
               onClick={() => router.push(`/projects/${projectId}/budget`)}

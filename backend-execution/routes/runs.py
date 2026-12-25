@@ -7,7 +7,7 @@ import time
 import uuid
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Header, HTTPException, Response, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from pydantic import Field
 
 from core.settings import get_settings
@@ -23,6 +23,11 @@ from hitl.transport import (
 from orchestration.worker import get_worker_pool
 from routes.execute import FullExecutionRequest
 from storage.evidence_store import get_evidence_store
+from utils.feedback_loop import (
+    build_feedback_bundle,
+    compare_execution_runs,
+    normalize_selection_mode,
+)
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -36,6 +41,11 @@ class AsyncRunRequest(FullExecutionRequest):
     hitl_enabled: Optional[bool] = True
     hitl_timeout_seconds: Optional[int] = Field(default=None, ge=5, le=3600)
     max_retries: Optional[int] = Field(default=None, ge=0, le=5)
+    parent_run_id: Optional[str] = Field(default=None, max_length=128)
+    baseline_run_id: Optional[str] = Field(default=None, max_length=128)
+    iteration_no: Optional[int] = Field(default=None, ge=1, le=1000)
+    suite_version_no: Optional[int] = Field(default=None, ge=1)
+    selection_mode: Optional[str] = Field(default=None, max_length=32)
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED)
@@ -98,13 +108,112 @@ def list_execution_runs(limit: int = 50, offset: int = 0) -> Dict[str, Any]:
     return {"runs": repository.list_runs(limit=limit, offset=offset)}
 
 
+def _load_persisted_report(run_id: str, summary: Dict[str, Any]) -> Dict[str, Any]:
+    report_meta = summary.get("report")
+    if not report_meta:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Report not yet available for run {run_id!r} (status={summary['status']}).",
+        )
+    store = get_evidence_store()
+    rel_key = f"runs/{run_id}/report.json"
+    if not store.exists(rel_key):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Persisted report artifact for run {run_id!r} is missing from EvidenceStore.",
+        )
+    return json.loads(store.read_bytes(rel_key).decode("utf-8"))
+
+
+@router.get("/compare")
+def compare_runs_endpoint(
+    before: str = Query(..., min_length=1, max_length=128),
+    after: str = Query(..., min_length=1, max_length=128),
+) -> Dict[str, Any]:
+    """Compare two completed execution runs across Playwright, API, k6, and Security."""
+    init_db()
+    before_summary = repository.get_run_summary(before)
+    if before_summary is None:
+        raise HTTPException(status_code=404, detail=f"Before run {before!r} not found.")
+    after_summary = repository.get_run_summary(after)
+    if after_summary is None:
+        raise HTTPException(status_code=404, detail=f"After run {after!r} not found.")
+    before_report = _load_persisted_report(before, before_summary)
+    after_report = _load_persisted_report(after, after_summary)
+    return compare_execution_runs(
+        before_summary=before_summary,
+        before_report=before_report,
+        after_summary=after_summary,
+        after_report=after_report,
+    )
+
+
+@router.get("/{run_id}/feedback-bundle")
+def get_execution_run_feedback_bundle(
+    run_id: str,
+    selection: str = Query(default="failed", description="One of: failed, passed, all"),
+) -> Dict[str, Any]:
+    """Package a redacted feedback bundle for Phase 1 test generation."""
+    init_db()
+    try:
+        selection_mode = normalize_selection_mode(selection)
+    except ValueError as val_err:
+        raise HTTPException(status_code=422, detail=str(val_err))
+
+    summary = repository.get_run_summary(run_id)
+    if summary is None:
+        raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found.")
+    report_data = _load_persisted_report(run_id, summary)
+    requested_payload = repository.get_run_requested_payload(run_id)
+    return build_feedback_bundle(
+        run_summary=summary,
+        report_data=report_data,
+        requested_payload=requested_payload,
+        selection=selection_mode,
+    )
+
+
 @router.get("/{run_id}")
 def get_execution_run(run_id: str) -> Dict[str, Any]:
     init_db()
     summary = repository.get_run_summary(run_id)
     if summary is None:
         raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found.")
+    from hitl.manager import get_hitl_manager
+
+    live_meta = get_hitl_manager().get_live_run_frame_meta(run_id)
+    if live_meta is not None:
+        summary["live_frame"] = live_meta
     return summary
+
+
+@router.get("/{run_id}/live-frame")
+def get_execution_run_live_frame(run_id: str) -> Response:
+    """Return the latest non-auth live Playwright viewport frame for an active run."""
+    init_db()
+    summary = repository.get_run_summary(run_id)
+    if summary is None:
+        raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found.")
+    from hitl.manager import get_hitl_manager
+
+    frame = get_hitl_manager().get_live_run_frame(run_id)
+    if frame is None or not frame.get("image_bytes"):
+        return Response(
+            status_code=status.HTTP_204_NO_CONTENT,
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
+    return Response(
+        content=frame["image_bytes"],
+        media_type=str(frame.get("content_type") or "image/jpeg"),
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "X-Frame-Seq": str(frame.get("seq") or 0),
+            "X-Test-Id": str(frame.get("test_id") or ""),
+            "X-Step": str(frame.get("step") or ""),
+            "X-Page-Url": str(frame.get("page_url") or ""),
+            "X-Browser": str(frame.get("browser") or ""),
+        },
+    )
 
 
 @router.get("/{run_id}/report")

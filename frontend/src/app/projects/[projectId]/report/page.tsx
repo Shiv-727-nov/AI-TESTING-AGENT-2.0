@@ -13,6 +13,8 @@ import {
   Globe,
   Camera,
 } from 'lucide-react';
+import FeedbackLoopPanel from '../../../../components/execution/FeedbackLoopPanel';
+import RunComparisonPanel from '../../../../components/execution/RunComparisonPanel';
 
 interface ZapFinding {
   risk_level: string;
@@ -79,12 +81,45 @@ export default function ReportPage() {
   }>({});
   const [statusFilter, setStatusFilter] = useState<'all' | 'passed' | 'failed'>('all');
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [currentRunId, setCurrentRunId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadReport() {
       setLoading(true);
 
       let localReportStr = '';
+      let storedRunId: string | null = null;
+      if (typeof window !== 'undefined') {
+        storedRunId =
+          localStorage.getItem(`active_run_id_${projectId}`) ||
+          localStorage.getItem('latest_active_run_id') ||
+          null;
+      }
+
+      // Always fetch the authoritative latest report from the database-backed server first.
+      try {
+        const res = await fetch('/report/latest', { cache: 'no-store' });
+        if (res.ok) {
+          const serverReport = (await res.json()) as Record<string, unknown>;
+          const serverData = (serverReport.data as Record<string, unknown>) || null;
+          setCurrentRunId(
+            (typeof serverReport.run_id === 'string' && serverReport.run_id) ||
+              (serverData && typeof serverData.run_id === 'string' ? serverData.run_id : null) ||
+              storedRunId,
+          );
+          setReportData(serverData);
+          setReportUrls({
+            pdf: typeof serverReport.pdf_url === 'string' ? serverReport.pdf_url : undefined,
+            html: typeof serverReport.html_url === 'string' ? serverReport.html_url : undefined,
+            json: typeof serverReport.json_url === 'string' ? serverReport.json_url : undefined,
+          });
+          setLoading(false);
+          return;
+        }
+      } catch (err) {
+        console.error('Failed to fetch latest report:', err);
+      }
+
       if (typeof window !== 'undefined') {
         localReportStr =
           localStorage.getItem(`execution_report_${projectId}`) ||
@@ -101,31 +136,18 @@ export default function ReportPage() {
             html: typeof parsed.html_url === 'string' ? parsed.html_url : undefined,
             json: typeof parsed.json_url === 'string' ? parsed.json_url : undefined,
           };
+          const resolvedRunId =
+            (typeof parsed.run_id === 'string' && parsed.run_id) ||
+            (typeof data.run_id === 'string' && data.run_id) ||
+            storedRunId;
+          setCurrentRunId(resolvedRunId);
           setReportData(data);
           setReportUrls(urls);
-          setLoading(false);
-          return;
         } catch (e) {
           console.error('Error parsing stored report:', e);
         }
       }
-
-      try {
-        const res = await fetch('/report/latest');
-        if (res.ok) {
-          const serverReport = (await res.json()) as Record<string, unknown>;
-          setReportData((serverReport.data as Record<string, unknown>) || null);
-          setReportUrls({
-            pdf: typeof serverReport.pdf_url === 'string' ? serverReport.pdf_url : undefined,
-            html: typeof serverReport.html_url === 'string' ? serverReport.html_url : undefined,
-            json: typeof serverReport.json_url === 'string' ? serverReport.json_url : undefined,
-          });
-        }
-      } catch (err) {
-        console.error('Failed to fetch latest report:', err);
-      } finally {
-        setLoading(false);
-      }
+      setLoading(false);
     }
 
     loadReport();
@@ -662,6 +684,24 @@ export default function ReportPage() {
           </table>
         </div>
       </div>
+
+      {/* Feedback Loop Prompt (Phase 2 -> Phase 1) */}
+      <FeedbackLoopPanel
+        projectId={projectId}
+        runId={currentRunId}
+        reportData={reportData}
+        pwPassed={pwPassed}
+        pwFailed={Math.max(0, pwTotal - pwPassed)}
+        apiPassed={apiPassed}
+        apiFailed={Math.max(0, apiTotal - apiPassed)}
+      />
+
+      {/* Before vs. After Run Comparison */}
+      <RunComparisonPanel
+        currentRunId={currentRunId}
+        normalizeEvidencePath={normalizeEvidencePath}
+        onPreviewPhoto={setSelectedPhoto}
+      />
 
       {/* Footer actions */}
       <div className="flex items-center justify-between pt-4 border-t border-gray-200">

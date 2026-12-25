@@ -134,7 +134,12 @@ test('toOriginOrNull extracts http(s) origin without path/query/fragment', () =>
 test('startExecutionRun posts to /runs and requires a run_id', async () => {
   respond = () => ({
     status: 202,
-    body: { run_id: 'run_local_1', status: 'queued', status_url: '/runs/run_local_1' },
+    body: {
+      run_id: 'run_local_1',
+      status: 'queued',
+      status_url: '/runs/run_local_1',
+      hitl_access_token: 'tok_hitl_123',
+    },
   });
   const accepted = await executionService.startExecutionRun({
     app_url: 'http://127.0.0.1:8765',
@@ -148,6 +153,7 @@ test('startExecutionRun posts to /runs and requires a run_id', async () => {
   assert.equal(posted.discovery_enabled, false);
   assert.equal(accepted.run_id, 'run_local_1');
   assert.equal(accepted.report_url, '/runs/run_local_1/report');
+  assert.equal(accepted.hitl_access_token, 'tok_hitl_123');
 
   recorded = [];
   respond = () => ({ status: 200, body: { status: 'queued' } });
@@ -162,11 +168,24 @@ test('getExecutionRun and getExecutionReport poll the live run endpoints', async
     if (url.endsWith('/report')) {
       return { status: 200, body: { run_id: 'run_local_1', details: { playwright: [] } } };
     }
-    return { status: 200, body: { run_id: 'run_local_1', status: 'running', stage: 'playwright' } };
+    return {
+      status: 200,
+      body: {
+        run_id: 'run_local_1',
+        status: 'running',
+        stage: 'playwright',
+        hitl_sessions: [{ session_id: 'hitl_1', test_id: 'TC01', status: 'awaiting_human' }],
+        live_frame: { seq: 3, test_id: 'TC01', step: 'Step 1: navigate', page_url: 'https://example.com', browser: 'chromium' },
+        live_playwright_results: [{ test_id: 'TC01', status: 'passed', screenshots: ['/evidence/a.png'] }],
+      },
+    };
   };
   const status = await executionService.getExecutionRun('run_local_1');
   assert.equal(recorded[0].url, '/runs/run_local_1');
   assert.equal(status.stage, 'playwright');
+  assert.equal(status.hitl_sessions?.[0]?.session_id, 'hitl_1');
+  assert.equal(status.live_frame?.seq, 3);
+  assert.equal(status.live_playwright_results?.[0]?.test_id, 'TC01');
   const report = await executionService.getExecutionReport('run_local_1');
   assert.equal(recorded[1].url, '/runs/run_local_1/report');
   assert.equal(report.run_id, 'run_local_1');

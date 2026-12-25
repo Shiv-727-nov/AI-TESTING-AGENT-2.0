@@ -75,6 +75,8 @@ class PlaywrightTestRequest(BaseModel):
     steps: Optional[List[Dict[str, Any]]] = None
     expected: Optional[List[Dict[str, Any]]] = None
     assertions: Optional[List[Any]] = None
+    auth: Optional[AuthConfig] = None
+    authentication: Optional[Dict[str, Any]] = None
 
 
 class ApiTestRequest(BaseModel):
@@ -119,6 +121,7 @@ class FullExecutionRequest(BaseModel):
     max_crawl_pages: int = Field(default=8, ge=1, le=50)
     browser: str = "chromium"
     browsers: Optional[List[str]] = None
+    headless: bool = True
     take_screenshots: bool = True
     verify_tls: Optional[bool] = None
     hitl_enabled: Optional[bool] = None
@@ -259,7 +262,12 @@ def execute_functional_test(request: PlaywrightTestRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(val_err))
     # No persisted run and no HITL token exist for this synchronous call, so a
     # login/CAPTCHA pause could never be answered (R-22): fail fast instead.
-    result = execute_playwright_test(test_case, browser_type=selected[0], hitl_fail_fast=True)
+    result = execute_playwright_test(
+        test_case,
+        browser_type=selected[0],
+        auth_override=request.auth,
+        hitl_fail_fast=True,
+    )
     return {"message": "Functional test completed", "result": result}
 
 

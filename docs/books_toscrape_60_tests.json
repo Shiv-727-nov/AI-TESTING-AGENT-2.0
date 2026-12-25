@@ -1,0 +1,1741 @@
+[
+  {
+    "test_id": "BK01",
+    "name": "Homepage displays All products heading",
+    "url": "https://books.toscrape.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "All products"
+      },
+      {
+        "type": "title_contains",
+        "value": "Books to Scrape"
+      }
+    ]
+  },
+  {
+    "test_id": "BK02",
+    "name": "Homepage displays product grid and category sidebar",
+    "url": "https://books.toscrape.com/",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_pod"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".side_categories"
+      }
+    ]
+  },
+  {
+    "test_id": "BK03",
+    "name": "Catalog pagination page 2 loads",
+    "url": "https://books.toscrape.com/catalogue/page-2.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/page-2.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_pod"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "Page 2 of"
+      }
+    ]
+  },
+  {
+    "test_id": "BK04",
+    "name": "Catalog pagination page 3 loads",
+    "url": "https://books.toscrape.com/catalogue/page-3.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/page-3.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_pod"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "Page 3 of"
+      }
+    ]
+  },
+  {
+    "test_id": "BK05",
+    "name": "Catalog pagination page 4 loads",
+    "url": "https://books.toscrape.com/catalogue/page-4.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/page-4.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_pod"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "Page 4 of"
+      }
+    ]
+  },
+  {
+    "test_id": "BK06",
+    "name": "Catalog pagination page 5 loads",
+    "url": "https://books.toscrape.com/catalogue/page-5.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/page-5.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_pod"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      },
+      {
+        "type": "text_contains",
+        "selector": "body",
+        "value": "Page 5 of"
+      }
+    ]
+  },
+  {
+    "test_id": "BK07",
+    "name": "Category loads: Travel",
+    "url": "https://books.toscrape.com/catalogue/category/books/travel_2/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/travel_2/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Travel"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK08",
+    "name": "Category loads: Mystery",
+    "url": "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/mystery_3/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Mystery"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK09",
+    "name": "Category loads: Historical Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/historical-fiction_4/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/historical-fiction_4/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Historical Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK10",
+    "name": "Category loads: Sequential Art",
+    "url": "https://books.toscrape.com/catalogue/category/books/sequential-art_5/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/sequential-art_5/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Sequential Art"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK11",
+    "name": "Category loads: Classics",
+    "url": "https://books.toscrape.com/catalogue/category/books/classics_6/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/classics_6/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Classics"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK12",
+    "name": "Category loads: Philosophy",
+    "url": "https://books.toscrape.com/catalogue/category/books/philosophy_7/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/philosophy_7/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Philosophy"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK13",
+    "name": "Category loads: Romance",
+    "url": "https://books.toscrape.com/catalogue/category/books/romance_8/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/romance_8/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Romance"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK14",
+    "name": "Category loads: Womens Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/womens-fiction_9/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/womens-fiction_9/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Womens Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK15",
+    "name": "Category loads: Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/fiction_10/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/fiction_10/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK16",
+    "name": "Category loads: Childrens",
+    "url": "https://books.toscrape.com/catalogue/category/books/childrens_11/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/childrens_11/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Childrens"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK17",
+    "name": "Category loads: Religion",
+    "url": "https://books.toscrape.com/catalogue/category/books/religion_12/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/religion_12/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Religion"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK18",
+    "name": "Category loads: Nonfiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/nonfiction_13/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/nonfiction_13/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Nonfiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK19",
+    "name": "Category loads: Music",
+    "url": "https://books.toscrape.com/catalogue/category/books/music_14/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/music_14/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Music"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK20",
+    "name": "Category loads: Default",
+    "url": "https://books.toscrape.com/catalogue/category/books/default_15/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/default_15/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Default"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK21",
+    "name": "Category loads: Science Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/science-fiction_16/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/science-fiction_16/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Science Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK22",
+    "name": "Category loads: Sports and Games",
+    "url": "https://books.toscrape.com/catalogue/category/books/sports-and-games_17/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/sports-and-games_17/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Sports and Games"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK23",
+    "name": "Category loads: Add a comment",
+    "url": "https://books.toscrape.com/catalogue/category/books/add-a-comment_18/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/add-a-comment_18/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Add a comment"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK24",
+    "name": "Category loads: Fantasy",
+    "url": "https://books.toscrape.com/catalogue/category/books/fantasy_19/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/fantasy_19/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Fantasy"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK25",
+    "name": "Category loads: New Adult",
+    "url": "https://books.toscrape.com/catalogue/category/books/new-adult_20/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/new-adult_20/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "New Adult"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK26",
+    "name": "Category loads: Young Adult",
+    "url": "https://books.toscrape.com/catalogue/category/books/young-adult_21/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/young-adult_21/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Young Adult"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK27",
+    "name": "Category loads: Science",
+    "url": "https://books.toscrape.com/catalogue/category/books/science_22/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/science_22/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Science"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK28",
+    "name": "Category loads: Poetry",
+    "url": "https://books.toscrape.com/catalogue/category/books/poetry_23/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/poetry_23/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Poetry"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK29",
+    "name": "Category loads: Paranormal",
+    "url": "https://books.toscrape.com/catalogue/category/books/paranormal_24/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/paranormal_24/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Paranormal"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK30",
+    "name": "Category loads: Art",
+    "url": "https://books.toscrape.com/catalogue/category/books/art_25/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/art_25/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Art"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK31",
+    "name": "Category loads: Psychology",
+    "url": "https://books.toscrape.com/catalogue/category/books/psychology_26/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/psychology_26/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Psychology"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK32",
+    "name": "Category loads: Autobiography",
+    "url": "https://books.toscrape.com/catalogue/category/books/autobiography_27/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/autobiography_27/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Autobiography"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK33",
+    "name": "Category loads: Parenting",
+    "url": "https://books.toscrape.com/catalogue/category/books/parenting_28/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/parenting_28/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Parenting"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK34",
+    "name": "Category loads: Adult Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/adult-fiction_29/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/adult-fiction_29/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Adult Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK35",
+    "name": "Category loads: Humor",
+    "url": "https://books.toscrape.com/catalogue/category/books/humor_30/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/humor_30/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Humor"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK36",
+    "name": "Category loads: Horror",
+    "url": "https://books.toscrape.com/catalogue/category/books/horror_31/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/horror_31/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Horror"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK37",
+    "name": "Category loads: History",
+    "url": "https://books.toscrape.com/catalogue/category/books/history_32/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/history_32/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "History"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK38",
+    "name": "Category loads: Food and Drink",
+    "url": "https://books.toscrape.com/catalogue/category/books/food-and-drink_33/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/food-and-drink_33/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Food and Drink"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK39",
+    "name": "Category loads: Christian Fiction",
+    "url": "https://books.toscrape.com/catalogue/category/books/christian-fiction_34/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/christian-fiction_34/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Christian Fiction"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK40",
+    "name": "Category loads: Business",
+    "url": "https://books.toscrape.com/catalogue/category/books/business_35/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/business_35/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Business"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK41",
+    "name": "Category loads: Biography",
+    "url": "https://books.toscrape.com/catalogue/category/books/biography_36/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/biography_36/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Biography"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK42",
+    "name": "Category loads: Thriller",
+    "url": "https://books.toscrape.com/catalogue/category/books/thriller_37/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/thriller_37/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Thriller"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK43",
+    "name": "Category loads: Contemporary",
+    "url": "https://books.toscrape.com/catalogue/category/books/contemporary_38/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/contemporary_38/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Contemporary"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK44",
+    "name": "Category loads: Spirituality",
+    "url": "https://books.toscrape.com/catalogue/category/books/spirituality_39/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/spirituality_39/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Spirituality"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK45",
+    "name": "Category loads: Academic",
+    "url": "https://books.toscrape.com/catalogue/category/books/academic_40/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/academic_40/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Academic"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK46",
+    "name": "Category loads: Self Help",
+    "url": "https://books.toscrape.com/catalogue/category/books/self-help_41/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/category/books/self-help_41/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": "h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "text_contains",
+        "selector": "h1",
+        "value": "Self Help"
+      },
+      {
+        "type": "element_visible",
+        "selector": ".product_pod"
+      }
+    ]
+  },
+  {
+    "test_id": "BK47",
+    "name": "Book detail loads: A Light in the Attic",
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "A Light in the Attic"
+      }
+    ]
+  },
+  {
+    "test_id": "BK48",
+    "name": "Book detail loads: Tipping the Velvet",
+    "url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Tipping the Velvet"
+      }
+    ]
+  },
+  {
+    "test_id": "BK49",
+    "name": "Book detail loads: Soumission",
+    "url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/soumission_998/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Soumission"
+      }
+    ]
+  },
+  {
+    "test_id": "BK50",
+    "name": "Book detail loads: Sharp Objects",
+    "url": "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/sharp-objects_997/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Sharp Objects"
+      }
+    ]
+  },
+  {
+    "test_id": "BK51",
+    "name": "Book detail loads: Sapiens: A Brief History of Humankind",
+    "url": "https://books.toscrape.com/catalogue/sapiens-a-brief-history-of-humankind_996/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/sapiens-a-brief-history-of-humankind_996/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Sapiens"
+      }
+    ]
+  },
+  {
+    "test_id": "BK52",
+    "name": "Book detail loads: The Requiem Red",
+    "url": "https://books.toscrape.com/catalogue/the-requiem-red_995/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/the-requiem-red_995/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "The Requiem Red"
+      }
+    ]
+  },
+  {
+    "test_id": "BK53",
+    "name": "Book detail loads: The Dirty Little Secrets of Getting Your D",
+    "url": "https://books.toscrape.com/catalogue/the-dirty-little-secrets-of-getting-your-dream-job_994/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/the-dirty-little-secrets-of-getting-your-dream-job_994/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "The Dirty Little Secrets "
+      }
+    ]
+  },
+  {
+    "test_id": "BK54",
+    "name": "Book detail loads: The Coming Woman: A Novel Based on the Lif",
+    "url": "https://books.toscrape.com/catalogue/the-coming-woman-a-novel-based-on-the-life-of-the-infamous-feminist-victoria-woodhull_993/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/the-coming-woman-a-novel-based-on-the-life-of-the-infamous-feminist-victoria-woodhull_993/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "The Coming Woman"
+      }
+    ]
+  },
+  {
+    "test_id": "BK55",
+    "name": "Book detail loads: The Boys in the Boat: Nine Americans and T",
+    "url": "https://books.toscrape.com/catalogue/the-boys-in-the-boat-nine-americans-and-their-epic-quest-for-gold-at-the-1936-berlin-olympics_992/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/the-boys-in-the-boat-nine-americans-and-their-epic-quest-for-gold-at-the-1936-berlin-olympics_992/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "The Boys in the Boat"
+      }
+    ]
+  },
+  {
+    "test_id": "BK56",
+    "name": "Book detail loads: The Black Maria",
+    "url": "https://books.toscrape.com/catalogue/the-black-maria_991/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/the-black-maria_991/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "The Black Maria"
+      }
+    ]
+  },
+  {
+    "test_id": "BK57",
+    "name": "Book detail loads: Starving Hearts (Triangular Trade Trilogy,",
+    "url": "https://books.toscrape.com/catalogue/starving-hearts-triangular-trade-trilogy-1_990/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/starving-hearts-triangular-trade-trilogy-1_990/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Starving Hearts (Triangul"
+      }
+    ]
+  },
+  {
+    "test_id": "BK58",
+    "name": "Book detail loads: Shakespeare&#39;s Sonnets",
+    "url": "https://books.toscrape.com/catalogue/shakespeares-sonnets_989/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/shakespeares-sonnets_989/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Shakespeare&#39;s Sonnets"
+      }
+    ]
+  },
+  {
+    "test_id": "BK59",
+    "name": "Book detail loads: Set Me Free",
+    "url": "https://books.toscrape.com/catalogue/set-me-free_988/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/set-me-free_988/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Set Me Free"
+      }
+    ]
+  },
+  {
+    "test_id": "BK60",
+    "name": "Book detail loads: Scott Pilgrim&#39;s Precious Little Life (",
+    "url": "https://books.toscrape.com/catalogue/scott-pilgrims-precious-little-life-scott-pilgrim-1_987/index.html",
+    "type": "positive",
+    "steps": [
+      {
+        "action": "navigate",
+        "input": "https://books.toscrape.com/catalogue/scott-pilgrims-precious-little-life-scott-pilgrim-1_987/index.html"
+      },
+      {
+        "action": "wait",
+        "input": {
+          "selector": ".product_main h1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "type": "element_visible",
+        "selector": ".product_main .price_color"
+      },
+      {
+        "type": "text_contains",
+        "selector": ".product_main h1",
+        "value": "Scott Pilgrim&#39;s Preci"
+      }
+    ]
+  }
+]

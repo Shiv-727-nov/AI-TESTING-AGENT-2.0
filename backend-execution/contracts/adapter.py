@@ -24,6 +24,7 @@ from contracts.schemas import (
     SecurityTestSpec,
     UIActionType,
     UIStepSpec,
+    canonical_assertion_type,
 )
 
 # Standard CSS/Playwright selector prefixes or markers that distinguish a real
@@ -37,6 +38,8 @@ _COMMON_HTML_TAGS = frozenset({
 })
 
 _ROLE_KEYWORDS: Dict[str, str] = {
+    "radio": "radio",
+    "checkbox": "checkbox",
     "link": "link",
     "button": "button",
     "btn": "button",
@@ -45,8 +48,6 @@ _ROLE_KEYWORDS: Dict[str, str] = {
     "field": "textbox",
     "combobox": "combobox",
     "search": "searchbox",
-    "checkbox": "checkbox",
-    "radio": "radio",
     "tab": "tab",
     "menu": "menu",
     "menuitem": "menuitem",
@@ -75,11 +76,19 @@ def _humanize_slug(slug: str) -> str:
 
 
 def _infer_role_from_phrase(phrase: str) -> Optional[str]:
-    lower = phrase.lower()
+    unquoted = re.sub(r"['\"][^'\"]*['\"]", " ", phrase).lower()
+    if re.search(r"\bradio(?:\s+button)?\b", unquoted):
+        return "radio"
+    if re.search(r"\bcheckbox\b", unquoted):
+        return "checkbox"
+    best_role: Optional[str] = None
+    best_pos = -1
     for kw, role in _ROLE_KEYWORDS.items():
-        if re.search(rf"\b{re.escape(kw)}\b", lower):
-            return role
-    return None
+        for m in re.finditer(rf"\b{re.escape(kw)}\b", unquoted):
+            if m.end() >= best_pos:
+                best_pos = m.end()
+                best_role = role
+    return best_role
 
 
 def _build_flow_element_index(flow: Optional[Dict[str, Any]]) -> Dict[Tuple[str, str], Dict[str, Any]]:
@@ -142,25 +151,31 @@ def _build_locator(
         if not inferred_role:
             inferred_role = _infer_role_from_phrase(el_type)
 
+    is_slug_target = bool(target and re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)+", target))
+    if not inferred_name and target and not is_slug_target:
+        # Human-readable control label provided directly in target
+        inferred_name = target
+
     if not inferred_name and action_phrase:
-        quoted = re.findall(r"['\"]([^'\"]+)['\"]", action_phrase)
+        cleaned_action = re.sub(r"\s+without\s+.+$", "", action_phrase.strip(), flags=re.I)
+        quoted = re.findall(r"['\"]([^'\"]+)['\"]", cleaned_action)
         if quoted:
             inferred_name = quoted[0].strip()
-        elif target or not _PROSE_ONLY_NOUNS.search(action_phrase):
+        elif target or not _PROSE_ONLY_NOUNS.search(cleaned_action):
             # e.g., "Click the Issues link" -> "Issues"
             m = re.search(
-                r"(?:click|press|tap|focus|locate|check|verify|open|select|hover|read)\s+"
+                r"(?:click|press|tap|focus|locate|check|verify|open|select|hover|read|submit)\s+"
                 r"(?:on\s+|into\s+|for\s+)?(?:the\s+|a\s+|an\s+)?"
                 r"(.+?)"
-                r"(?:\s+(?:directory\s+link|button\s+label|link|button|btn|input|field|textbox|combobox|tab|menu|menuitem|dropdown|area|element|label))?\.?$",
-                action_phrase.strip(),
+                r"(?:\s+(?:radio\s+button|directory\s+link|button\s+label|link|button|btn|input|field|textbox|combobox|radio|checkbox|tab|menu|menuitem|dropdown|area|element|label))?\.?$",
+                cleaned_action,
                 re.I,
             )
             if m:
                 candidate = m.group(1).strip()
                 if candidate and not _PROSE_ONLY_NOUNS.search(candidate):
                     # When target is None, only accept if an explicit UI control type was named
-                    if target or inferred_role in ("button", "link", "textbox", "searchbox", "combobox", "tab"):
+                    if target or inferred_role in ("button", "link", "textbox", "searchbox", "combobox", "tab", "radio", "checkbox"):
                         inferred_name = candidate
 
     if not target and not inferred_name:
@@ -175,9 +190,9 @@ def _build_locator(
         semantic_id=target or None,
         role=inferred_role,
         name=inferred_name,
-        text=inferred_name if inferred_role in (None, "link", "button", "tab", "menuitem") else None,
+        text=inferred_name if inferred_role in (None, "link", "button", "tab", "menuitem", "radio") else None,
         placeholder=inferred_name if inferred_role in ("textbox", "searchbox", "combobox") else None,
-        label=inferred_name if inferred_role in ("textbox", "searchbox", "combobox", "checkbox") else None,
+        label=inferred_name if inferred_role in ("textbox", "searchbox", "combobox", "checkbox", "radio") else None,
     )
 
 
@@ -252,6 +267,24 @@ def _translate_step(
         "delay": UIActionType.WAIT_FOR.value,
         "sleep": UIActionType.WAIT_FOR.value,
         "scroll": UIActionType.SCROLL.value,
+        "back": UIActionType.GO_BACK.value,
+        "go_back": UIActionType.GO_BACK.value,
+        "navigate_back": UIActionType.GO_BACK.value,
+        "browser_back": UIActionType.GO_BACK.value,
+        "history_back": UIActionType.GO_BACK.value,
+        "prev_page": UIActionType.GO_BACK.value,
+        "previous_page": UIActionType.GO_BACK.value,
+        "forward": UIActionType.GO_FORWARD.value,
+        "go_forward": UIActionType.GO_FORWARD.value,
+        "navigate_forward": UIActionType.GO_FORWARD.value,
+        "browser_forward": UIActionType.GO_FORWARD.value,
+        "history_forward": UIActionType.GO_FORWARD.value,
+        "reload": UIActionType.RELOAD.value,
+        "refresh": UIActionType.RELOAD.value,
+        "browser_reload": UIActionType.RELOAD.value,
+        "browser_refresh": UIActionType.RELOAD.value,
+        "page_reload": UIActionType.RELOAD.value,
+        "page_refresh": UIActionType.RELOAD.value,
         "assert": UIActionType.ASSERT.value,
         "verify": UIActionType.ASSERT.value,
         "expect": UIActionType.ASSERT.value,
@@ -266,6 +299,36 @@ def _translate_step(
                 step_number=step.get("step_number") or (idx + 1),
                 action=mapped,
                 value=nav_url,
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+
+        if mapped in (
+            UIActionType.GO_BACK.value,
+            UIActionType.GO_FORWARD.value,
+            UIActionType.RELOAD.value,
+        ):
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=mapped,
+                locator=None,
+                value=None,
+                timeout_ms=int(step.get("timeout_ms") or 10000),
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+
+        if mapped == UIActionType.SELECT.value and target_raw and re.search(
+            r"\b(?:role=(?:radio|checkbox)|type=['\"]?(?:radio|checkbox))",
+            target_raw,
+            re.I,
+        ):
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=UIActionType.CLICK.value,
+                locator=_build_locator(target_raw, "", screen_id, flow_index, explicit_loc),
+                value=None,
+                timeout_ms=int(step.get("timeout_ms") or 10000),
                 raw_action=action_raw,
                 raw_target=target_raw or None,
             ), None
@@ -285,6 +348,47 @@ def _translate_step(
         ), None
 
     # 2. Natural-language Brain step translation (deterministic linguistic mapping)
+    has_explicit_selector = bool(target_raw and looks_like_dom_selector(target_raw))
+    if not has_explicit_selector:
+        if re.search(
+            r"\b(?:browser\s+back|back\s+arrow|back\s+button\s+(?:in|of)\s+(?:the\s+)?browser|"
+            r"go\s+back|navigate\s+back|step\s+back|history\s+back|"
+            r"return\s+to\s+(?:the\s+)?previous\s+page|previous\s+page)\b",
+            action_lower,
+        ):
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=UIActionType.GO_BACK.value,
+                locator=None,
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+        if re.search(
+            r"\b(?:browser\s+forward|forward\s+arrow|forward\s+button\s+(?:in|of)\s+(?:the\s+)?browser|"
+            r"go\s+forward|navigate\s+forward|step\s+forward|history\s+forward|"
+            r"next\s+page\s+in\s+history)\b",
+            action_lower,
+        ):
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=UIActionType.GO_FORWARD.value,
+                locator=None,
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+        if re.search(
+            r"\b(?:browser\s+reload|browser\s+refresh|reload\s+(?:the\s+)?page|"
+            r"refresh\s+(?:the\s+)?page|hard\s+reload|page\s+refresh|page\s+reload)\b",
+            action_lower,
+        ):
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=UIActionType.RELOAD.value,
+                locator=None,
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+
     loc = _build_locator(target_raw, action_raw, screen_id, flow_index, explicit_loc)
 
     # Passive inspection / observation steps ("Locate...", "Observe...", "Verify...", "Check...", "Read...")
@@ -360,6 +464,52 @@ def _translate_step(
             raw_target=target_raw or None,
         ), None
 
+    if re.match(r"^scroll\b", action_lower):
+        scroll_loc = _build_locator(target_raw, "", screen_id, flow_index, explicit_loc) if target_raw else None
+        return UIStepSpec(
+            step_number=step.get("step_number") or (idx + 1),
+            action=UIActionType.SCROLL.value,
+            locator=scroll_loc,
+            raw_action=action_raw,
+            raw_target=target_raw or None,
+        ), None
+
+    if re.match(r"^submit\b", action_lower):
+        # Natural-language form submission step
+        if loc and loc.has_any_signal():
+            if loc.role in ("button", "link"):
+                return UIStepSpec(
+                    step_number=step.get("step_number") or (idx + 1),
+                    action=UIActionType.CLICK.value,
+                    locator=loc,
+                    raw_action=action_raw,
+                    raw_target=target_raw or None,
+                ), None
+            return UIStepSpec(
+                step_number=step.get("step_number") or (idx + 1),
+                action=UIActionType.PRESS.value,
+                locator=loc,
+                value="Enter",
+                raw_action=action_raw,
+                raw_target=target_raw or None,
+            ), None
+        return UIStepSpec(
+            step_number=step.get("step_number") or (idx + 1),
+            action=UIActionType.PRESS.value,
+            value="Enter",
+            raw_action=action_raw,
+            raw_target=target_raw or None,
+        ), None
+
+    if re.search(r"\b(?:select|choose|check)\b", action_lower) and re.search(r"\b(?:radio|checkbox)\b", action_lower):
+        return UIStepSpec(
+            step_number=step.get("step_number") or (idx + 1),
+            action=UIActionType.CLICK.value,
+            locator=loc,
+            raw_action=action_raw,
+            raw_target=target_raw or None,
+        ), None
+
     if re.search(r"\b(?:select|choose)\b", action_lower) and value is not None:
         return UIStepSpec(
             step_number=step.get("step_number") or (idx + 1),
@@ -386,6 +536,10 @@ def _translate_assertions(
     raw_tc: Dict[str, Any],
     screen_id: Optional[str],
     flow_index: Dict[Tuple[str, str], Dict[str, Any]],
+    *,
+    screen_routes: Optional[Dict[str, str]] = None,
+    entry_screen: Optional[str] = None,
+    base_url: str = "",
 ) -> Tuple[List[AssertionSpec], bool, List[str]]:
     """Convert Brain `assertions[]` and legacy `expected[]` into AssertionSpec objects."""
     specs: List[AssertionSpec] = []
@@ -398,11 +552,19 @@ def _translate_assertions(
         for exp in raw_expected:
             if not isinstance(exp, dict):
                 continue
-            exp_type = str(exp.get("type") or "").strip().lower()
+            exp_type = canonical_assertion_type(exp.get("type"))
             if not exp_type or exp_type == "assertion":
                 raw_text = str(exp.get("value") or exp.get("assertion") or "").strip()
                 if raw_text:
-                    parsed, is_man, err = _parse_nl_assertion(raw_text, exp.get("verification_method"), screen_id, flow_index)
+                    parsed, is_man, err = _parse_nl_assertion(
+                        raw_text,
+                        exp.get("verification_method"),
+                        screen_id,
+                        flow_index,
+                        screen_routes=screen_routes,
+                        entry_screen=entry_screen,
+                        base_url=base_url,
+                    )
                     manual_only = manual_only or is_man
                     if parsed:
                         specs.append(parsed)
@@ -426,21 +588,41 @@ def _translate_assertions(
                 flow_index,
                 explicit_loc if isinstance(explicit_loc, dict) else None,
             )
+            attr_name = exp.get("attribute")
+            exp_val = exp.get("value")
+            if (
+                exp_type == AssertionType.ATTRIBUTE_EQUALS.value
+                and not (isinstance(attr_name, str) and attr_name.strip())
+                and isinstance(exp_val, str)
+                and "=" in exp_val
+            ):
+                lhs, rhs = exp_val.split("=", 1)
+                if lhs.strip():
+                    attr_name = lhs.strip()
+                    exp_val = rhs
             specs.append(AssertionSpec(
                 type=exp_type,
                 target=loc,
-                value=exp.get("value"),
-                attribute=exp.get("attribute"),
+                value=exp_val,
+                attribute=attr_name.strip() if isinstance(attr_name, str) and attr_name.strip() else None,
             ))
 
-    # 2. Brain `assertions` list (e.g. test-suite-v1 (6).json)
+    # 2. Brain `assertions` list
     raw_assertions = raw_tc.get("assertions") or []
     if isinstance(raw_assertions, list):
         # Skip duplicate structured assertions when `_spec_to_api_dict` mirrored `assertions` into `expected`.
         already_from_expected = bool(raw_expected) and raw_tc.get("schema_version") == SCHEMA_VERSION
         for ast in raw_assertions:
             if isinstance(ast, str):
-                parsed, is_man, err = _parse_nl_assertion(ast, None, screen_id, flow_index)
+                parsed, is_man, err = _parse_nl_assertion(
+                    ast,
+                    None,
+                    screen_id,
+                    flow_index,
+                    screen_routes=screen_routes,
+                    entry_screen=entry_screen,
+                    base_url=base_url,
+                )
                 manual_only = manual_only or is_man
                 if parsed:
                     specs.append(parsed)
@@ -449,26 +631,58 @@ def _translate_assertions(
             elif isinstance(ast, dict):
                 if already_from_expected and specs:
                     continue
-                if ast.get("type") and ast["type"] in {t.value for t in AssertionType}:
+                ast_type = canonical_assertion_type(ast.get("type"))
+                if ast_type and ast_type in {t.value for t in AssertionType}:
                     sel = ast.get("selector") or ast.get("target")
                     loc = _build_locator(str(sel) if isinstance(sel, str) else None, "", screen_id, flow_index, ast.get("target") if isinstance(ast.get("target"), dict) else None)
+                    attr_name = ast.get("attribute")
+                    ast_val = ast.get("value")
+                    if (
+                        ast_type == AssertionType.ATTRIBUTE_EQUALS.value
+                        and not (isinstance(attr_name, str) and attr_name.strip())
+                        and isinstance(ast_val, str)
+                        and "=" in ast_val
+                    ):
+                        lhs, rhs = ast_val.split("=", 1)
+                        if lhs.strip():
+                            attr_name = lhs.strip()
+                            ast_val = rhs
                     specs.append(AssertionSpec(
-                        type=str(ast["type"]),
+                        type=ast_type,
                         target=loc,
-                        value=ast.get("value"),
-                        attribute=ast.get("attribute"),
+                        value=ast_val,
+                        attribute=attr_name.strip() if isinstance(attr_name, str) and attr_name.strip() else None,
                         case_sensitive=bool(ast.get("case_sensitive", False)),
                     ))
                 else:
                     text = str(ast.get("assertion") or ast.get("expected") or "").strip()
                     method = str(ast.get("verification_method") or "").strip() or None
-                    parsed, is_man, err = _parse_nl_assertion(text, method, screen_id, flow_index)
+                    parsed, is_man, err = _parse_nl_assertion(
+                        text,
+                        method,
+                        screen_id,
+                        flow_index,
+                        screen_routes=screen_routes,
+                        entry_screen=entry_screen,
+                        base_url=base_url,
+                    )
                     manual_only = manual_only or is_man
                     if parsed:
                         specs.append(parsed)
                     if err:
-                        # Recover concrete expected text from expected_result / expected_results when assertion is generic
-                        recovered = _recover_from_expected_result(raw_tc, method) if not is_man else None
+                        # Recover concrete expected text or screen route from expected_result when assertion prose is generic
+                        recovered = (
+                            _recover_from_expected_result(
+                                raw_tc,
+                                method,
+                                current_screen_id=screen_id,
+                                screen_routes=screen_routes,
+                                entry_screen=entry_screen,
+                                base_url=base_url,
+                            )
+                            if not is_man
+                            else None
+                        )
                         if recovered is not None:
                             specs.append(recovered)
                         else:
@@ -477,11 +691,61 @@ def _translate_assertions(
     return specs, manual_only, issues
 
 
+def _normalize_screen_token(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
+
+
+def _resolve_screen_reference_to_route(
+    screen_ref: str,
+    *,
+    current_screen_id: Optional[str] = None,
+    screen_routes: Optional[Dict[str, str]] = None,
+    entry_screen: Optional[str] = None,
+    base_url: str = "",
+) -> Optional[Tuple[str, bool]]:
+    """Dynamically resolve a screen identifier or route token against the suite's screen map and base_url."""
+    cleaned = str(screen_ref or "").strip().strip("'\"")
+    if cleaned.endswith(".") and len(cleaned) > 1:
+        cleaned = cleaned[:-1]
+    if not cleaned:
+        return None
+    if cleaned.startswith(("http://", "https://")):
+        return cleaned, False
+    if cleaned.startswith("/"):
+        return cleaned, (cleaned == "/")
+
+    norm_ref = _normalize_screen_token(cleaned)
+    if not norm_ref:
+        return None
+
+    for sid, route in (screen_routes or {}).items():
+        if route and _normalize_screen_token(sid) == norm_ref:
+            return route, (route == "/")
+
+    base_path = (urlparse(base_url).path.rstrip("/") if base_url else "") or "/"
+    if entry_screen and _normalize_screen_token(entry_screen) == norm_ref:
+        return base_path, (base_path == "/")
+
+    if current_screen_id and _normalize_screen_token(current_screen_id) == norm_ref:
+        cur_route = (screen_routes or {}).get(current_screen_id)
+        if cur_route:
+            return cur_route, (cur_route == "/")
+        if not entry_screen or _normalize_screen_token(current_screen_id) == _normalize_screen_token(entry_screen):
+            return base_path, (base_path == "/")
+
+    return None
+
+
 def _recover_from_expected_result(
     raw_tc: Dict[str, Any],
     method: Optional[str],
+    *,
+    current_screen_id: Optional[str] = None,
+    screen_routes: Optional[Dict[str, str]] = None,
+    entry_screen: Optional[str] = None,
+    base_url: str = "",
 ) -> Optional[AssertionSpec]:
-    """Extract concrete quoted UI text from expected_result when assertions[] uses a generic phrase."""
+    """Extract concrete quoted UI text or dynamic target screen URL from expected_result when assertions[] is generic."""
     candidates: List[str] = []
     if isinstance(raw_tc.get("expected_result"), str):
         candidates.append(raw_tc["expected_result"])
@@ -505,7 +769,114 @@ def _recover_from_expected_result(
                 raw_assertion=text,
                 verification_method=method,
             )
+        scr_m = re.search(r"\bon\s+the\s+([A-Za-z0-9/_-]+)\s+(?:screen|page)\b", text, re.I)
+        if scr_m:
+            resolved = _resolve_screen_reference_to_route(
+                scr_m.group(1),
+                current_screen_id=current_screen_id,
+                screen_routes=screen_routes,
+                entry_screen=entry_screen,
+                base_url=base_url,
+            )
+            if resolved is not None:
+                route_val, is_exact = resolved
+                if route_val == "/" and is_exact:
+                    return AssertionSpec(
+                        type=AssertionType.URL_MATCHES.value,
+                        value=r"^https?://[^/]+/?(?:\?.*|#.*)?$",
+                        raw_assertion=text,
+                        verification_method="URL",
+                    )
+                return AssertionSpec(
+                    type=AssertionType.URL_CONTAINS.value,
+                    value=route_val,
+                    raw_assertion=text,
+                    verification_method="URL",
+                )
     return None
+
+
+def _extract_url_assertion_target(
+    text: str,
+    *,
+    current_screen_id: Optional[str] = None,
+    screen_routes: Optional[Dict[str, str]] = None,
+    entry_screen: Optional[str] = None,
+    base_url: str = "",
+) -> Optional[Tuple[str, bool]]:
+    """Extract (url_or_path, is_exact_url) from URL or screen-retention assertion prose."""
+    s = text.strip()
+    m_url = re.match(
+        r"^(?:the\s+)?(?:url\s+(is|equals|contains|includes|ends\s+with)|"
+        r"(?:the\s+)?user\s+is\s+redirected\s+to|navigates?\s+to)\s+['\"]?([^\s'\"]+)['\"]?$",
+        s,
+        re.I,
+    )
+    if m_url:
+        verb = (m_url.group(1) or "").lower()
+        raw_val = m_url.group(2).strip()
+        if raw_val.endswith(".") and raw_val != ".":
+            raw_val = raw_val[:-1]
+        is_exact = verb in ("is", "equals")
+        return (raw_val or "/"), is_exact
+
+    m_stay = re.match(
+        r"^(?:the\s+)?user\s+remains\s+on\s+(?:the\s+)?(.+?)(?:\s+screen|\s+page)?\.?$",
+        s,
+        re.I,
+    )
+    if m_stay:
+        return _resolve_screen_reference_to_route(
+            m_stay.group(1),
+            current_screen_id=current_screen_id,
+            screen_routes=screen_routes,
+            entry_screen=entry_screen,
+            base_url=base_url,
+        )
+
+    return None
+
+
+_GENERIC_ROLE_PHRASE = (
+    r"radio\s+button|search\s+box|button|btn|link|textbox|searchbox|"
+    r"input|field|combobox|checkbox|radio|heading|element|tab|menu|menuitem|dropdown"
+)
+
+
+def _build_assertion_element_locator(el_phrase: str) -> LocatorStrategy:
+    """Build a LocatorStrategy from an element-state assertion subject using generic ARIA/HTML role tokens."""
+    role = _infer_role_from_phrase(el_phrase)
+    quoted = re.findall(r"['\"]([^'\"]+)['\"]", el_phrase)
+    if quoted:
+        label = quoted[0].strip()
+        return LocatorStrategy(
+            role=role,
+            name=label,
+            text=label,
+        )
+    cleaned_name = re.sub(r"^(?:the|a|an)\s+", "", el_phrase.strip(), flags=re.I)
+    cleaned_name = re.sub(
+        rf"^(?:{_GENERIC_ROLE_PHRASE})\s+",
+        "",
+        cleaned_name,
+        flags=re.I,
+    ).strip()
+    cleaned_name = re.sub(
+        rf"\s+(?:{_GENERIC_ROLE_PHRASE})$",
+        "",
+        cleaned_name,
+        flags=re.I,
+    ).strip()
+    is_slug = bool(re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)+", cleaned_name))
+    return LocatorStrategy(
+        test_id=cleaned_name if is_slug else None,
+        semantic_id=cleaned_name if is_slug else None,
+        role=role,
+        name=_humanize_slug(cleaned_name) if is_slug else cleaned_name,
+        text=None if is_slug else cleaned_name,
+        label=cleaned_name if role in ("textbox", "searchbox", "combobox", "checkbox", "radio") and not is_slug else None,
+        placeholder=cleaned_name if role in ("textbox", "searchbox", "combobox") and not is_slug else None,
+    )
 
 
 def _parse_nl_assertion(
@@ -513,8 +884,12 @@ def _parse_nl_assertion(
     method: Optional[str],
     screen_id: Optional[str],
     flow_index: Dict[Tuple[str, str], Dict[str, Any]],
+    *,
+    screen_routes: Optional[Dict[str, str]] = None,
+    entry_screen: Optional[str] = None,
+    base_url: str = "",
 ) -> Tuple[Optional[AssertionSpec], bool, Optional[str]]:
-    """Parse a Brain natural-language assertion into a machine-verifiable AssertionSpec."""
+    """Parse a natural-language assertion into a machine-verifiable AssertionSpec."""
     if method and method.lower() == "manual":
         return None, True, f"Assertion requires manual verification: {text!r}"
 
@@ -523,19 +898,42 @@ def _parse_nl_assertion(
 
     lower = text.lower().strip()
 
-    # URL assertions: "URL contains /path", "URL is /path", "Navigates to host"
-    m_url = re.match(r"^(?:url\s+(?:contains|includes|is|equals)|navigates?\s+to)\s+['\"]?([^\s'\"]+)['\"]?", text, re.I)
-    if m_url:
+    # 1. URL & screen-route assertions
+    url_extracted = _extract_url_assertion_target(
+        text,
+        current_screen_id=screen_id,
+        screen_routes=screen_routes,
+        entry_screen=entry_screen,
+        base_url=base_url,
+    )
+    if url_extracted is not None:
+        url_val, is_exact = url_extracted
+        if re.search(r"\{[A-Za-z0-9_-]+\}", url_val):
+            pattern = re.escape(url_val)
+            pattern = re.sub(r"\\\{[A-Za-z0-9_-]+\\\}", r"[^/?#]+", pattern)
+            return AssertionSpec(
+                type=AssertionType.URL_MATCHES.value,
+                value=pattern,
+                raw_assertion=text,
+                verification_method=method,
+            ), False, None
+        if url_val == "/" and is_exact:
+            return AssertionSpec(
+                type=AssertionType.URL_MATCHES.value,
+                value=r"^https?://[^/]+/?(?:\?.*|#.*)?$",
+                raw_assertion=text,
+                verification_method=method,
+            ), False, None
         return AssertionSpec(
             type=AssertionType.URL_CONTAINS.value,
-            value=m_url.group(1),
+            value=url_val,
             raw_assertion=text,
             verification_method=method,
         ), False, None
 
-    # Quoted text assertions: "Text 'No projects found' is visible", "Text contains 'Error: Server Error'", "Text is 'main branch'"
+    # 2. Quoted UI text assertions
     quoted = re.findall(r"['\"]([^'\"]+)['\"]", text)
-    if quoted and (method in (None, "UI text") or "text" in lower or "heading" in lower):
+    if quoted and (method in (None, "UI text") or "text" in lower or ("heading" in lower and method != "element state")):
         return AssertionSpec(
             type=AssertionType.TEXT_CONTAINS.value,
             value=quoted[0],
@@ -543,36 +941,36 @@ def _parse_nl_assertion(
             verification_method=method,
         ), False, None
 
-    # Element visibility / existence: "Enterprise button is visible", "go-to-file element exists"
+    # 3. Element enabled state
+    m_en = re.match(
+        r"^(.+?)\s+(?:is\s+enabled|is\s+interactable)\.?$",
+        text,
+        re.I,
+    )
+    if m_en:
+        loc = _build_assertion_element_locator(m_en.group(1).strip())
+        return AssertionSpec(
+            type=AssertionType.ELEMENT_ENABLED.value,
+            target=loc,
+            raw_assertion=text,
+            verification_method=method,
+        ), False, None
+
+    # 4. Element visibility / existence
     m_el = re.match(
-        r"^(.+?)\s+(?:is\s+visible|is\s+present|is\s+displayed|is\s+clickable|exists|is\s+shown)\.?$",
+        r"^(.+?)\s+(?:is\s+visible|is\s+present|is\s+displayed|is\s+clickable|exists|is\s+shown|"
+        r"remains\s+on\s+(?:the\s+)?screen|remains\s+visible|appears)\.?$",
         text,
         re.I,
     )
     if m_el:
         el_phrase = m_el.group(1).strip()
-        # Reject vague un-parameterized assertions like "Empty state text" or "Error message"
         if re.fullmatch(r"(?:empty\s+state\s+text|error\s+message|success\s+message|warning\s+text)", el_phrase, re.I):
             return None, False, f"Ambiguous assertion without concrete expected text or locator: {text!r}"
+        if (method or "").lower() == "ui text" and not quoted and re.search(r"\b(?:notice|message|banner|statement|text|copy)\b$", el_phrase, re.I):
+            return None, False, f"Ambiguous UI text assertion without quoted literal: {text!r}"
 
-        # Clean trailing element type words while keeping role hint
-        role = _infer_role_from_phrase(el_phrase)
-        cleaned_name = re.sub(
-            r"\s+(?:button|btn|link|textbox|input|field|combobox|element|tab|url\s+textbox)$",
-            "",
-            el_phrase,
-            flags=re.I,
-        ).strip()
-
-        # Check if cleaned_name looks like a slug (e.g. "go-to-file", "search-jump")
-        is_slug = bool(re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)+", cleaned_name))
-        loc = LocatorStrategy(
-            test_id=cleaned_name if is_slug else None,
-            semantic_id=cleaned_name if is_slug else None,
-            role=role,
-            name=_humanize_slug(cleaned_name) if is_slug else cleaned_name,
-            text=None if is_slug else cleaned_name,
-        )
+        loc = _build_assertion_element_locator(el_phrase)
         return AssertionSpec(
             type=AssertionType.ELEMENT_VISIBLE.value,
             target=loc,
@@ -603,9 +1001,8 @@ def _resolve_route_url(base_url: str, route: Optional[str]) -> str:
 
 
 def _match_screen_for_url(url_target: str, screen_ids: List[str], entry_screen: str) -> Optional[str]:
-    """Match a URL target (e.g. '/Shiv-727-nov/ResQ/pulls', '/tree/main/app') to a screen_id."""
+    """Match a discovered or asserted URL target to a secondary screen_id by token overlap."""
     low = url_target.lower().rstrip("/")
-    # Check non-entry screens by token overlap (e.g. 'pull-requests' <-> 'pulls', 'app-tree' <-> 'app')
     best_sid: Optional[str] = None
     best_score = 0
     for sid in screen_ids:
@@ -630,22 +1027,22 @@ def _infer_screen_navigation(
     flow: Optional[Dict[str, Any]],
     flow_index: Dict[Tuple[str, str], Dict[str, Any]],
     explicit_routes: Dict[str, str],
-) -> Tuple[Dict[str, str], Dict[str, List[UIStepSpec]]]:
-    """Infer route URLs or click-precondition chains for secondary screen_ids.
-
-    Uses approved Flow navigation edges when available, and falls back to
-    matching URL-transition tests in the suite to their target screen_id.
-    """
+    discovered_pages: Optional[List[Dict[str, Any]]] = None,
+    navigation_edges: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[Dict[str, str], Dict[str, List[UIStepSpec]], Optional[str]]:
+    """Infer route URLs or precondition chains for secondary screen_ids from Flow, suite transitions, and live site discovery."""
     inferred_routes: Dict[str, str] = dict(explicit_routes)
     screen_pre_steps: Dict[str, List[UIStepSpec]] = {}
+    flow_entry: Optional[str] = None
 
     # 1. From approved Flow navigation graph (BFS from entry_screen_id)
     if isinstance(flow, dict) and flow.get("screens"):
         entry = flow.get("entry_screen_id") or flow["screens"][0].get("screen_id")
-        screens_by_id = {s.get("screen_id"): s for s in flow.get("screens") or [] if isinstance(s, dict)}
         if entry:
-            queue: List[Tuple[str, List[UIStepSpec]]] = [(str(entry), [])]
-            visited = {str(entry)}
+            flow_entry = str(entry)
+            screens_by_id = {s.get("screen_id"): s for s in flow.get("screens") or [] if isinstance(s, dict)}
+            queue: List[Tuple[str, List[UIStepSpec]]] = [(flow_entry, [])]
+            visited = {flow_entry}
             while queue:
                 curr_sid, path_steps = queue.pop(0)
                 if path_steps:
@@ -684,9 +1081,9 @@ def _infer_screen_navigation(
             seen_screens.append(str(sid))
 
     if not seen_screens:
-        return inferred_routes, screen_pre_steps
+        return inferred_routes, screen_pre_steps, flow_entry
 
-    entry_screen = seen_screens[0]
+    entry_screen = flow_entry or seen_screens[0]
     base_path = urlparse(base_url).path.rstrip("/") if base_url else ""
 
     for tc in raw_qa:
@@ -697,48 +1094,93 @@ def _infer_screen_navigation(
         url_target: Optional[str] = None
         for ast in tc.get("assertions") or []:
             if isinstance(ast, dict) and str(ast.get("verification_method") or "").upper() == "URL":
-                m = re.match(
-                    r"^(?:url\s+(?:contains|includes|is|equals)|navigates?\s+to)\s+['\"]?([^\s'\"]+)['\"]?",
+                extracted = _extract_url_assertion_target(
                     str(ast.get("assertion") or ""),
-                    re.I,
+                    current_screen_id=from_sid,
+                    screen_routes=inferred_routes,
+                    entry_screen=entry_screen,
+                    base_url=base_url,
                 )
-                if m:
-                    url_target = m.group(1)
+                if extracted is not None:
+                    url_target = extracted[0]
                     break
         if not url_target:
             continue
 
-        # Ignore links returning to entry base path (e.g. 'URL is /Shiv-727-nov/ResQ')
-        if base_path and url_target.rstrip("/") == base_path:
+        # Ignore links returning to entry base path
+        if url_target.rstrip("/") == base_path:
             continue
 
         target_sid = _match_screen_for_url(url_target, seen_screens, entry_screen)
         if not target_sid:
             continue
 
-        # If url_target is a concrete path, infer route (combining parent route if needed, e.g. /tree/main/app + /app/analytics)
-        if url_target.startswith("/"):
-            parent_route = inferred_routes.get(from_sid, "")
-            if parent_route and not url_target.startswith(parent_route) and parent_route.split("/")[-1] in url_target:
-                # e.g. parent '/tree/main/app' + '/app/analytics' -> '/tree/main/app/analytics'
-                overlap = parent_route.split("/")[-1]
+        # Only infer a static route URL when url_target has no dynamic template placeholders
+        is_template_route = bool(re.search(r"\{[A-Za-z0-9_-]+\}", url_target))
+        if url_target.startswith("/") and not is_template_route:
+            parent_route = inferred_routes.get(from_sid, "").rstrip("/")
+            overlap = parent_route.split("/")[-1] if parent_route else ""
+            if overlap and not url_target.startswith(parent_route) and f"/{overlap}/" in url_target:
                 suffix = url_target.split("/" + overlap, 1)[-1]
-                inferred_routes.setdefault(target_sid, parent_route.rstrip("/") + suffix)
+                inferred_routes.setdefault(target_sid, parent_route + suffix)
             else:
                 inferred_routes.setdefault(target_sid, url_target)
 
-        click_steps: List[UIStepSpec] = []
+        transition_steps: List[UIStepSpec] = []
         for idx_s, raw_s in enumerate(tc.get("steps") or []):
             if not isinstance(raw_s, dict):
                 continue
             sp, _ = _translate_step(idx_s, raw_s, from_sid, flow_index)
-            if sp and sp.action == UIActionType.CLICK.value and sp.locator:
-                click_steps.append(sp)
-        if click_steps:
+            if sp and sp.action in (
+                UIActionType.CLICK.value,
+                UIActionType.FILL.value,
+                UIActionType.PRESS.value,
+                UIActionType.SELECT.value,
+                UIActionType.CHECK.value,
+            ):
+                transition_steps.append(sp)
+        if transition_steps:
             base_chain = screen_pre_steps.get(from_sid, [])
-            screen_pre_steps.setdefault(target_sid, [*base_chain, *click_steps])
+            screen_pre_steps.setdefault(target_sid, [*base_chain, *transition_steps])
 
-    return inferred_routes, screen_pre_steps
+    # 3. Enrich remaining secondary screens dynamically from live website discovery (pages & navigation links)
+    for pg in discovered_pages or []:
+        if not isinstance(pg, dict):
+            continue
+        pg_path = str(pg.get("path") or "").strip()
+        if not pg_path or pg_path.rstrip("/") == base_path:
+            continue
+        matched_sid = _match_screen_for_url(pg_path, seen_screens, entry_screen)
+        if matched_sid and matched_sid not in inferred_routes:
+            inferred_routes[matched_sid] = pg_path
+
+    for edge in navigation_edges or []:
+        if not isinstance(edge, dict):
+            continue
+        to_url = str(edge.get("to_url") or "").strip()
+        link_text = str(edge.get("link_text") or "").strip()
+        to_path = urlparse(to_url).path if to_url else ""
+        probe = f"{to_path} {link_text}".strip()
+        if not probe or to_path.rstrip("/") == base_path:
+            continue
+        matched_sid = _match_screen_for_url(probe, seen_screens, entry_screen)
+        if not matched_sid:
+            continue
+        if to_path and to_path.startswith("/") and matched_sid not in inferred_routes:
+            inferred_routes[matched_sid] = to_path
+        if link_text and matched_sid not in screen_pre_steps:
+            link_loc = LocatorStrategy(role="link", name=link_text, text=link_text)
+            screen_pre_steps[matched_sid] = [
+                UIStepSpec(
+                    step_number=1,
+                    action=UIActionType.CLICK.value,
+                    locator=link_loc,
+                    raw_action=f"Click {link_text}",
+                    raw_target=link_text,
+                )
+            ]
+
+    return inferred_routes, screen_pre_steps, entry_screen
 
 
 _UI_NOISE_TOKENS = {
@@ -850,6 +1292,7 @@ def _adapt_qa_case(
     flow_index: Dict[Tuple[str, str], Dict[str, Any]],
     screen_routes: Dict[str, str],
     screen_pre_steps: Optional[Dict[str, List[UIStepSpec]]] = None,
+    entry_screen: Optional[str] = None,
 ) -> Tuple[Optional[FunctionalUITestSpec], Optional[Dict[str, Any]], Optional[PerformanceTestSpec], Optional[SecurityTestSpec], Optional[ExcludedTestRecord]]:
     test_id = str(raw_tc.get("test_id") or raw_tc.get("id") or "TC_UNKNOWN")
     title = str(raw_tc.get("title") or raw_tc.get("name") or f"Test {test_id}")
@@ -953,7 +1396,14 @@ def _adapt_qa_case(
         elif spec is not None:
             translated_steps.append(spec)
 
-    assertions, manual_only, assert_issues = _translate_assertions(raw_tc, screen_id, flow_index)
+    assertions, manual_only, assert_issues = _translate_assertions(
+        raw_tc,
+        screen_id,
+        flow_index,
+        screen_routes=screen_routes,
+        entry_screen=entry_screen,
+        base_url=base_url,
+    )
     if str(raw_tc.get("verification_method") or "").strip().lower() == "manual" or bool(raw_tc.get("manual_only")):
         if not manual_only:
             unsupported_reasons.append("Test case requires manual verification and cannot be reliably automated.")
@@ -995,6 +1445,39 @@ def _adapt_qa_case(
     auth_cfg = AuthConfig()
     if isinstance(raw_tc.get("auth"), dict):
         auth_cfg = AuthConfig.model_validate(raw_tc["auth"])
+    elif isinstance(raw_tc.get("authentication"), dict):
+        auth_meta = raw_tc["authentication"]
+        raw_profile = auth_meta.get("profile")
+        profile_name = str(raw_profile).strip() if isinstance(raw_profile, str) and raw_profile.strip() else None
+        if auth_meta.get("required"):
+            inline_state = auth_meta.get("storage_state") if isinstance(auth_meta.get("storage_state"), dict) else None
+            state_path = auth_meta.get("storage_state_path") if isinstance(auth_meta.get("storage_state_path"), str) else None
+            if inline_state or (state_path and state_path.strip()):
+                auth_cfg = AuthConfig(
+                    required=True,
+                    mode="storage_state",
+                    profile=profile_name,
+                    storage_state=inline_state,
+                    storage_state_path=state_path.strip() if state_path and state_path.strip() else None,
+                )
+            elif auth_meta.get("satisfied") is True and profile_name and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", profile_name):
+                auth_cfg = AuthConfig(
+                    required=True,
+                    mode="storage_state",
+                    profile=profile_name,
+                    storage_state_path=f"{profile_name}.storage-state.json",
+                )
+            else:
+                auth_cfg = AuthConfig(required=True, mode="none", profile=profile_name)
+        elif profile_name:
+            auth_cfg = AuthConfig(required=False, mode="none", profile=profile_name)
+
+    if raw_tc.get("executable") is False and (not translated_steps or not assertions):
+        readiness = raw_tc.get("execution_readiness")
+        if isinstance(readiness, dict):
+            for r in readiness.get("reasons") or []:
+                if isinstance(r, str) and r.strip() and r.strip() not in unsupported_reasons:
+                    unsupported_reasons.append(r.strip())
 
     test_data_dict: Dict[str, Any] = {}
     if isinstance(raw_tc.get("test_data"), dict):
@@ -1003,6 +1486,15 @@ def _adapt_qa_case(
         test_data_dict = {"default": raw_tc["test_data"]}
 
     _enrich_assertion_locators_from_steps(translated_steps, assertions)
+
+    normalized_source_refs: List[Dict[str, Any]] = []
+    raw_refs = raw_tc.get("source_refs")
+    if isinstance(raw_refs, list):
+        for ref in raw_refs:
+            if isinstance(ref, dict):
+                normalized_source_refs.append(ref)
+            elif isinstance(ref, str) and ref.strip():
+                normalized_source_refs.append({"segment_id": ref.strip()})
 
     ui_spec = FunctionalUITestSpec(
         schema_version=SCHEMA_VERSION,
@@ -1028,7 +1520,7 @@ def _adapt_qa_case(
         assertions=assertions,
         cleanup=list(raw_tc.get("cleanup") or []),
         timeout_ms=int(raw_tc.get("timeout_ms") or 30000),
-        source_refs=list(raw_tc.get("source_refs") or []),
+        source_refs=normalized_source_refs,
         manual_only=manual_only,
         unsupported_reasons=unsupported_reasons,
     )
@@ -1040,6 +1532,8 @@ def adapt_payload(
     base_url: str = "",
     flow: Optional[Dict[str, Any]] = None,
     screen_routes: Optional[Dict[str, str]] = None,
+    discovered_pages: Optional[List[Dict[str, Any]]] = None,
+    navigation_edges: Optional[List[Dict[str, Any]]] = None,
 ) -> AdaptedSuite:
     """Adapt any supported Brain, v1, v2, or legacy test suite payload into typed engine queues."""
     flow_index = _build_flow_element_index(flow)
@@ -1102,12 +1596,27 @@ def adapt_payload(
             raw_category="unit",
         ))
 
-    inferred_routes, screen_pre_steps = _infer_screen_navigation(raw_qa, base_url, flow, flow_index, routes)
+    inferred_routes, screen_pre_steps, entry_screen = _infer_screen_navigation(
+        raw_qa,
+        base_url,
+        flow,
+        flow_index,
+        routes,
+        discovered_pages=discovered_pages,
+        navigation_edges=navigation_edges,
+    )
 
     for tc in raw_qa:
         # Guard against accidentally passed suite wrappers inside a list
         if isinstance(tc.get("test_suite"), dict) and not tc.get("steps"):
-            nested = adapt_payload(tc, base_url=base_url, flow=flow, screen_routes=routes)
+            nested = adapt_payload(
+                tc,
+                base_url=base_url,
+                flow=flow,
+                screen_routes=routes,
+                discovered_pages=discovered_pages,
+                navigation_edges=navigation_edges,
+            )
             ui_tests.extend(nested.ui_tests)
             api_tests.extend(nested.api_tests)
             perf_tests.extend(nested.performance_tests)
@@ -1128,7 +1637,12 @@ def adapt_payload(
             continue
 
         ui, api, perf, sec, excl = _adapt_qa_case(
-            tc, base_url, flow_index, inferred_routes, screen_pre_steps=screen_pre_steps
+            tc,
+            base_url,
+            flow_index,
+            inferred_routes,
+            screen_pre_steps=screen_pre_steps,
+            entry_screen=entry_screen,
         )
         if ui is not None:
             ui_tests.append(ui)

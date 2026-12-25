@@ -3,6 +3,7 @@
 import ipaddress
 import re
 import socket
+import time
 from pathlib import Path
 from typing import List, Optional, Set, Tuple
 from urllib.parse import urlparse
@@ -98,10 +99,23 @@ def _is_blocked_non_loopback_ip(ip_obj: ipaddress._BaseAddress, allow_private: b
 
 def _resolve_host_ips(host: str, port: Optional[int]) -> List[ipaddress._BaseAddress]:
     resolved: List[ipaddress._BaseAddress] = []
-    try:
-        infos = socket.getaddrinfo(host, port or 80, proto=socket.IPPROTO_TCP)
-    except socket.gaierror:
-        infos = socket.getaddrinfo(host, port or 80)
+    infos = None
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            infos = socket.getaddrinfo(host, port or 80, proto=socket.IPPROTO_TCP)
+            break
+        except socket.gaierror as exc:
+            last_exc = exc
+            try:
+                infos = socket.getaddrinfo(host, port or 80)
+                break
+            except socket.gaierror as exc2:
+                last_exc = exc2
+                if attempt == 0:
+                    time.sleep(0.25)
+    if infos is None:
+        raise last_exc or socket.gaierror(f"DNS lookup failed for {host}")
     for info in infos:
         sockaddr = info[4]
         if not sockaddr:

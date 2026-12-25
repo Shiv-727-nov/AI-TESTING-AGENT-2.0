@@ -223,6 +223,7 @@ class HitlManager:
         self._lock = threading.Lock()
         self._sessions: Dict[str, HitlSession] = {}
         self._browser_auth_states: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        self._live_run_frames: Dict[str, Dict[str, Any]] = {}
 
     def create_session(
         self,
@@ -284,6 +285,61 @@ class HitlManager:
     def get_ephemeral_browser_state(self, run_id: str, browser_type: str) -> Optional[Dict[str, Any]]:
         with self._lock:
             return self._browser_auth_states.get((run_id, browser_type))
+
+    def publish_live_run_frame(
+        self,
+        run_id: str,
+        image_bytes: bytes,
+        *,
+        test_id: str = "",
+        step: str = "",
+        page_url: str = "",
+        browser: str = "chromium",
+        content_type: str = "image/jpeg",
+    ) -> int:
+        """Keep only the latest non-auth viewport frame in RAM per active run."""
+        if not run_id or not image_bytes:
+            return 0
+        with self._lock:
+            prev = self._live_run_frames.get(run_id)
+            seq = (int(prev["seq"]) + 1) if prev else 1
+            self._live_run_frames[run_id] = {
+                "seq": seq,
+                "test_id": test_id,
+                "step": step,
+                "page_url": page_url[:512],
+                "browser": browser,
+                "content_type": content_type,
+                "image_bytes": bytes(image_bytes),
+                "updated_at": time.time(),
+            }
+            if len(self._live_run_frames) > 12:
+                oldest = min(
+                    self._live_run_frames.items(),
+                    key=lambda kv: float(kv[1].get("updated_at") or 0.0),
+                )[0]
+                if oldest != run_id:
+                    self._live_run_frames.pop(oldest, None)
+            return seq
+
+    def get_live_run_frame(self, run_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            entry = self._live_run_frames.get(run_id)
+            return dict(entry) if entry is not None else None
+
+    def get_live_run_frame_meta(self, run_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            entry = self._live_run_frames.get(run_id)
+            if entry is None:
+                return None
+            return {
+                "seq": entry["seq"],
+                "test_id": entry["test_id"],
+                "step": entry["step"],
+                "page_url": entry["page_url"],
+                "browser": entry["browser"],
+                "updated_at": entry["updated_at"],
+            }
 
     def clear_run_ephemeral_state(self, run_id: str) -> None:
         with self._lock:

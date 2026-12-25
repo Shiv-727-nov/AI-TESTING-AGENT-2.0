@@ -638,10 +638,10 @@ export default function FlowReviewPage() {
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => router.push(`/projects/${projectId}/processing`)}
-              title="Regeneration is a paid LLM call, started explicitly on the reconstruction screen"
+              title="Open flow reconstruction to regenerate the flow"
             >
               <RefreshCw size={14} />
-              Regenerate (paid)
+              Regenerate
             </button>
             <button
               className="btn btn-secondary btn-sm"

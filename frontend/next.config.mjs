@@ -59,6 +59,10 @@ const nextConfig = {
         source: '/evidence/:path*',
         destination: `${EXECUTION_URL}/evidence/:path*`,
       },
+      {
+        source: '/hitl/:path*',
+        destination: `${EXECUTION_URL}/hitl/:path*`,
+      },
     ];
   },
 };
