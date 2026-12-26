@@ -1,0 +1,12 @@
+# Development, test and CI tools; never installed in the production image.
+-r requirements.txt
+flake8==7.3.0
+pytest==9.1.1
+
+# Only so `tests/test_dev_a_contract_compat.py` section 3 can import the Phase 1
+# backend's own result reader (`app.execution.mapping`) and prove this runner's
+# results are read as intended, instead of asserting it. `app.config` is built
+# on pydantic-settings; nothing this service ships imports it. Without it those
+# six tests skip, which is how the one cross-phase contract check in the
+# repository came to be running on nothing.
+pydantic-settings==2.16.4

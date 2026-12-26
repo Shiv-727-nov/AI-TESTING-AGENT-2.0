@@ -1,0 +1,16 @@
+[tool.pyright]
+include = ["."]
+extraPaths = ["."]
+venvPath = "."
+venv = "venv"
+
+[tool.pyrefly]
+project_root = "."
+search_paths = ["."]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "live_network: tests requiring a live local/external target server",
+]
